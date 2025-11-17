@@ -2,6 +2,7 @@
 
 import React from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,7 +23,6 @@ import {
 } from "@/components/ui/table";
 import { mockOrders, mockTables, mockMenuItems } from "@/lib/mock-data";
 import type { OrderStatus } from "@/lib/types";
-import { NewOrderDialog } from "@/components/new-order-dialog";
 import { PlusCircle } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -36,7 +36,6 @@ const statusVariant: Record<OrderStatus, "default" | "secondary" | "destructive"
 
 
 export default function OrdersPage() {
-  const [isNewOrderDialogOpen, setNewOrderDialogOpen] = React.useState(false);
 
   const getTableName = (tableId: string | undefined) => {
     if (!tableId) return "Takeaway";
@@ -52,7 +51,12 @@ export default function OrdersPage() {
             Manage and track all customer orders.
           </p>
         </div>
-        <NewOrderDialog open={isNewOrderDialogOpen} onOpenChange={setNewOrderDialogOpen} />
+        <Button asChild>
+          <Link href="/orders/new">
+            <PlusCircle className="mr-2 h-4 w-4" />
+            New Order
+          </Link>
+        </Button>
       </div>
 
       <Tabs defaultValue="orders">

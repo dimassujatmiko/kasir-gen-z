@@ -1,8 +1,9 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
-import { DollarSign, Users, ClipboardList, TrendingUp } from "lucide-react";
+import { DollarSign, Users, ClipboardList, TrendingUp, PlusCircle } from "lucide-react";
 import {
   Card,
   CardContent,
@@ -15,12 +16,12 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
+import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/auth-context";
 import { mockTables, mockOrders } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
 import { OrderStatus, type Table, type Order } from "@/lib/types";
 import { TableOrdersDialog } from "@/components/table-orders-dialog";
-import { NewOrderDialog } from "@/components/new-order-dialog";
 
 const initialChartData = [
   { day: "Mon", sales: 0 },
@@ -51,7 +52,6 @@ export default function DashboardPage() {
   const { user } = useAuth();
   const [chartData, setChartData] = React.useState(initialChartData);
   const [selectedTable, setSelectedTable] = React.useState<Table | null>(null);
-  const [isNewOrderDialogOpen, setNewOrderDialogOpen] = React.useState(false);
   const canCreateOrder = user?.role === 'owner' || user?.role === 'admin' || user?.role === 'kasir';
 
   const getTableOrders = (tableId: string) => {
@@ -87,7 +87,7 @@ export default function DashboardPage() {
     return () => clearTimeout(timer);
   }, []);
   
-  const selectedTableOrders = selectedTable ? getTableOrders(selectedTable.id) : [];
+  const selectedTableOrders = selectedTable ? getTableOrders(selectedTable.id).sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()) : [];
 
   return (
     <>
@@ -112,7 +112,12 @@ export default function DashboardPage() {
           </p>
         </div>
         {canCreateOrder && (
-          <NewOrderDialog open={isNewOrderDialogOpen} onOpenChange={setNewOrderDialogOpen} />
+           <Button asChild>
+             <Link href="/orders/new">
+               <PlusCircle className="mr-2 h-4 w-4" />
+               New Order
+             </Link>
+           </Button>
         )}
       </div>
       
@@ -238,5 +243,3 @@ export default function DashboardPage() {
     </>
   );
 }
-
-    
