@@ -16,10 +16,12 @@ import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/contexts/auth-context";
 import { useRouter } from "next/navigation";
 import React from "react";
+import { AddMenuItemDialog } from "@/components/add-menu-item-dialog";
 
 export default function MenuPage() {
   const { user } = useAuth();
   const router = useRouter();
+  const [isAddDialogOpen, setAddDialogOpen] = React.useState(false);
 
   React.useEffect(() => {
     if (user && user.role !== 'owner' && user.role !== 'admin') {
@@ -40,10 +42,7 @@ export default function MenuPage() {
             Add, edit, and manage your coffee shop's menu items.
           </p>
         </div>
-        <Button>
-          <PlusCircle className="mr-2 h-4 w-4" />
-          Add Item
-        </Button>
+        <AddMenuItemDialog open={isAddDialogOpen} onOpenChange={setAddDialogOpen} />
       </div>
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
