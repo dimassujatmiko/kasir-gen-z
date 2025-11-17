@@ -49,6 +49,8 @@ export function TableOrdersDialog({
   const getMenuItem = (itemId: string): MenuItem | undefined => {
     return mockMenuItems.find((item) => item.id === itemId);
   };
+  
+  const sortedOrders = [...orders].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -60,7 +62,7 @@ export function TableOrdersDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-4 py-4 max-h-[60vh] overflow-y-auto">
-          {orders.map((order, index) => (
+          {sortedOrders.map((order, index) => (
             <div key={order.id}>
               <div className="mb-3">
                 <div className="flex justify-between items-center">
