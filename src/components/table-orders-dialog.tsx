@@ -1,0 +1,114 @@
+"use client";
+
+import * as React from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Table as ShadcnTable,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import type { Order, Table, OrderStatus, MenuItem } from "@/lib/types";
+import { mockMenuItems } from "@/lib/mock-data";
+import { Separator } from "./ui/separator";
+
+interface TableOrdersDialogProps {
+  table: Table | null;
+  orders: Order[];
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+const statusVariant: Record<
+  OrderStatus,
+  "default" | "secondary" | "destructive" | "outline"
+> = {
+  pending: "secondary",
+  "in-progress": "outline",
+  completed: "default",
+  cancelled: "destructive",
+};
+
+export function TableOrdersDialog({
+  table,
+  orders,
+  open,
+  onOpenChange,
+}: TableOrdersDialogProps) {
+  if (!table) return null;
+
+  const getMenuItem = (itemId: string): MenuItem | undefined => {
+    return mockMenuItems.find((item) => item.id === itemId);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Active Orders for {table.name}</DialogTitle>
+          <DialogDescription>
+            The following orders are currently active for this table.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="flex flex-col gap-4 py-4 max-h-[60vh] overflow-y-auto">
+          {orders.map((order, index) => (
+            <div key={order.id}>
+              <div className="mb-3">
+                <div className="flex justify-between items-center">
+                    <h3 className="font-semibold">
+                        Order for {order.customerName}
+                    </h3>
+                    <Badge variant={statusVariant[order.status]} className="capitalize">
+                        {order.status}
+                    </Badge>
+                </div>
+                <p className="text-sm text-muted-foreground">Order ID: {order.id.split('-')[0]}</p>
+              </div>
+
+              <ShadcnTable>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Item</TableHead>
+                    <TableHead className="text-center">Qty</TableHead>
+                    <TableHead className="text-right">Price</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {order.items.map((item) => {
+                    const menuItem = getMenuItem(item.menuItemId);
+                    return (
+                      <TableRow key={item.id}>
+                        <TableCell className="font-medium">
+                          {menuItem?.name || "Unknown Item"}
+                        </TableCell>
+                        <TableCell className="text-center">
+                          {item.quantity}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          ${(item.price * item.quantity).toFixed(2)}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </ShadcnTable>
+              <div className="flex justify-end font-bold text-lg mt-2 pr-4">
+                  Total: ${order.total.toFixed(2)}
+              </div>
+              {index < orders.length - 1 && <Separator className="mt-4" />}
+            </div>
+          ))}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

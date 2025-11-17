@@ -18,7 +18,8 @@ import {
 import { useAuth } from "@/contexts/auth-context";
 import { mockTables, mockOrders } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
-import { OrderStatus } from "@/lib/types";
+import { OrderStatus, type Table, type Order } from "@/lib/types";
+import { TableOrdersDialog } from "@/components/table-orders-dialog";
 
 const initialChartData = [
   { day: "Mon", sales: 0 },
@@ -38,29 +39,37 @@ const chartConfig = {
 };
 
 const statusColor: Record<OrderStatus | 'empty', string> = {
-  "pending": "bg-accent text-accent-foreground",
-  "in-progress": "bg-primary text-primary-foreground",
+  "pending": "bg-accent text-accent-foreground hover:bg-accent/80 cursor-pointer",
+  "in-progress": "bg-primary text-primary-foreground hover:bg-primary/80 cursor-pointer",
   "completed": "bg-muted text-muted-foreground",
   "cancelled": "bg-muted text-muted-foreground",
   "empty": "bg-muted text-muted-foreground",
 }
 
-
 export default function DashboardPage() {
   const { user } = useAuth();
   const [chartData, setChartData] = React.useState(initialChartData);
+  const [selectedTable, setSelectedTable] = React.useState<Table | null>(null);
 
-  const getTableStatus = (tableId: string) => {
-    const tableOrders = mockOrders.filter(
+  const getTableOrders = (tableId: string) => {
+    return mockOrders.filter(
       (order) => order.tableId === tableId && (order.status === "in-progress" || order.status === "pending")
     );
+  }
+
+  const getTableStatus = (tableOrders: Order[]) => {
     if (tableOrders.length === 0) return "empty";
     if (tableOrders.some(order => order.status === 'in-progress')) return "in-progress";
     return "pending";
   }
 
+  const handleTableClick = (table: Table, status: OrderStatus | 'empty') => {
+    if (status !== 'empty') {
+      setSelectedTable(table);
+    }
+  }
+
   React.useEffect(() => {
-    // This effect should only run on the client after hydration
     const timer = setTimeout(() => {
       setChartData([
         { day: "Mon", sales: Math.floor(Math.random() * 2000) + 500 },
@@ -75,7 +84,20 @@ export default function DashboardPage() {
     return () => clearTimeout(timer);
   }, []);
   
+  const selectedTableOrders = selectedTable ? getTableOrders(selectedTable.id) : [];
+
   return (
+    <>
+    <TableOrdersDialog 
+        table={selectedTable}
+        orders={selectedTableOrders}
+        open={!!selectedTable}
+        onOpenChange={(open) => {
+            if (!open) {
+                setSelectedTable(null);
+            }
+        }}
+    />
     <div className="flex-1 space-y-8">
       <div className="flex items-center justify-between space-y-2">
         <div>
@@ -146,16 +168,18 @@ export default function DashboardPage() {
             <CardHeader>
                 <CardTitle className="font-headline">Table Layout</CardTitle>
                 <CardDescription>
-                Current status of all tables.
+                Current status of all tables. Click a table to see details.
                 </CardDescription>
             </CardHeader>
             <CardContent>
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
                 {mockTables.map((table) => {
-                    const status = getTableStatus(table.id);
+                    const tableOrders = getTableOrders(table.id);
+                    const status = getTableStatus(tableOrders);
                     return (
                     <div
                         key={table.id}
+                        onClick={() => handleTableClick(table, status)}
                         className={cn(
                             "rounded-lg p-4 flex flex-col items-center justify-center aspect-square transition-colors",
                             statusColor[status]
@@ -205,5 +229,6 @@ export default function DashboardPage() {
       </div>
 
     </div>
+    </>
   );
 }
