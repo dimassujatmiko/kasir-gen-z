@@ -20,6 +20,7 @@ import { mockTables, mockOrders } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
 import { OrderStatus, type Table, type Order } from "@/lib/types";
 import { TableOrdersDialog } from "@/components/table-orders-dialog";
+import { NewOrderDialog } from "@/components/new-order-dialog";
 
 const initialChartData = [
   { day: "Mon", sales: 0 },
@@ -50,6 +51,8 @@ export default function DashboardPage() {
   const { user } = useAuth();
   const [chartData, setChartData] = React.useState(initialChartData);
   const [selectedTable, setSelectedTable] = React.useState<Table | null>(null);
+  const [isNewOrderDialogOpen, setNewOrderDialogOpen] = React.useState(false);
+  const canCreateOrder = user?.role === 'owner' || user?.role === 'admin' || user?.role === 'kasir';
 
   const getTableOrders = (tableId: string) => {
     return mockOrders.filter(
@@ -108,6 +111,9 @@ export default function DashboardPage() {
             Here's a look at your coffee shop's performance.
           </p>
         </div>
+        {canCreateOrder && (
+          <NewOrderDialog open={isNewOrderDialogOpen} onOpenChange={setNewOrderDialogOpen} />
+        )}
       </div>
       
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -232,3 +238,5 @@ export default function DashboardPage() {
     </>
   );
 }
+
+    
