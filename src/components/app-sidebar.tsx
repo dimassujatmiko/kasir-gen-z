@@ -8,18 +8,18 @@ import {
   ClipboardList,
   Users,
   Settings,
-  LogOut,
+  Tags,
 } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 import {
   Sidebar,
   SidebarContent,
-  SidebarFooter,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuItem,
   SidebarMenuButton,
   SidebarSeparator,
+  SidebarFooter,
 } from "./ui/sidebar";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 
@@ -33,8 +33,12 @@ const navItems = [
     roles: ["owner", "admin"],
   },
   { href: "/team", icon: Users, label: "Team" },
-  { href: "/settings", icon: Settings, label: "Settings" },
 ];
+
+const settingsNavItems = [
+    { href: "/settings", icon: Settings, label: "Settings" },
+    { href: "/settings/categories", icon: Tags, label: "Categories", roles: ["owner", "admin"] },
+]
 
 export function AppSidebar() {
   const pathname = usePathname();
@@ -49,6 +53,10 @@ export function AppSidebar() {
   };
   
   if (!user) return null;
+
+  const isActive = (href: string) => {
+    return pathname === href || (href !== '/dashboard' && pathname.startsWith(href));
+  }
 
   return (
     <Sidebar
@@ -72,10 +80,10 @@ export function AppSidebar() {
           {navItems.map((item) =>
             !item.roles || item.roles.includes(user.role) ? (
               <SidebarMenuItem key={item.href}>
-                <Link href={item.href} passHref>
+                <Link href={item.href}>
                   <SidebarMenuButton
                     as="a"
-                    isActive={pathname === item.href}
+                    isActive={isActive(item.href)}
                     tooltip={item.label}
                   >
                     <item.icon />
@@ -85,6 +93,25 @@ export function AppSidebar() {
               </SidebarMenuItem>
             ) : null
           )}
+        </SidebarMenu>
+        <SidebarSeparator />
+        <SidebarMenu>
+            {settingsNavItems.map((item) =>
+                !item.roles || item.roles.includes(user.role) ? (
+                <SidebarMenuItem key={item.href}>
+                    <Link href={item.href}>
+                    <SidebarMenuButton
+                        as="a"
+                        isActive={isActive(item.href)}
+                        tooltip={item.label}
+                    >
+                        <item.icon />
+                        <span>{item.label}</span>
+                    </SidebarMenuButton>
+                    </Link>
+                </SidebarMenuItem>
+                ) : null
+            )}
         </SidebarMenu>
       </SidebarContent>
 

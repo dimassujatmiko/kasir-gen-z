@@ -1,4 +1,4 @@
-import type { User, MenuItem, Order, OrderStatus } from './types';
+import type { User, MenuItem, Order, OrderStatus, MenuCategory } from './types';
 
 export const mockUsers: User[] = [
   { id: 'user-1', name: 'Alex Doe', email: 'owner@coffeeshop.com', role: 'owner', tenant_id: 'tenant-1', branch_id: 'branch-1', avatarUrl: 'https://picsum.photos/seed/avatar1/100/100' },
@@ -6,6 +6,12 @@ export const mockUsers: User[] = [
   { id: 'user-3', name: 'Chris Garcia', email: 'kasir@coffeeshop.com', role: 'kasir', tenant_id: 'tenant-1', branch_id: 'branch-1', avatarUrl: 'https://picsum.photos/seed/avatar3/100/100' },
   { id: 'user-4', name: 'Diana Miller', email: 'barista@coffeeshop.com', role: 'barista', tenant_id: 'tenant-1', branch_id: 'branch-1', avatarUrl: 'https://picsum.photos/seed/avatar4/100/100' },
   { id: 'user-5', name: 'Ethan Jones', email: 'waiter@coffeeshop.com', role: 'waiter', tenant_id: 'tenant-1', branch_id: 'branch-1', avatarUrl: 'https://picsum.photos/seed/avatar5/100/100' },
+];
+
+export const mockMenuCategories: MenuCategory[] = [
+  { id: 'cat-1', name: 'Coffee' },
+  { id: 'cat-2', name: 'Pastry' },
+  { id: 'cat-3', name: 'Food' },
 ];
 
 export const mockMenuItems: MenuItem[] = [

@@ -34,23 +34,18 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { Textarea } from "./ui/textarea";
+import { mockMenuCategories } from "@/lib/mock-data";
 
 const addMenuItemSchema = z.object({
   name: z.string().min(1, { message: "Item name is required." }),
   description: z.string().min(1, { message: "Description is required." }),
   price: z.coerce.number().min(0, { message: "Price must be a positive number." }),
-  category: z.enum(["Coffee", "Pastry", "Food"], {
+  category: z.string({
     required_error: "Please select a category.",
   }),
 });
 
 type AddMenuItemFormValues = z.infer<typeof addMenuItemSchema>;
-
-const categories: { value: "Coffee" | "Pastry" | "Food"; label: string }[] = [
-  { value: "Coffee", label: "Coffee" },
-  { value: "Pastry", label: "Pastry" },
-  { value: "Food", label: "Food" },
-];
 
 interface AddMenuItemDialogProps {
   open: boolean;
@@ -151,9 +146,9 @@ export function AddMenuItemDialog({ open, onOpenChange }: AddMenuItemDialogProps
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {categories.map((cat) => (
-                        <SelectItem key={cat.value} value={cat.value}>
-                          {cat.label}
+                      {mockMenuCategories.map((cat) => (
+                        <SelectItem key={cat.id} value={cat.name}>
+                          {cat.name}
                         </SelectItem>
                       ))}
                     </SelectContent>

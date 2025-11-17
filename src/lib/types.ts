@@ -10,13 +10,18 @@ export interface User {
   avatarUrl: string;
 }
 
+export interface MenuCategory {
+  id: string;
+  name: string;
+}
+
 export interface MenuItem {
   id: string;
   tenant_id: string;
   name: string;
   description: string;
   price: number;
-  category: 'Coffee' | 'Pastry' | 'Food';
+  category: string; // Now a string to be more flexible
   imageUrl: string;
   imageHint: string;
 }
