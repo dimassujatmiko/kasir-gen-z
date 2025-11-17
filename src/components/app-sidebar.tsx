@@ -35,11 +35,11 @@ const navItems = [
   },
   { href: "/team", icon: Users, label: "Team" },
   { href: "/tables", icon: Table, label: "Tables", roles: ["owner", "admin"] },
+  { href: "/categories", icon: Tags, label: "Categories", roles: ["owner", "admin"] },
 ];
 
 const settingsNavItems = [
     { href: "/settings", icon: Settings, label: "Settings" },
-    { href: "/settings/categories", icon: Tags, label: "Categories", roles: ["owner", "admin"] },
 ]
 
 export function AppSidebar() {
