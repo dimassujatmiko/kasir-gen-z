@@ -72,16 +72,14 @@ export function AppSidebar() {
           {navItems.map((item) =>
             !item.roles || item.roles.includes(user.role) ? (
               <SidebarMenuItem key={item.href}>
-                <Link href={item.href} passHref legacyBehavior>
+                <Link href={item.href} passHref>
                   <SidebarMenuButton
-                    asChild
+                    as="a"
                     isActive={pathname === item.href}
                     tooltip={item.label}
                   >
-                    <a>
-                      <item.icon />
-                      <span>{item.label}</span>
-                    </a>
+                    <item.icon />
+                    <span>{item.label}</span>
                   </SidebarMenuButton>
                 </Link>
               </SidebarMenuItem>
