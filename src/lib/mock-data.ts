@@ -48,10 +48,11 @@ const generateOrderItems = (count: number) => {
 }
 
 export const mockOrders: Order[] = [
-  { id: 'order-1', tenant_id: 'tenant-1', branch_id: 'branch-1', user_id: 'user-3', customerName: 'John Doe', status: 'completed', total: 11.50, createdAt: new Date(Date.now() - 1 * 60 * 60 * 1000), items: generateOrderItems(2) },
-  { id: 'order-2', tenant_id: 'tenant-1', branch_id: 'branch-1', user_id: 'user-5', customerName: 'Jane Smith', status: 'in-progress', total: 7.50, createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000), items: generateOrderItems(2) },
-  { id: 'order-3', tenant_id: 'tenant-1', branch_id: 'branch-1', user_id: 'user-3', customerName: 'Peter Jones', status: 'pending', total: 4.00, createdAt: new Date(Date.now() - 3 * 60 * 60 * 1000), items: generateOrderItems(1) },
-  { id: 'order-4', tenant_id: 'tenant-1', branch_id: 'branch-1', user_id: 'user-5', customerName: 'Mary Williams', status: 'completed', total: 15.00, createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000), items: generateOrderItems(3) },
+  { id: 'order-1', tenant_id: 'tenant-1', branch_id: 'branch-1', user_id: 'user-3', customerName: 'John Doe', status: 'completed', total: 11.50, createdAt: new Date(Date.now() - 1 * 60 * 60 * 1000), items: generateOrderItems(2), tableId: 'table-1' },
+  { id: 'order-2', tenant_id: 'tenant-1', branch_id: 'branch-1', user_id: 'user-5', customerName: 'Jane Smith', status: 'in-progress', total: 7.50, createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000), items: generateOrderItems(2), tableId: 'table-2' },
+  { id: 'order-3', tenant_id: 'tenant-1', branch_id: 'branch-1', user_id: 'user-3', customerName: 'Peter Jones', status: 'pending', total: 4.00, createdAt: new Date(Date.now() - 3 * 60 * 60 * 1000), items: generateOrderItems(1), tableId: 'table-3' },
+  { id: 'order-4', tenant_id: 'tenant-1', branch_id: 'branch-1', user_id: 'user-5', customerName: 'Mary Williams', status: 'completed', total: 15.00, createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000), items: generateOrderItems(3), tableId: 'table-4' },
   { id: 'order-5', tenant_id: 'tenant-1', branch_id: 'branch-1', user_id: 'user-3', customerName: 'David Brown', status: 'cancelled', total: 8.50, createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000), items: generateOrderItems(1) },
   { id: 'order-6', tenant_id: 'tenant-1', branch_id: 'branch-1', user_id: 'user-5', customerName: 'Susan Davis', status: 'completed', total: 12.50, createdAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000), items: generateOrderItems(2) },
+  { id: 'order-7', tenant_id: 'tenant-1', branch_id: 'branch-1', user_id: 'user-5', customerName: 'New Customer', status: 'in-progress', total: 12.50, createdAt: new Date(), items: generateOrderItems(2), tableId: 'table-5' },
 ];

@@ -44,6 +44,7 @@ export interface Order {
   total: number;
   createdAt: Date;
   items: OrderItem[];
+  tableId?: string; // Optional table ID
 }
 
 export interface OrderItem {

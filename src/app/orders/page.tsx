@@ -19,7 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { mockOrders } from "@/lib/mock-data";
+import { mockOrders, mockTables } from "@/lib/mock-data";
 import type { OrderStatus } from "@/lib/types";
 import { NewOrderDialog } from "@/components/new-order-dialog";
 
@@ -33,6 +33,11 @@ const statusVariant: Record<OrderStatus, "default" | "secondary" | "destructive"
 
 export default function OrdersPage() {
   const [isNewOrderDialogOpen, setNewOrderDialogOpen] = React.useState(false);
+
+  const getTableName = (tableId: string | undefined) => {
+    if (!tableId) return "Takeaway";
+    return mockTables.find(t => t.id === tableId)?.name || "Unknown Table";
+  }
 
   return (
     <div className="space-y-8">
@@ -57,6 +62,7 @@ export default function OrdersPage() {
               <TableRow>
                 <TableHead>Order ID</TableHead>
                 <TableHead>Customer</TableHead>
+                <TableHead>Table</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Total</TableHead>
                 <TableHead className="text-right">Date</TableHead>
@@ -65,8 +71,9 @@ export default function OrdersPage() {
             <TableBody>
               {mockOrders.map((order) => (
                 <TableRow key={order.id}>
-                  <TableCell className="font-medium">{order.id.split('-')[1]}</TableCell>
+                  <TableCell className="font-medium">{order.id.split('-')[0]}</TableCell>
                   <TableCell>{order.customerName}</TableCell>
+                  <TableCell>{getTableName(order.tableId)}</TableCell>
                   <TableCell>
                     <Badge variant={statusVariant[order.status]} className="capitalize">{order.status}</Badge>
                   </TableCell>

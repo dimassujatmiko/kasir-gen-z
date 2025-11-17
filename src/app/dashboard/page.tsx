@@ -16,6 +16,9 @@ import {
   ChartTooltipContent,
 } from "@/components/ui/chart";
 import { useAuth } from "@/contexts/auth-context";
+import { mockTables, mockOrders } from "@/lib/mock-data";
+import { cn } from "@/lib/utils";
+import { OrderStatus } from "@/lib/types";
 
 const initialChartData = [
   { day: "Mon", sales: 0 },
@@ -34,20 +37,42 @@ const chartConfig = {
   },
 };
 
+const statusColor: Record<OrderStatus | 'empty', string> = {
+  "pending": "bg-accent text-accent-foreground",
+  "in-progress": "bg-primary text-primary-foreground",
+  "completed": "bg-muted text-muted-foreground",
+  "cancelled": "bg-muted text-muted-foreground",
+  "empty": "bg-muted text-muted-foreground",
+}
+
+
 export default function DashboardPage() {
   const { user } = useAuth();
   const [chartData, setChartData] = React.useState(initialChartData);
 
+  const getTableStatus = (tableId: string) => {
+    const tableOrders = mockOrders.filter(
+      (order) => order.tableId === tableId && (order.status === "in-progress" || order.status === "pending")
+    );
+    if (tableOrders.length === 0) return "empty";
+    if (tableOrders.some(order => order.status === 'in-progress')) return "in-progress";
+    return "pending";
+  }
+
   React.useEffect(() => {
-    setChartData([
-      { day: "Mon", sales: Math.floor(Math.random() * 2000) + 500 },
-      { day: "Tue", sales: Math.floor(Math.random() * 2000) + 500 },
-      { day: "Wed", sales: Math.floor(Math.random() * 2000) + 500 },
-      { day: "Thu", sales: Math.floor(Math.random() * 2000) + 500 },
-      { day: "Fri", sales: Math.floor(Math.random() * 2000) + 500 },
-      { day: "Sat", sales: Math.floor(Math.random() * 2000) + 1500 },
-      { day: "Sun", sales: Math.floor(Math.random() * 2000) + 1200 },
-    ]);
+    // This effect should only run on the client after hydration
+    const timer = setTimeout(() => {
+      setChartData([
+        { day: "Mon", sales: Math.floor(Math.random() * 2000) + 500 },
+        { day: "Tue", sales: Math.floor(Math.random() * 2000) + 500 },
+        { day: "Wed", sales: Math.floor(Math.random() * 2000) + 500 },
+        { day: "Thu", sales: Math.floor(Math.random() * 2000) + 500 },
+        { day: "Fri", sales: Math.floor(Math.random() * 2000) + 500 },
+        { day: "Sat", sales: Math.floor(Math.random() * 2000) + 1500 },
+        { day: "Sun", sales: Math.floor(Math.random() * 2000) + 1200 },
+      ]);
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
   
   return (
@@ -116,38 +141,69 @@ export default function DashboardPage() {
         </Card>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="font-headline">Weekly Sales</CardTitle>
-          <CardDescription>
-            A summary of your sales over the last 7 days.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ChartContainer config={chartConfig} className="h-[250px] w-full">
-            <BarChart data={chartData} accessibilityLayer>
-              <CartesianGrid vertical={false} />
-              <XAxis
-                dataKey="day"
-                tickLine={false}
-                tickMargin={10}
-                axisLine={false}
-              />
-               <YAxis
-                tickLine={false}
-                axisLine={false}
-                tickMargin={10}
-                tickFormatter={(value) => `$${value}`}
-              />
-              <ChartTooltip
-                cursor={false}
-                content={<ChartTooltipContent indicator="dot" />}
-              />
-              <Bar dataKey="sales" fill="var(--color-sales)" radius={8} />
-            </BarChart>
-          </ChartContainer>
-        </CardContent>
-      </Card>
+      <div className="grid gap-8 md:grid-cols-2">
+        <Card>
+            <CardHeader>
+                <CardTitle className="font-headline">Table Layout</CardTitle>
+                <CardDescription>
+                Current status of all tables.
+                </CardDescription>
+            </CardHeader>
+            <CardContent>
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                {mockTables.map((table) => {
+                    const status = getTableStatus(table.id);
+                    return (
+                    <div
+                        key={table.id}
+                        className={cn(
+                            "rounded-lg p-4 flex flex-col items-center justify-center aspect-square transition-colors",
+                            statusColor[status]
+                        )}
+                    >
+                        <p className="font-bold text-lg">{table.name}</p>
+                        <p className="text-sm capitalize">{status === 'empty' ? `${table.capacity} seats` : status.replace('-', ' ')}</p>
+                    </div>
+                    );
+                })}
+                </div>
+            </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="font-headline">Weekly Sales</CardTitle>
+            <CardDescription>
+              A summary of your sales over the last 7 days.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ChartContainer config={chartConfig} className="h-[250px] w-full">
+              <BarChart data={chartData} accessibilityLayer>
+                <CartesianGrid vertical={false} />
+                <XAxis
+                  dataKey="day"
+                  tickLine={false}
+                  tickMargin={10}
+                  axisLine={false}
+                />
+                <YAxis
+                  tickLine={false}
+                  axisLine={false}
+                  tickMargin={10}
+                  tickFormatter={(value) => `$${value}`}
+                />
+                <ChartTooltip
+                  cursor={false}
+                  content={<ChartTooltipContent indicator="dot" />}
+                />
+                <Bar dataKey="sales" fill="var(--color-sales)" radius={8} />
+              </BarChart>
+            </ChartContainer>
+          </CardContent>
+        </Card>
+      </div>
+
     </div>
   );
 }
