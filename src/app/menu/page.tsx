@@ -1,0 +1,89 @@
+"use client";
+
+import Image from "next/image";
+import { PlusCircle, Edit, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { mockMenuItems } from "@/lib/mock-data";
+import { Badge } from "@/components/ui/badge";
+import { useAuth } from "@/contexts/auth-context";
+import { useRouter } from "next/navigation";
+import React from "react";
+
+export default function MenuPage() {
+  const { user } = useAuth();
+  const router = useRouter();
+
+  React.useEffect(() => {
+    if (user && user.role !== 'owner' && user.role !== 'admin') {
+      router.push('/dashboard');
+    }
+  }, [user, router]);
+  
+  if (!user || (user.role !== 'owner' && user.role !== 'admin')) {
+    return <div className="flex h-full items-center justify-center"><p>Access Denied</p></div>;
+  }
+  
+  return (
+    <div className="space-y-8">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight font-headline">Menu</h1>
+          <p className="text-muted-foreground">
+            Add, edit, and manage your coffee shop's menu items.
+          </p>
+        </div>
+        <Button>
+          <PlusCircle className="mr-2 h-4 w-4" />
+          Add Item
+        </Button>
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {mockMenuItems.map((item) => (
+          <Card key={item.id} className="flex flex-col">
+            <CardHeader className="p-0">
+              <div className="relative h-48 w-full">
+                <Image
+                  src={item.imageUrl}
+                  alt={item.name}
+                  fill
+                  sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                  className="object-cover rounded-t-lg"
+                  data-ai-hint={item.imageHint}
+                />
+              </div>
+            </CardHeader>
+            <CardContent className="p-4 flex-1">
+              <div className="flex justify-between items-start">
+                <CardTitle className="text-lg">{item.name}</CardTitle>
+                <Badge variant="secondary">{item.category}</Badge>
+              </div>
+              <CardDescription className="mt-2">{item.description}</CardDescription>
+            </CardContent>
+            <CardFooter className="p-4 flex justify-between items-center">
+              <p className="text-lg font-semibold">${item.price.toFixed(2)}</p>
+              <div className="flex gap-2">
+                <Button variant="ghost" size="icon">
+                  <Edit className="h-4 w-4" />
+                  <span className="sr-only">Edit</span>
+                </Button>
+                <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive">
+                   <Trash2 className="h-4 w-4" />
+                   <span className="sr-only">Delete</span>
+                </Button>
+              </div>
+            </CardFooter>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}
