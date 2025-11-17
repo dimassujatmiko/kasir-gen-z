@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import { PlusCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,7 @@ import {
 } from "@/components/ui/table";
 import { mockOrders } from "@/lib/mock-data";
 import type { OrderStatus } from "@/lib/types";
+import { NewOrderDialog } from "@/components/new-order-dialog";
 
 const statusVariant: Record<OrderStatus, "default" | "secondary" | "destructive" | "outline"> = {
     pending: "secondary",
@@ -30,6 +32,8 @@ const statusVariant: Record<OrderStatus, "default" | "secondary" | "destructive"
 
 
 export default function OrdersPage() {
+  const [isNewOrderDialogOpen, setNewOrderDialogOpen] = React.useState(false);
+
   return (
     <div className="space-y-8">
       <div className="flex items-center justify-between">
@@ -39,10 +43,7 @@ export default function OrdersPage() {
             Manage and track all customer orders.
           </p>
         </div>
-        <Button>
-          <PlusCircle className="mr-2 h-4 w-4" />
-          New Order
-        </Button>
+        <NewOrderDialog open={isNewOrderDialogOpen} onOpenChange={setNewOrderDialogOpen} />
       </div>
 
       <Card>
