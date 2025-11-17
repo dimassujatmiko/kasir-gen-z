@@ -17,14 +17,14 @@ import {
 } from "@/components/ui/chart";
 import { useAuth } from "@/contexts/auth-context";
 
-const chartData = [
-  { day: "Mon", sales: Math.floor(Math.random() * 2000) + 500 },
-  { day: "Tue", sales: Math.floor(Math.random() * 2000) + 500 },
-  { day: "Wed", sales: Math.floor(Math.random() * 2000) + 500 },
-  { day: "Thu", sales: Math.floor(Math.random() * 2000) + 500 },
-  { day: "Fri", sales: Math.floor(Math.random() * 2000) + 500 },
-  { day: "Sat", sales: Math.floor(Math.random() * 2000) + 1500 },
-  { day: "Sun", sales: Math.floor(Math.random() * 2000) + 1200 },
+const initialChartData = [
+  { day: "Mon", sales: 0 },
+  { day: "Tue", sales: 0 },
+  { day: "Wed", sales: 0 },
+  { day: "Thu", sales: 0 },
+  { day: "Fri", sales: 0 },
+  { day: "Sat", sales: 0 },
+  { day: "Sun", sales: 0 },
 ];
 
 const chartConfig = {
@@ -36,6 +36,19 @@ const chartConfig = {
 
 export default function DashboardPage() {
   const { user } = useAuth();
+  const [chartData, setChartData] = React.useState(initialChartData);
+
+  React.useEffect(() => {
+    setChartData([
+      { day: "Mon", sales: Math.floor(Math.random() * 2000) + 500 },
+      { day: "Tue", sales: Math.floor(Math.random() * 2000) + 500 },
+      { day: "Wed", sales: Math.floor(Math.random() * 2000) + 500 },
+      { day: "Thu", sales: Math.floor(Math.random() * 2000) + 500 },
+      { day: "Fri", sales: Math.floor(Math.random() * 2000) + 500 },
+      { day: "Sat", sales: Math.floor(Math.random() * 2000) + 1500 },
+      { day: "Sun", sales: Math.floor(Math.random() * 2000) + 1200 },
+    ]);
+  }, []);
   
   return (
     <div className="flex-1 space-y-8">
