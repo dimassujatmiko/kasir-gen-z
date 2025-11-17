@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { PlusCircle } from "lucide-react";
+import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -10,6 +10,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  CardFooter
 } from "@/components/ui/card";
 import {
   Table,
@@ -19,9 +20,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { mockOrders, mockTables } from "@/lib/mock-data";
+import { mockOrders, mockTables, mockMenuItems } from "@/lib/mock-data";
 import type { OrderStatus } from "@/lib/types";
 import { NewOrderDialog } from "@/components/new-order-dialog";
+import { PlusCircle } from "lucide-react";
 
 const statusVariant: Record<OrderStatus, "default" | "secondary" | "destructive" | "outline"> = {
     pending: "secondary",
@@ -85,6 +87,51 @@ export default function OrdersPage() {
           </Table>
         </CardContent>
       </Card>
+
+      <div className="space-y-8">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-2xl font-bold tracking-tight font-headline">Available Menu</h2>
+            <p className="text-muted-foreground">
+              Click to add an item to a new or existing order.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {mockMenuItems.map((item) => (
+            <Card key={item.id} className="flex flex-col cursor-pointer hover:bg-accent transition-colors">
+              <CardHeader className="p-0">
+                <div className="relative h-48 w-full">
+                  <Image
+                    src={item.imageUrl}
+                    alt={item.name}
+                    fill
+                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                    className="object-cover rounded-t-lg"
+                    data-ai-hint={item.imageHint}
+                  />
+                </div>
+              </CardHeader>
+              <CardContent className="p-4 flex-1">
+                <div className="flex justify-between items-start">
+                  <CardTitle className="text-lg">{item.name}</CardTitle>
+                  <Badge variant="secondary">{item.category}</Badge>
+                </div>
+                <CardDescription className="mt-2">{item.description}</CardDescription>
+              </CardContent>
+              <CardFooter className="p-4 flex justify-between items-center">
+                <p className="text-lg font-semibold">${item.price.toFixed(2)}</p>
+                <Button variant="outline" size="sm">
+                  <PlusCircle className="mr-2 h-4 w-4" />
+                  Add
+                </Button>
+              </CardFooter>
+            </Card>
+          ))}
+        </div>
+      </div>
+
     </div>
   );
 }
