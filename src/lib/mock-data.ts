@@ -1,4 +1,4 @@
-import type { User, MenuItem, Order, OrderStatus, MenuCategory } from './types';
+import type { User, MenuItem, Order, OrderStatus, MenuCategory, Table } from './types';
 
 export const mockUsers: User[] = [
   { id: 'user-1', name: 'Alex Doe', email: 'owner@coffeeshop.com', role: 'owner', tenant_id: 'tenant-1', branch_id: 'branch-1', avatarUrl: 'https://picsum.photos/seed/avatar1/100/100' },
@@ -13,6 +13,16 @@ export const mockMenuCategories: MenuCategory[] = [
   { id: 'cat-2', name: 'Pastry' },
   { id: 'cat-3', name: 'Food' },
 ];
+
+export const mockTables: Table[] = [
+  { id: 'table-1', name: 'Table 1', capacity: 4 },
+  { id: 'table-2', name: 'Table 2', capacity: 2 },
+  { id: 'table-3', name: 'Table 3', capacity: 4 },
+  { id: 'table-4', name: 'Table 4', capacity: 2 },
+  { id: 'table-5', name: 'Counter 1', capacity: 1 },
+  { id: 'table-6', name: 'Counter 2', capacity: 1 },
+];
+
 
 export const mockMenuItems: MenuItem[] = [
   { id: 'menu-1', tenant_id: 'tenant-1', name: 'Espresso', description: 'A strong shot of espresso.', price: 2.50, category: 'Coffee', imageUrl: 'https://picsum.photos/seed/espresso/400/400', imageHint: 'espresso shot' },

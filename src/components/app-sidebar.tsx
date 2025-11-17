@@ -9,6 +9,7 @@ import {
   Users,
   Settings,
   Tags,
+  Table,
 } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 import {
@@ -38,6 +39,7 @@ const navItems = [
 const settingsNavItems = [
     { href: "/settings", icon: Settings, label: "Settings" },
     { href: "/settings/categories", icon: Tags, label: "Categories", roles: ["owner", "admin"] },
+    { href: "/settings/tables", icon: Table, label: "Tables", roles: ["owner", "admin"] },
 ]
 
 export function AppSidebar() {

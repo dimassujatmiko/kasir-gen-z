@@ -15,6 +15,12 @@ export interface MenuCategory {
   name: string;
 }
 
+export interface Table {
+  id: string;
+  name: string;
+  capacity: number;
+}
+
 export interface MenuItem {
   id: string;
   tenant_id: string;
