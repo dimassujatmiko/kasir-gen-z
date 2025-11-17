@@ -34,6 +34,7 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { mockTables } from "@/lib/mock-data";
+import { useNotification } from "@/contexts/notification-context";
 
 const newOrderSchema = z.object({
   customerName: z.string().min(1, { message: "Customer name is required." }),
@@ -49,6 +50,7 @@ interface NewOrderDialogProps {
 
 export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
   const { toast } = useToast();
+  const { addNotification } = useNotification();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   
   const form = useForm<NewOrderFormValues>({
@@ -68,6 +70,17 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
       title: "Order Created",
       description: `New order for ${data.customerName} has been started.`,
     });
+
+    const selectedTable = mockTables.find(t => t.id === data.tableId);
+    
+    // Add a notification
+    addNotification({
+        id: `notif-${Date.now()}`,
+        customerName: data.customerName,
+        tableName: selectedTable?.name || 'Takeaway',
+        read: false,
+    })
+
     setIsSubmitting(false);
     onOpenChange(false);
     form.reset();
