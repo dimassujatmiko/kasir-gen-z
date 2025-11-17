@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { PlusCircle, MoreHorizontal, Edit, Trash2 } from "lucide-react";
+import { PlusCircle, MoreHorizontal, Edit, Trash2, QrCode } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -28,10 +28,13 @@ import {
 import { mockTables } from "@/lib/mock-data";
 import { useAuth } from "@/contexts/auth-context";
 import { useRouter } from "next/navigation";
+import { QrCodeDialog } from "@/components/qr-code-dialog";
+import type { Table as TableType } from "@/lib/types";
 
 export default function TablesPage() {
   const { user } = useAuth();
   const router = useRouter();
+  const [selectedTable, setSelectedTable] = React.useState<TableType | null>(null);
 
   React.useEffect(() => {
     if (user && user.role !== 'owner' && user.role !== 'admin') {
@@ -44,72 +47,86 @@ export default function TablesPage() {
   }
 
   return (
-    <div className="space-y-8">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight font-headline">
-            Tables & Layout
-          </h1>
-          <p className="text-muted-foreground">
-            Manage your coffee shop's tables.
-          </p>
+    <>
+      <QrCodeDialog 
+        table={selectedTable}
+        open={!!selectedTable}
+        onOpenChange={(open) => !open && setSelectedTable(null)}
+      />
+      <div className="space-y-8">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight font-headline">
+              Tables & Layout
+            </h1>
+            <p className="text-muted-foreground">
+              Manage your coffee shop's tables.
+            </p>
+          </div>
+          <Button>
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Add Table
+          </Button>
         </div>
-        <Button>
-          <PlusCircle className="mr-2 h-4 w-4" />
-          Add Table
-        </Button>
-      </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Your Tables</CardTitle>
-          <CardDescription>
-            A list of all tables in your branch.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Table Name</TableHead>
-                <TableHead>Capacity</TableHead>
-                <TableHead>
-                  <span className="sr-only">Actions</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {mockTables.map((table) => (
-                <TableRow key={table.id}>
-                  <TableCell className="font-medium">{table.name}</TableCell>
-                  <TableCell>{table.capacity} people</TableCell>
-                  <TableCell className="text-right">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button aria-haspopup="true" size="icon" variant="ghost">
-                          <MoreHorizontal className="h-4 w-4" />
-                          <span className="sr-only">Toggle menu</span>
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                        <DropdownMenuItem>
-                            <Edit className="mr-2 h-4 w-4" />
-                            <span>Edit</span>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem className="text-destructive focus:text-destructive">
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            <span>Delete</span>
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
+        <Card>
+          <CardHeader>
+            <CardTitle>Your Tables</CardTitle>
+            <CardDescription>
+              A list of all tables in your branch.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Table Name</TableHead>
+                  <TableHead>Capacity</TableHead>
+                  <TableHead>QR Code</TableHead>
+                  <TableHead>
+                    <span className="sr-only">Actions</span>
+                  </TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
-    </div>
+              </TableHeader>
+              <TableBody>
+                {mockTables.map((table) => (
+                  <TableRow key={table.id}>
+                    <TableCell className="font-medium">{table.name}</TableCell>
+                    <TableCell>{table.capacity} people</TableCell>
+                    <TableCell>
+                      <Button variant="outline" size="sm" onClick={() => setSelectedTable(table)}>
+                        <QrCode className="mr-2 h-4 w-4" />
+                        Show QR
+                      </Button>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button aria-haspopup="true" size="icon" variant="ghost">
+                            <MoreHorizontal className="h-4 w-4" />
+                            <span className="sr-only">Toggle menu</span>
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                          <DropdownMenuItem>
+                              <Edit className="mr-2 h-4 w-4" />
+                              <span>Edit</span>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem className="text-destructive focus:text-destructive">
+                              <Trash2 className="mr-2 h-4 w-4" />
+                              <span>Delete</span>
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      </div>
+    </>
   );
 }
