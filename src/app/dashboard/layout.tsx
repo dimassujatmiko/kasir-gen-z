@@ -37,7 +37,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <main className="flex-1 flex flex-col">
           <AppHeader />
           <div className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto">
-            {children}
+            <div className="max-w-screen-2xl mx-auto">
+              {children}
+            </div>
           </div>
         </main>
       </div>
