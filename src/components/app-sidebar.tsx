@@ -10,6 +10,7 @@ import {
   Settings,
   Tags,
   Table,
+  PlusCircle,
 } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 import {
@@ -23,6 +24,7 @@ import {
   SidebarFooter,
 } from "./ui/sidebar";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
+import { Button } from "./ui/button";
 
 const navItems = [
   { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
@@ -60,6 +62,8 @@ export function AppSidebar() {
     return pathname === href || (href !== '/dashboard' && pathname.startsWith(href));
   }
 
+  const canCreateOrder = user.role === 'owner' || user.role === 'admin' || user.role === 'kasir';
+
   return (
     <Sidebar
       variant="sidebar"
@@ -78,6 +82,16 @@ export function AppSidebar() {
       </SidebarHeader>
       
       <SidebarContent className="p-2">
+        {canCreateOrder && (
+          <div className="p-2">
+             <Button asChild className="w-full justify-start group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:w-auto">
+               <Link href="/orders/new">
+                 <PlusCircle className="group-data-[collapsible=icon]:mr-0 mr-2"/>
+                 <span className="group-data-[collapsible=icon]:hidden">New Order</span>
+               </Link>
+             </Button>
+          </div>
+        )}
         <SidebarMenu>
           {navItems.map((item) =>
             !item.roles || item.roles.includes(user.role) ? (
