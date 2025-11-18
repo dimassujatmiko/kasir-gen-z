@@ -17,6 +17,7 @@ import { useAuth } from "@/contexts/auth-context";
 import { useRouter } from "next/navigation";
 import React from "react";
 import { AddMenuItemDialog } from "@/components/add-menu-item-dialog";
+import { formatCurrency } from "@/lib/utils";
 
 export default function MenuPage() {
   const { user } = useAuth();
@@ -68,7 +69,7 @@ export default function MenuPage() {
               <CardDescription className="mt-2">{item.description}</CardDescription>
             </CardContent>
             <CardFooter className="p-4 flex justify-between items-center">
-              <p className="text-lg font-semibold">${item.price.toFixed(2)}</p>
+              <p className="text-lg font-semibold">{formatCurrency(item.price)}</p>
               <div className="flex gap-2">
                 <Button variant="ghost" size="icon">
                   <Edit className="h-4 w-4" />

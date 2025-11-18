@@ -21,6 +21,7 @@ import type { Order, Table, OrderStatus, MenuItem } from "@/lib/types";
 import { mockMenuItems } from "@/lib/mock-data";
 import { Separator } from "./ui/separator";
 import { formatDistanceToNow } from "date-fns";
+import { formatCurrency } from "@/lib/utils";
 
 interface TableOrdersDialogProps {
   table: Table | null;
@@ -88,7 +89,7 @@ function OrderCard({ order }: { order: Order }) {
                 </TableCell>
                 <TableCell className="text-center">{item.quantity}</TableCell>
                 <TableCell className="text-right">
-                  ${(item.price * item.quantity).toFixed(2)}
+                  {formatCurrency(item.price * item.quantity)}
                 </TableCell>
               </TableRow>
             );
@@ -96,7 +97,7 @@ function OrderCard({ order }: { order: Order }) {
         </TableBody>
       </ShadcnTable>
       <div className="flex justify-end font-bold text-lg mt-2 pr-4">
-        Total: ${order.total.toFixed(2)}
+        Total: {formatCurrency(order.total)}
       </div>
     </>
   );

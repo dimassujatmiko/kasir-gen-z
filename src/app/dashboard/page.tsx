@@ -19,7 +19,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/auth-context";
 import { mockTables, mockOrders } from "@/lib/mock-data";
-import { cn } from "@/lib/utils";
+import { cn, formatCurrency } from "@/lib/utils";
 import { OrderStatus, type Table, type Order } from "@/lib/types";
 import { TableOrdersDialog } from "@/components/table-orders-dialog";
 
@@ -75,13 +75,13 @@ export default function DashboardPage() {
   React.useEffect(() => {
     const timer = setTimeout(() => {
       setChartData([
-        { day: "Mon", sales: Math.floor(Math.random() * 2000) + 500 },
-        { day: "Tue", sales: Math.floor(Math.random() * 2000) + 500 },
-        { day: "Wed", sales: Math.floor(Math.random() * 2000) + 500 },
-        { day: "Thu", sales: Math.floor(Math.random() * 2000) + 500 },
-        { day: "Fri", sales: Math.floor(Math.random() * 2000) + 500 },
-        { day: "Sat", sales: Math.floor(Math.random() * 2000) + 1500 },
-        { day: "Sun", sales: Math.floor(Math.random() * 2000) + 1200 },
+        { day: "Mon", sales: Math.floor(Math.random() * 2000000) + 500000 },
+        { day: "Tue", sales: Math.floor(Math.random() * 2000000) + 500000 },
+        { day: "Wed", sales: Math.floor(Math.random() * 2000000) + 500000 },
+        { day: "Thu", sales: Math.floor(Math.random() * 2000000) + 500000 },
+        { day: "Fri", sales: Math.floor(Math.random() * 2000000) + 500000 },
+        { day: "Sat", sales: Math.floor(Math.random() * 2000000) + 1500000 },
+        { day: "Sun", sales: Math.floor(Math.random() * 2000000) + 1200000 },
       ]);
     }, 0);
     return () => clearTimeout(timer);
@@ -130,7 +130,7 @@ export default function DashboardPage() {
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">$1,234.56</div>
+            <div className="text-2xl font-bold">{formatCurrency(1234567)}</div>
             <p className="text-xs text-muted-foreground">
               +15.2% from yesterday
             </p>
@@ -166,7 +166,7 @@ export default function DashboardPage() {
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">$14.75</div>
+            <div className="text-2xl font-bold">{formatCurrency(147500)}</div>
             <p className="text-xs text-muted-foreground">
               -1.5% from yesterday
             </p>
@@ -226,11 +226,11 @@ export default function DashboardPage() {
                   tickLine={false}
                   axisLine={false}
                   tickMargin={10}
-                  tickFormatter={(value) => `$${value}`}
+                  tickFormatter={(value) => formatCurrency(value as number).slice(0, -4) + 'jt'}
                 />
                 <ChartTooltip
                   cursor={false}
-                  content={<ChartTooltipContent indicator="dot" />}
+                  content={<ChartTooltipContent indicator="dot" formatter={(value) => formatCurrency(value as number)}/>}
                 />
                 <Bar dataKey="sales" fill="var(--color-sales)" radius={8} />
               </BarChart>

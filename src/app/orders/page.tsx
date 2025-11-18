@@ -22,6 +22,7 @@ import {
 import { mockOrders, mockTables } from "@/lib/mock-data";
 import type { OrderStatus } from "@/lib/types";
 import { PlusCircle } from "lucide-react";
+import { formatCurrency } from "@/lib/utils";
 
 const statusVariant: Record<OrderStatus, "default" | "secondary" | "destructive" | "outline"> = {
     pending: "secondary",
@@ -80,7 +81,7 @@ export default function OrdersPage() {
                   <TableCell>
                       <Badge variant={statusVariant[order.status]} className="capitalize">{order.status}</Badge>
                   </TableCell>
-                  <TableCell className="text-right">${order.total.toFixed(2)}</TableCell>
+                  <TableCell className="text-right">{formatCurrency(order.total)}</TableCell>
                   <TableCell className="text-right">{order.createdAt.toLocaleDateString()}</TableCell>
                   </TableRow>
               ))}

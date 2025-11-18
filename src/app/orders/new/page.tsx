@@ -27,6 +27,7 @@ import { mockMenuItems, mockMenuCategories, mockTables } from "@/lib/mock-data";
 import { useToast } from "@/hooks/use-toast";
 import { useNotification } from "@/contexts/notification-context";
 import { type MenuItem, type MenuCategory } from "@/lib/types";
+import { formatCurrency } from "@/lib/utils";
 
 type OrderItem = MenuItem & { quantity: number };
 
@@ -196,7 +197,7 @@ export default function NewOrderPage() {
                         </div>
                         <CardHeader className="p-3 flex-1">
                         <CardTitle className="text-base">{item.name}</CardTitle>
-                        <p className="text-sm font-semibold">${item.price.toFixed(2)}</p>
+                        <p className="text-sm font-semibold">{formatCurrency(item.price)}</p>
                         </CardHeader>
                         <CardFooter className="p-2">
                             <Button
@@ -260,7 +261,7 @@ export default function NewOrderPage() {
                   <div key={item.id} className="flex items-center gap-4">
                     <div className="flex-1">
                       <p className="font-medium">{item.name}</p>
-                      <p className="text-sm text-muted-foreground">${item.price.toFixed(2)}</p>
+                      <p className="text-sm text-muted-foreground">{formatCurrency(item.price)}</p>
                     </div>
                     <div className="flex items-center gap-2">
                         <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => handleRemoveItem(item.id)}>
@@ -271,7 +272,7 @@ export default function NewOrderPage() {
                             <PlusCircle className="h-4 w-4" />
                         </Button>
                     </div>
-                    <p className="font-semibold w-16 text-right">${(item.price * item.quantity).toFixed(2)}</p>
+                    <p className="font-semibold w-24 text-right">{formatCurrency(item.price * item.quantity)}</p>
                      <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive hover:text-destructive/80" onClick={() => handleClearItem(item.id)}>
                         <X className="h-4 w-4" />
                     </Button>
@@ -284,7 +285,7 @@ export default function NewOrderPage() {
 
             <div className="flex justify-between items-center text-xl font-bold">
                 <span>Total</span>
-                <span>${total.toFixed(2)}</span>
+                <span>{formatCurrency(total)}</span>
             </div>
           </CardContent>
           <CardFooter className="flex flex-col gap-2">
@@ -298,5 +299,3 @@ export default function NewOrderPage() {
     </div>
   );
 }
-
-    

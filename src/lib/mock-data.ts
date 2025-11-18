@@ -25,34 +25,55 @@ export const mockTables: Table[] = [
 
 
 export const mockMenuItems: MenuItem[] = [
-  { id: 'menu-1', tenant_id: 'tenant-1', name: 'Espresso', description: 'A strong shot of espresso.', price: 2.50, category: 'Coffee', imageUrl: 'https://picsum.photos/seed/espresso/400/400', imageHint: 'espresso shot' },
-  { id: 'menu-2', tenant_id: 'tenant-1', name: 'Latte', description: 'Creamy latte with beautiful art.', price: 4.00, category: 'Coffee', imageUrl: 'https://picsum.photos/seed/latte/400/400', imageHint: 'latte art' },
-  { id: 'menu-3', tenant_id: 'tenant-1', name: 'Cappuccino', description: 'Classic cappuccino with a foamy top.', price: 3.75, category: 'Coffee', imageUrl: 'https://picsum.photos/seed/cappuccino/400/400', imageHint: 'cappuccino coffee' },
-  { id: 'menu-4', tenant_id: 'tenant-1', name: 'Croissant', description: 'Buttery and flaky croissant.', price: 3.00, category: 'Pastry', imageUrl: 'https://picsum.photos/seed/croissant/400/400', imageHint: 'fresh croissant' },
-  { id: 'menu-5', tenant_id: 'tenant-1', name: 'Avocado Toast', description: 'Healthy and delicious avocado toast.', price: 8.50, category: 'Food', imageUrl: 'https://picsum.photos/seed/avocadotoast/400/400', imageHint: 'avocado toast' },
-  { id: 'menu-6', tenant_id: 'tenant-1', name: 'Iced Coffee', description: 'Refreshing cold brew iced coffee.', price: 3.50, category: 'Coffee', imageUrl: 'https://picsum.photos/seed/icedcoffee/400/400', imageHint: 'iced coffee' },
+  { id: 'menu-1', tenant_id: 'tenant-1', name: 'Espresso', description: 'A strong shot of espresso.', price: 25000, category: 'Coffee', imageUrl: 'https://picsum.photos/seed/espresso/400/400', imageHint: 'espresso shot' },
+  { id: 'menu-2', tenant_id: 'tenant-1', name: 'Latte', description: 'Creamy latte with beautiful art.', price: 40000, category: 'Coffee', imageUrl: 'https://picsum.photos/seed/latte/400/400', imageHint: 'latte art' },
+  { id: 'menu-3', tenant_id: 'tenant-1', name: 'Cappuccino', description: 'Classic cappuccino with a foamy top.', price: 37500, category: 'Coffee', imageUrl: 'https://picsum.photos/seed/cappuccino/400/400', imageHint: 'cappuccino coffee' },
+  { id: 'menu-4', tenant_id: 'tenant-1', name: 'Croissant', description: 'Buttery and flaky croissant.', price: 30000, category: 'Pastry', imageUrl: 'https://picsum.photos/seed/croissant/400/400', imageHint: 'fresh croissant' },
+  { id: 'menu-5', tenant_id: 'tenant-1', name: 'Avocado Toast', description: 'Healthy and delicious avocado toast.', price: 85000, category: 'Food', imageUrl: 'https://picsum.photos/seed/avocadotoast/400/400', imageHint: 'avocado toast' },
+  { id: 'menu-6', tenant_id: 'tenant-1', name: 'Iced Coffee', description: 'Refreshing cold brew iced coffee.', price: 35000, category: 'Coffee', imageUrl: 'https://picsum.photos/seed/icedcoffee/400/400', imageHint: 'iced coffee' },
 ];
 
 const generateOrderItems = (count: number) => {
     const items = [];
+    let total = 0;
     for (let i = 0; i < count; i++) {
         const menuItem = mockMenuItems[Math.floor(Math.random() * mockMenuItems.length)];
+        const quantity = Math.floor(Math.random() * 2) + 1;
         items.push({
             id: `oi-${Date.now()}-${i}`,
             menuItemId: menuItem.id,
-            quantity: Math.floor(Math.random() * 2) + 1,
+            quantity,
             price: menuItem.price,
         });
+        total += menuItem.price * quantity;
     }
-    return items;
+    return {items, total};
 }
 
+const generateOrder = (id: string, status: OrderStatus, createdAt: Date, tableId?: string) => {
+    const { items, total } = generateOrderItems(Math.floor(Math.random() * 3) + 1);
+    const customer = mockUsers[Math.floor(Math.random() * mockUsers.length)];
+    return {
+        id,
+        tenant_id: 'tenant-1',
+        branch_id: 'branch-1',
+        user_id: customer.id,
+        customerName: customer.name,
+        status,
+        total,
+        createdAt,
+        items,
+        tableId,
+    };
+}
+
+
 export const mockOrders: Order[] = [
-  { id: 'order-1', tenant_id: 'tenant-1', branch_id: 'branch-1', user_id: 'user-3', customerName: 'John Doe', status: 'completed', total: 11.50, createdAt: new Date(Date.now() - 1 * 60 * 60 * 1000), items: generateOrderItems(2), tableId: 'table-1' },
-  { id: 'order-2', tenant_id: 'tenant-1', branch_id: 'branch-1', user_id: 'user-5', customerName: 'Jane Smith', status: 'in-progress', total: 7.50, createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000), items: generateOrderItems(2), tableId: 'table-2' },
-  { id: 'order-3', tenant_id: 'tenant-1', branch_id: 'branch-1', user_id: 'user-3', customerName: 'Peter Jones', status: 'pending', total: 4.00, createdAt: new Date(Date.now() - 3 * 60 * 60 * 1000), items: generateOrderItems(1), tableId: 'table-3' },
-  { id: 'order-4', tenant_id: 'tenant-1', branch_id: 'branch-1', user_id: 'user-5', customerName: 'Mary Williams', status: 'completed', total: 15.00, createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000), items: generateOrderItems(3), tableId: 'table-4' },
-  { id: 'order-5', tenant_id: 'tenant-1', branch_id: 'branch-1', user_id: 'user-3', customerName: 'David Brown', status: 'cancelled', total: 8.50, createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000), items: generateOrderItems(1) },
-  { id: 'order-6', tenant_id: 'tenant-1', branch_id: 'branch-1', user_id: 'user-5', customerName: 'Susan Davis', status: 'completed', total: 12.50, createdAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000), items: generateOrderItems(2) },
-  { id: 'order-7', tenant_id: 'tenant-1', branch_id: 'branch-1', user_id: 'user-5', customerName: 'New Customer', status: 'in-progress', total: 12.50, createdAt: new Date(), items: generateOrderItems(2), tableId: 'table-5' },
+    generateOrder('order-1', 'completed', new Date(Date.now() - 1 * 60 * 60 * 1000), 'table-1'),
+    generateOrder('order-2', 'in-progress', new Date(Date.now() - 2 * 60 * 60 * 1000), 'table-2'),
+    generateOrder('order-3', 'pending', new Date(Date.now() - 3 * 60 * 60 * 1000), 'table-3'),
+    generateOrder('order-4', 'completed', new Date(Date.now() - 25 * 60 * 60 * 1000), 'table-4'),
+    generateOrder('order-5', 'cancelled', new Date(Date.now() - 2 * 24 * 60 * 60 * 1000)),
+    generateOrder('order-6', 'completed', new Date(Date.now() - 3 * 24 * 60 * 60 * 1000)),
+    generateOrder('order-7', 'in-progress', new Date(), 'table-5'),
 ];

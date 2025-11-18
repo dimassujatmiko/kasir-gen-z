@@ -127,7 +127,7 @@ export function AddMenuItemDialog({ open, onOpenChange }: AddMenuItemDialogProps
                 <FormItem>
                   <FormLabel>Price</FormLabel>
                   <FormControl>
-                    <Input type="number" placeholder="e.g. 4.50" {...field} />
+                    <Input type="number" placeholder="e.g. 25000" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
