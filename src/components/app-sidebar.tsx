@@ -68,7 +68,7 @@ export function AppSidebar() {
   return (
     <Sidebar
       variant="sidebar"
-      collapsible="icon"
+      collapsible="offcanvas"
       className="group"
     >
       <SidebarRail />
