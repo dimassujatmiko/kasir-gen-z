@@ -60,7 +60,7 @@ export default function TablesPage() {
               Tables & Layout
             </h1>
             <p className="text-muted-foreground">
-              Manage your coffee shop's tables.
+              Manage your coffee shop's tables and customer seating.
             </p>
           </div>
           <Button>
@@ -71,9 +71,9 @@ export default function TablesPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Your Tables</CardTitle>
+            <CardTitle className="font-headline text-2xl">Your Tables</CardTitle>
             <CardDescription>
-              A list of all tables in your branch.
+              A list of all tables in your branch. Generate QR codes for customer self-service.
             </CardDescription>
           </CardHeader>
           <CardContent>

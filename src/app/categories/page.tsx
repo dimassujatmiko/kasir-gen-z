@@ -62,7 +62,7 @@ export default function CategoriesPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Your Categories</CardTitle>
+          <CardTitle className="font-headline text-2xl">Your Categories</CardTitle>
           <CardDescription>
             A list of all menu categories in your branch.
           </CardDescription>

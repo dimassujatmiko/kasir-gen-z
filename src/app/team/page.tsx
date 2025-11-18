@@ -61,7 +61,7 @@ export default function TeamPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Team Members</CardTitle>
+            <CardTitle className="font-headline text-2xl">Team Members</CardTitle>
             <CardDescription>
               The following users have access to this branch.
             </CardDescription>
@@ -99,7 +99,7 @@ export default function TeamPage() {
                     <TableCell>
                       <Badge variant={roleVariant[user.role]} className="capitalize">{user.role}</Badge>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="text-right">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button aria-haspopup="true" size="icon" variant="ghost">

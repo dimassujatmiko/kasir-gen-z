@@ -13,20 +13,20 @@ import {
           <div>
             <h1 className="text-3xl font-bold tracking-tight font-headline">Settings</h1>
             <p className="text-muted-foreground">
-              Manage your account and branch settings.
+              Manage your account and branch-wide settings.
             </p>
           </div>
         </div>
   
         <Card>
           <CardHeader>
-            <CardTitle>Under Construction</CardTitle>
+            <CardTitle className="font-headline text-2xl">Under Construction</CardTitle>
             <CardDescription>
-              This page is currently under construction. Check back soon!
+              This settings page is currently under construction.
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <p>More settings and configurations will be available here in the future.</p>
+            <p className="text-muted-foreground">More account and branch configurations will be available here in a future update. Thank you for your patience!</p>
           </CardContent>
         </Card>
       </div>
