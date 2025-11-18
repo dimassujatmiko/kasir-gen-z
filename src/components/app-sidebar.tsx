@@ -22,6 +22,7 @@ import {
   SidebarMenuButton,
   SidebarSeparator,
   SidebarFooter,
+  SidebarRail,
 } from "./ui/sidebar";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { Button } from "./ui/button";
@@ -70,6 +71,7 @@ export function AppSidebar() {
       collapsible="icon"
       className="group"
     >
+      <SidebarRail />
       <SidebarHeader>
         <div className="flex items-center gap-3 p-2">
           <div className="bg-primary p-2 rounded-lg">
