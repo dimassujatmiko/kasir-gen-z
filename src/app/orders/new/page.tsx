@@ -3,7 +3,7 @@
 import * as React from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { PlusCircle, MinusCircle, X, Trash2 } from "lucide-react";
+import { PlusCircle, MinusCircle, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -22,11 +22,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
-import { Badge } from "@/components/ui/badge";
 import { mockMenuItems, mockMenuCategories, mockTables } from "@/lib/mock-data";
 import { useToast } from "@/hooks/use-toast";
 import { useNotification } from "@/contexts/notification-context";
-import { type MenuItem } from "@/lib/types";
+import { type MenuItem, type MenuCategory } from "@/lib/types";
 
 type OrderItem = MenuItem & { quantity: number };
 
@@ -38,6 +37,7 @@ export default function NewOrderPage() {
   const [customerName, setCustomerName] = React.useState("");
   const [tableId, setTableId] = React.useState<string | undefined>();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [selectedCategory, setSelectedCategory] = React.useState<string | null>(null);
 
   const handleAddItem = (item: MenuItem) => {
     setOrderItems((prevItems) => {
@@ -112,6 +112,13 @@ export default function NewOrderPage() {
     setIsSubmitting(false);
     router.push("/orders");
   };
+  
+  const filteredCategories = React.useMemo(() => {
+    if (!selectedCategory) {
+      return mockMenuCategories;
+    }
+    return mockMenuCategories.filter(cat => cat.name === selectedCategory);
+  }, [selectedCategory]);
 
 
   return (
@@ -124,43 +131,64 @@ export default function NewOrderPage() {
                 Select items from the menu to build the order.
             </p>
         </div>
-        {mockMenuCategories.map((category) => (
-          <div key={category.id}>
-            <h2 className="text-2xl font-semibold font-headline mb-4">{category.name}</h2>
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {mockMenuItems
-                .filter((item) => item.category === category.name)
-                .map((item) => (
-                  <Card key={item.id} className="flex flex-col overflow-hidden">
-                    <div className="relative h-32 w-full">
-                      <Image
-                        src={item.imageUrl}
-                        alt={item.name}
-                        fill
-                        className="object-cover"
-                        sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
-                        data-ai-hint={item.imageHint}
-                      />
-                    </div>
-                    <CardHeader className="p-3 flex-1">
-                      <CardTitle className="text-base">{item.name}</CardTitle>
-                      <p className="text-sm font-semibold">${item.price.toFixed(2)}</p>
-                    </CardHeader>
-                    <CardFooter className="p-2">
-                        <Button
-                            variant="outline"
-                            className="w-full"
-                            onClick={() => handleAddItem(item)}
-                        >
-                            <PlusCircle className="mr-2 h-4 w-4" />
-                            Add to Order
-                        </Button>
-                    </CardFooter>
-                  </Card>
-                ))}
+
+        <div className="flex flex-wrap gap-2">
+            <Button
+                variant={!selectedCategory ? 'default' : 'outline'}
+                onClick={() => setSelectedCategory(null)}
+            >
+                All
+            </Button>
+            {mockMenuCategories.map((category) => (
+                <Button
+                    key={category.id}
+                    variant={selectedCategory === category.name ? 'default' : 'outline'}
+                    onClick={() => setSelectedCategory(category.name)}
+                >
+                    {category.name}
+                </Button>
+            ))}
+        </div>
+
+        <div className="space-y-8">
+            {filteredCategories.map((category) => (
+            <div key={category.id}>
+                <h2 className="text-2xl font-semibold font-headline mb-4">{category.name}</h2>
+                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {mockMenuItems
+                    .filter((item) => item.category === category.name)
+                    .map((item) => (
+                    <Card key={item.id} className="flex flex-col overflow-hidden">
+                        <div className="relative h-32 w-full">
+                        <Image
+                            src={item.imageUrl}
+                            alt={item.name}
+                            fill
+                            className="object-cover"
+                            sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
+                            data-ai-hint={item.imageHint}
+                        />
+                        </div>
+                        <CardHeader className="p-3 flex-1">
+                        <CardTitle className="text-base">{item.name}</CardTitle>
+                        <p className="text-sm font-semibold">${item.price.toFixed(2)}</p>
+                        </CardHeader>
+                        <CardFooter className="p-2">
+                            <Button
+                                variant="outline"
+                                className="w-full"
+                                onClick={() => handleAddItem(item)}
+                            >
+                                <PlusCircle className="mr-2 h-4 w-4" />
+                                Add to Order
+                            </Button>
+                        </CardFooter>
+                    </Card>
+                    ))}
+                </div>
             </div>
-          </div>
-        ))}
+            ))}
+        </div>
       </div>
 
       {/* Current Order Column */}
@@ -214,7 +242,7 @@ export default function NewOrderPage() {
                         </Button>
                     </div>
                     <p className="font-semibold w-16 text-right">${(item.price * item.quantity).toFixed(2)}</p>
-                     <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => handleClearItem(item.id)}>
+                     <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive hover:text-destructive/80" onClick={() => handleClearItem(item.id)}>
                         <X className="h-4 w-4" />
                     </Button>
                   </div>
