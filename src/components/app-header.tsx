@@ -15,7 +15,6 @@ import { LogOut, User as UserIcon, Bell } from "lucide-react";
 import { SidebarTrigger } from "./ui/sidebar";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { useNotification } from "@/contexts/notification-context";
-import { Badge } from "./ui/badge";
 
 export function AppHeader() {
   const { user, logout } = useAuth();

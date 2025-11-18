@@ -46,7 +46,7 @@ const settingsNavItems = [
 
 export function AppSidebar() {
   const pathname = usePathname();
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
 
   const getInitials = (name: string) => {
     const names = name.split(" ");
