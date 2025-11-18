@@ -1,9 +1,10 @@
+
 "use client";
 
 import * as React from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { PlusCircle, MinusCircle, X } from "lucide-react";
+import { PlusCircle, MinusCircle, X, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -38,6 +39,7 @@ export default function NewOrderPage() {
   const [tableId, setTableId] = React.useState<string | undefined>();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [selectedCategory, setSelectedCategory] = React.useState<string | null>(null);
+  const [searchTerm, setSearchTerm] = React.useState("");
 
   const handleAddItem = (item: MenuItem) => {
     setOrderItems((prevItems) => {
@@ -113,12 +115,24 @@ export default function NewOrderPage() {
     router.push("/orders");
   };
   
-  const filteredCategories = React.useMemo(() => {
-    if (!selectedCategory) {
-      return mockMenuCategories;
+  const filteredMenuItems = React.useMemo(() => {
+    return mockMenuItems.filter(item => {
+      const categoryMatch = !selectedCategory || item.category === selectedCategory;
+      const searchMatch = item.name.toLowerCase().includes(searchTerm.toLowerCase());
+      return categoryMatch && searchMatch;
+    });
+  }, [selectedCategory, searchTerm]);
+
+  const displayedCategories = React.useMemo(() => {
+    if (searchTerm && filteredMenuItems.length > 0) {
+        const categoryNames = new Set(filteredMenuItems.map(item => item.category));
+        return mockMenuCategories.filter(cat => categoryNames.has(cat.name));
     }
-    return mockMenuCategories.filter(cat => cat.name === selectedCategory);
-  }, [selectedCategory]);
+    if (selectedCategory) {
+      return mockMenuCategories.filter(cat => cat.name === selectedCategory);
+    }
+    return mockMenuCategories;
+  }, [selectedCategory, searchTerm, filteredMenuItems]);
 
 
   return (
@@ -132,30 +146,41 @@ export default function NewOrderPage() {
             </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-            <Button
-                variant={!selectedCategory ? 'default' : 'outline'}
-                onClick={() => setSelectedCategory(null)}
-            >
-                All
-            </Button>
-            {mockMenuCategories.map((category) => (
+        <div className="space-y-4">
+            <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                <Input
+                    placeholder="Search menu items..."
+                    className="pl-10"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                />
+            </div>
+            <div className="flex flex-wrap gap-2">
                 <Button
-                    key={category.id}
-                    variant={selectedCategory === category.name ? 'default' : 'outline'}
-                    onClick={() => setSelectedCategory(category.name)}
+                    variant={!selectedCategory ? 'default' : 'outline'}
+                    onClick={() => setSelectedCategory(null)}
                 >
-                    {category.name}
+                    All
                 </Button>
-            ))}
+                {mockMenuCategories.map((category) => (
+                    <Button
+                        key={category.id}
+                        variant={selectedCategory === category.name ? 'default' : 'outline'}
+                        onClick={() => setSelectedCategory(category.name)}
+                    >
+                        {category.name}
+                    </Button>
+                ))}
+            </div>
         </div>
 
         <div className="space-y-8">
-            {filteredCategories.map((category) => (
+            {displayedCategories.map((category) => (
             <div key={category.id}>
                 <h2 className="text-2xl font-semibold font-headline mb-4">{category.name}</h2>
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {mockMenuItems
+                {filteredMenuItems
                     .filter((item) => item.category === category.name)
                     .map((item) => (
                     <Card key={item.id} className="flex flex-col overflow-hidden">
@@ -188,6 +213,11 @@ export default function NewOrderPage() {
                 </div>
             </div>
             ))}
+             {filteredMenuItems.length === 0 && (
+                <div className="text-center py-10">
+                    <p className="text-muted-foreground">No menu items found.</p>
+                </div>
+            )}
         </div>
       </div>
 
@@ -268,3 +298,5 @@ export default function NewOrderPage() {
     </div>
   );
 }
+
+    
