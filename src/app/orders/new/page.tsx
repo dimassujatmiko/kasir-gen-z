@@ -258,23 +258,23 @@ export default function NewOrderPage() {
                  <p className="text-muted-foreground text-center py-8">No items in order yet.</p>
               ) : (
                 orderItems.map((item) => (
-                  <div key={item.id} className="flex items-center gap-4">
+                  <div key={item.id} className="flex items-center gap-2">
                     <div className="flex-1">
-                      <p className="font-medium">{item.name}</p>
+                      <p className="font-medium leading-snug">{item.name}</p>
                       <p className="text-sm text-muted-foreground">{formatCurrency(item.price)}</p>
                     </div>
-                    <div className="flex items-center gap-2">
-                        <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => handleRemoveItem(item.id)}>
-                            <MinusCircle className="h-4 w-4" />
+                    <div className="flex items-center gap-1">
+                        <Button size="icon" variant="ghost" className="rounded-full" onClick={() => handleRemoveItem(item.id)}>
+                            <MinusCircle className="h-5 w-5" />
                         </Button>
-                        <span className="font-bold w-4 text-center">{item.quantity}</span>
-                        <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => handleAddItem(item)}>
-                            <PlusCircle className="h-4 w-4" />
+                        <span className="font-bold w-5 text-center">{item.quantity}</span>
+                        <Button size="icon" variant="ghost" className="rounded-full" onClick={() => handleAddItem(item)}>
+                            <PlusCircle className="h-5 w-5" />
                         </Button>
                     </div>
                     <p className="font-semibold w-24 text-right">{formatCurrency(item.price * item.quantity)}</p>
-                     <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive hover:text-destructive/80" onClick={() => handleClearItem(item.id)}>
-                        <X className="h-4 w-4" />
+                     <Button size="icon" variant="ghost" className="rounded-full text-destructive hover:text-destructive/80" onClick={() => handleClearItem(item.id)}>
+                        <X className="h-5 w-5" />
                     </Button>
                   </div>
                 ))
