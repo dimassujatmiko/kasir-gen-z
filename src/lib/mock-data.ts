@@ -1,4 +1,4 @@
-import type { User, MenuItem, Order, OrderStatus, MenuCategory, Table, Supplier, Ingredient, RecipeItem, IngredientCategory } from './types';
+import type { User, MenuItem, Order, OrderStatus, MenuCategory, Table, Supplier, Ingredient, RecipeItem, IngredientCategory, StockMovement } from './types';
 
 export const mockUsers: User[] = [
   { id: 'user-1', name: 'Alex Doe', email: 'owner@coffeeshop.com', role: 'owner', tenant_id: 'tenant-1', branch_id: 'branch-1', avatarUrl: 'https://picsum.photos/seed/avatar1/100/100' },
@@ -181,4 +181,15 @@ export const mockOrders: Order[] = [
     generateOrder('order-5', 'cancelled', new Date(Date.now() - 2 * 24 * 60 * 60 * 1000)),
     generateOrder('order-6', 'completed', new Date(Date.now() - 3 * 24 * 60 * 60 * 1000)),
     generateOrder('order-7', 'in-progress', new Date(), 'table-5'),
+];
+
+
+export const mockStockMovements: StockMovement[] = [
+    { id: 'sm-1', ingredientId: 'ing-1', userId: 'user-2', type: 'stock-in', quantity: 5000, createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000), notes: 'Penerimaan dari Kopi Jaya' },
+    { id: 'sm-2', ingredientId: 'ing-2', userId: 'user-2', type: 'stock-in', quantity: 12000, createdAt: new Date(Date.now() - 3 * 60 * 60 * 1000), notes: 'Penerimaan dari Susu Segar' },
+    { id: 'sm-3', ingredientId: 'ing-1', userId: 'user-4', type: 'sale', quantity: -18, createdAt: new Date(Date.now() - 1 * 60 * 60 * 1000), orderId: 'order-1' },
+    { id: 'sm-4', ingredientId: 'ing-2', userId: 'user-4', type: 'sale', quantity: -150, createdAt: new Date(Date.now() - 1 * 60 * 60 * 1000), orderId: 'order-1' },
+    { id: 'sm-5', ingredientId: 'ing-3', userId: 'user-2', type: 'adjustment', quantity: -50, createdAt: new Date(Date.now() - 26 * 60 * 60 * 1000), notes: 'Salah hitung stok awal' },
+    { id: 'sm-6', ingredientId: 'ing-4', userId: 'user-2', type: 'spoilage', quantity: -1, createdAt: new Date(Date.now() - 48 * 60 * 60 * 1000), notes: 'Rusak saat pengiriman' },
+    { id: 'sm-7', ingredientId: 'ing-1', userId: 'user-4', type: 'sale', quantity: -36, createdAt: new Date(Date.now() - 30 * 60 * 1000), orderId: 'order-7' },
 ];

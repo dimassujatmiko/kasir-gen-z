@@ -85,3 +85,16 @@ export interface OrderItem {
   quantity: number;
   price: number;
 }
+
+export type StockMovementType = 'stock-in' | 'sale' | 'adjustment' | 'spoilage';
+
+export interface StockMovement {
+    id: string;
+    ingredientId: string;
+    userId: string;
+    type: StockMovementType;
+    quantity: number;
+    createdAt: Date;
+    notes?: string;
+    orderId?: string;
+}

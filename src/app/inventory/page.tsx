@@ -32,16 +32,23 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs";
-import { mockIngredients, mockSuppliers, mockIngredientCategories } from "@/lib/mock-data";
+import { mockIngredients, mockSuppliers, mockIngredientCategories, mockStockMovements, mockUsers } from "@/lib/mock-data";
 import { useAuth } from "@/contexts/auth-context";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { ManageIngredientCategoriesDialog } from "@/components/manage-ingredient-categories-dialog";
 import { Input } from "@/components/ui/input";
 import { formatCurrency } from "@/lib/utils";
-import type { Ingredient } from "@/lib/types";
+import type { Ingredient, StockMovement, StockMovementType } from "@/lib/types";
 import { RestockIngredientDialog } from "@/components/restock-ingredient-dialog";
 
+
+const movementTypeVariant: Record<StockMovementType, "default" | "secondary" | "destructive" | "outline"> = {
+    'stock-in': "default",
+    'sale': "secondary",
+    'adjustment': "outline",
+    'spoilage': "destructive",
+};
 
 export default function InventoryPage() {
   const { user } = useAuth();
@@ -60,6 +67,14 @@ export default function InventoryPage() {
   
   const getSupplierName = (supplierId: string) => {
     return mockSuppliers.find(s => s.id === supplierId)?.name || "Unknown";
+  }
+
+  const getIngredientName = (ingredientId: string) => {
+    return mockIngredients.find(i => i.id === ingredientId)?.name || "Unknown Ingredient";
+  }
+
+  const getUserName = (userId: string) => {
+    return mockUsers.find(u => u.id === userId)?.name || "System";
   }
 
   const filteredIngredients = React.useMemo(() => {
@@ -245,9 +260,36 @@ export default function InventoryPage() {
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <div className="text-center py-10 text-muted-foreground">
-                        <p>Stock history feature is coming soon.</p>
-                    </div>
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Date</TableHead>
+                            <TableHead>Ingredient</TableHead>
+                            <TableHead>Type</TableHead>
+                            <TableHead>Quantity</TableHead>
+                            <TableHead>User</TableHead>
+                            <TableHead>Notes</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {mockStockMovements.map((movement) => (
+                            <TableRow key={movement.id}>
+                                <TableCell>{movement.createdAt.toLocaleString()}</TableCell>
+                                <TableCell className="font-medium">{getIngredientName(movement.ingredientId)}</TableCell>
+                                <TableCell>
+                                    <Badge variant={movementTypeVariant[movement.type]} className="capitalize">
+                                        {movement.type.replace('-', ' ')}
+                                    </Badge>
+                                </TableCell>
+                                <TableCell className={movement.quantity > 0 ? "text-green-600" : "text-red-600"}>
+                                    {movement.quantity > 0 ? `+${movement.quantity}` : movement.quantity}
+                                </TableCell>
+                                <TableCell>{getUserName(movement.userId)}</TableCell>
+                                <TableCell className="text-sm text-muted-foreground">{movement.notes || (movement.orderId ? `Order: ${movement.orderId.split('-')[0]}`: '-')}</TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
                 </CardContent>
             </Card>
         </TabsContent>
