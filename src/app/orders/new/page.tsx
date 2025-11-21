@@ -180,36 +180,38 @@ export default function NewOrderPage() {
             {displayedCategories.map((category) => (
             <div key={category.id}>
                 <h2 className="text-2xl font-semibold font-headline mb-4">{category.name}</h2>
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                <div className="flex md:grid gap-4 overflow-x-auto md:overflow-visible md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 pb-4 -mb-4">
                 {filteredMenuItems
                     .filter((item) => item.category === category.name)
                     .map((item) => (
-                    <Card key={item.id} className="flex flex-col overflow-hidden">
-                        <div className="relative h-32 w-full">
-                        <Image
-                            src={item.imageUrl}
-                            alt={item.name}
-                            fill
-                            className="object-cover"
-                            sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
-                            data-ai-hint={item.imageHint}
-                        />
-                        </div>
-                        <CardHeader className="p-3 flex-1">
-                        <CardTitle className="text-base">{item.name}</CardTitle>
-                        <p className="text-sm font-semibold">{formatCurrency(item.price)}</p>
-                        </CardHeader>
-                        <CardFooter className="p-2">
-                            <Button
-                                variant="outline"
-                                className="w-full"
-                                onClick={() => handleAddItem(item)}
-                            >
-                                <PlusCircle className="mr-2 h-4 w-4" />
-                                Add to Order
-                            </Button>
-                        </CardFooter>
-                    </Card>
+                    <div key={item.id} className="flex-shrink-0 w-48 md:w-auto">
+                        <Card className="flex flex-col overflow-hidden h-full">
+                            <div className="relative h-32 w-full">
+                            <Image
+                                src={item.imageUrl}
+                                alt={item.name}
+                                fill
+                                className="object-cover"
+                                sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
+                                data-ai-hint={item.imageHint}
+                            />
+                            </div>
+                            <CardHeader className="p-3 flex-1">
+                            <CardTitle className="text-base">{item.name}</CardTitle>
+                            <p className="text-sm font-semibold">{formatCurrency(item.price)}</p>
+                            </CardHeader>
+                            <CardFooter className="p-2">
+                                <Button
+                                    variant="outline"
+                                    className="w-full"
+                                    onClick={() => handleAddItem(item)}
+                                >
+                                    <PlusCircle className="mr-2 h-4 w-4" />
+                                    Add to Order
+                                </Button>
+                            </CardFooter>
+                        </Card>
+                    </div>
                     ))}
                 </div>
             </div>
@@ -264,16 +266,16 @@ export default function NewOrderPage() {
                       <p className="text-sm text-muted-foreground">{formatCurrency(item.price)}</p>
                     </div>
                     <div className="flex items-center gap-1">
-                        <Button size="icon" variant="ghost" className="rounded-full" onClick={() => handleRemoveItem(item.id)}>
+                        <Button size="icon" variant="ghost" className="rounded-full h-10 w-10" onClick={() => handleRemoveItem(item.id)}>
                             <MinusCircle className="h-5 w-5" />
                         </Button>
                         <span className="font-bold w-5 text-center">{item.quantity}</span>
-                        <Button size="icon" variant="ghost" className="rounded-full" onClick={() => handleAddItem(item)}>
+                        <Button size="icon" variant="ghost" className="rounded-full h-10 w-10" onClick={() => handleAddItem(item)}>
                             <PlusCircle className="h-5 w-5" />
                         </Button>
                     </div>
                     <p className="font-semibold w-24 text-right">{formatCurrency(item.price * item.quantity)}</p>
-                     <Button size="icon" variant="ghost" className="rounded-full text-destructive hover:text-destructive/80" onClick={() => handleClearItem(item.id)}>
+                     <Button size="icon" variant="ghost" className="rounded-full text-destructive hover:text-destructive/80 h-10 w-10" onClick={() => handleClearItem(item.id)}>
                         <X className="h-5 w-5" />
                     </Button>
                   </div>
@@ -299,3 +301,5 @@ export default function NewOrderPage() {
     </div>
   );
 }
+
+    
