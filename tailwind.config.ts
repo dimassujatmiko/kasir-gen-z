@@ -9,6 +9,20 @@ export default {
   ],
   theme: {
     extend: {
+      spacing: {
+        '1': '0.2rem',
+        '2': '0.4rem',
+        '3': '0.6rem',
+        '4': '0.8rem',
+        '5': '1rem',
+        '6': '1.2rem',
+        '7': '1.4rem',
+        '8': '1.6rem',
+        '9': '1.8rem',
+        '10': '2.0rem',
+        '11': '2.2rem',
+        '12': '2.4rem',
+      },
       fontFamily: {
         body: ['var(--font-inter)', 'sans-serif'],
         headline: ['var(--font-inter)', 'sans-serif'],
