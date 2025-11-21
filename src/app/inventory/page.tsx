@@ -126,7 +126,6 @@ export default function InventoryPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Ingredient</TableHead>
-                <TableHead>Category</TableHead>
                 <TableHead>Current Stock</TableHead>
                 <TableHead>Unit</TableHead>
                 <TableHead>Harga Pokok / Unit</TableHead>
@@ -142,8 +141,10 @@ export default function InventoryPage() {
                 const isLowStock = ingredient.stock <= ingredient.min_stock_alert;
                 return (
                   <TableRow key={ingredient.id}>
-                    <TableCell className="font-medium">{ingredient.name}</TableCell>
-                    <TableCell>{ingredient.category}</TableCell>
+                    <TableCell>
+                      <div className="font-medium">{ingredient.name}</div>
+                      <div className="text-sm text-muted-foreground">{ingredient.category}</div>
+                    </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
                         <span>{ingredient.stock}</span>
