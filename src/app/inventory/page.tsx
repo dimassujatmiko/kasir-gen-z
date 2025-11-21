@@ -130,6 +130,7 @@ export default function InventoryPage() {
                 <TableHead>Current Stock</TableHead>
                 <TableHead>Unit</TableHead>
                 <TableHead>Harga Pokok / Unit</TableHead>
+                <TableHead>Harga Beli Terakhir</TableHead>
                 <TableHead>Supplier</TableHead>
                 <TableHead>
                   <span className="sr-only">Actions</span>
@@ -152,6 +153,9 @@ export default function InventoryPage() {
                     <TableCell>{ingredient.unit}</TableCell>
                     <TableCell>
                       {ingredient.cost_per_unit ? formatCurrency(ingredient.cost_per_unit) : '-'}
+                    </TableCell>
+                    <TableCell>
+                      {ingredient.last_purchase_price ? formatCurrency(ingredient.last_purchase_price) : '-'}
                     </TableCell>
                     <TableCell>{getSupplierName(ingredient.supplierId)}</TableCell>
                     <TableCell className="text-right">
@@ -183,7 +187,7 @@ export default function InventoryPage() {
               })}
               {filteredIngredients.length === 0 && (
                 <TableRow>
-                    <TableCell colSpan={7} className="text-center h-24">
+                    <TableCell colSpan={8} className="text-center h-24">
                         No ingredients found.
                     </TableCell>
                 </TableRow>
