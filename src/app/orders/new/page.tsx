@@ -23,17 +23,19 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
-import { mockMenuItems, mockMenuCategories, mockTables } from "@/lib/mock-data";
+import { mockMenuItems, mockMenuCategories, mockTables, mockIngredients, mockStockMovements, mockOrders } from "@/lib/mock-data";
 import { useToast } from "@/hooks/use-toast";
 import { useNotification } from "@/contexts/notification-context";
-import { type MenuItem, type MenuCategory } from "@/lib/types";
+import { type MenuItem, type MenuCategory, type Order } from "@/lib/types";
 import { formatCurrency } from "@/lib/utils";
+import { useAuth } from "@/contexts/auth-context";
 
 type OrderItem = MenuItem & { quantity: number };
 
 export default function NewOrderPage() {
   const router = useRouter();
   const { toast } = useToast();
+  const { user } = useAuth();
   const { addNotification } = useNotification();
   const [orderItems, setOrderItems] = React.useState<OrderItem[]>([]);
   const [customerName, setCustomerName] = React.useState("");
@@ -93,10 +95,59 @@ export default function NewOrderPage() {
     }
 
     setIsSubmitting(true);
-    // In a real app, you would save this to your database.
-    console.log("Submitting order:", { customerName, tableId, items: orderItems, total });
     
-    // Simulate API call
+    // In a real app, this would happen on the backend after successful payment.
+    // For now, we simulate it here.
+    const newOrderId = `order-${Date.now()}`;
+    const newOrder: Order = {
+        id: newOrderId,
+        tenant_id: 'tenant-1',
+        branch_id: 'branch-1',
+        user_id: user!.id,
+        customerName: customerName,
+        status: 'pending', // Orders start as pending
+        total: total,
+        createdAt: new Date(),
+        items: orderItems.map(oi => ({
+            id: `oi-${oi.id}-${newOrderId}`,
+            menuItemId: oi.id,
+            quantity: oi.quantity,
+            price: oi.price,
+        })),
+        tableId: tableId === 'takeaway' ? undefined : tableId,
+    };
+    
+    // 1. DEDUCT STOCK and CREATE STOCK MOVEMENTS
+    newOrder.items.forEach(orderItem => {
+        const menuItem = mockMenuItems.find(mi => mi.id === orderItem.menuItemId);
+        if (menuItem?.recipe) {
+            menuItem.recipe.forEach(recipeItem => {
+                const ingredientIndex = mockIngredients.findIndex(ing => ing.id === recipeItem.ingredientId);
+                if (ingredientIndex !== -1) {
+                    const quantityToDeduct = recipeItem.quantity * orderItem.quantity;
+                    mockIngredients[ingredientIndex].stock -= quantityToDeduct;
+
+                    // Create stock movement record
+                    mockStockMovements.unshift({
+                        id: `sm-${Date.now()}-${recipeItem.ingredientId}`,
+                        ingredientId: recipeItem.ingredientId,
+                        userId: user!.id,
+                        type: 'sale',
+                        quantity: -quantityToDeduct,
+                        createdAt: new Date(),
+                        orderId: newOrderId,
+                    });
+                }
+            });
+        }
+    });
+    
+    // Add the new order to the mock data
+    mockOrders.unshift(newOrder);
+
+    console.log("Submitting order:", newOrder);
+    
+    // Simulate API call latency
     await new Promise(resolve => setTimeout(resolve, 1500));
     
     toast({
@@ -301,5 +352,3 @@ export default function NewOrderPage() {
     </div>
   );
 }
-
-    
