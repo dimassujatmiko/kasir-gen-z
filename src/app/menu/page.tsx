@@ -18,11 +18,13 @@ import { useRouter } from "next/navigation";
 import React from "react";
 import { AddMenuItemDialog } from "@/components/add-menu-item-dialog";
 import { formatCurrency } from "@/lib/utils";
+import { ManageCategoriesDialog } from "@/components/manage-categories-dialog";
 
 export default function MenuPage() {
   const { user } = useAuth();
   const router = useRouter();
   const [isAddDialogOpen, setAddDialogOpen] = React.useState(false);
+  const [isCategoriesDialogOpen, setCategoriesDialogOpen] = React.useState(false);
 
   React.useEffect(() => {
     if (user && user.role !== 'owner' && user.role !== 'admin') {
@@ -43,7 +45,10 @@ export default function MenuPage() {
             Add, edit, and manage your coffee shop's menu items.
           </p>
         </div>
-        <AddMenuItemDialog open={isAddDialogOpen} onOpenChange={setAddDialogOpen} />
+        <div className="flex gap-2">
+            <ManageCategoriesDialog open={isCategoriesDialogOpen} onOpenChange={setCategoriesDialogOpen} />
+            <AddMenuItemDialog open={isAddDialogOpen} onOpenChange={setAddDialogOpen} />
+        </div>
       </div>
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
