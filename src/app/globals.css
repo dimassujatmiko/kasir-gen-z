@@ -29,13 +29,13 @@
     --chart-4: 43 74% 66%;
     --chart-5: 27 87% 67%;
     --radius: 0.5rem;
-    --sidebar-background: 240 5% 15%;
-    --sidebar-foreground: 0 0% 98%;
+    --sidebar-background: 0 0% 92.2%;
+    --sidebar-foreground: 240 10% 3.9%;
     --sidebar-primary: 165 45% 49%;
     --sidebar-primary-foreground: 165 20% 98%;
     --sidebar-accent: 173 44% 62%;
-    --sidebar-accent-foreground: 0 0% 98%;
-    --sidebar-border: 240 5% 25%;
+    --sidebar-accent-foreground: 240 10% 3.9%;
+    --sidebar-border: 0 0% 85%;
     --sidebar-ring: 165 45% 49%;
   }
   .dark {
