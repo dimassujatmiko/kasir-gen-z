@@ -72,12 +72,14 @@ export function AddMenuItemDialog({ open, onOpenChange }: AddMenuItemDialogProps
     }
   });
   
-  const { register, control } = form;
+  const { register, control, watch } = form;
 
   const { fields, append, remove } = useFieldArray({
     control,
     name: "recipe",
   });
+
+  const recipeValues = watch("recipe");
 
   const onSubmit = async (data: AddMenuItemFormValues) => {
     setIsSubmitting(true);
@@ -203,48 +205,55 @@ export function AddMenuItemDialog({ open, onOpenChange }: AddMenuItemDialogProps
                     </Button>
                 </div>
 
-                {fields.map((field, index) => (
-                    <div key={field.id} className="grid grid-cols-[1fr_100px_auto] items-start gap-2">
-                         <FormField
-                            control={control}
-                            name={`recipe.${index}.ingredientId`}
-                            render={({ field }) => (
-                                <FormItem>
-                                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                    <FormControl>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Select ingredient" />
-                                    </SelectTrigger>
-                                    </FormControl>
-                                    <SelectContent>
-                                    {mockIngredients.map((ing) => (
-                                        <SelectItem key={ing.id} value={ing.id}>
-                                        {ing.name}
-                                        </SelectItem>
-                                    ))}
-                                    </SelectContent>
-                                </Select>
-                                <FormMessage />
-                                </FormItem>
-                            )}
-                        />
-                         <FormField
-                            control={control}
-                            name={`recipe.${index}.quantity`}
-                            render={({ field }) => (
-                                <FormItem>
-                                <FormControl>
-                                    <Input type="number" placeholder="Qty" {...field} />
-                                </FormControl>
-                                <FormMessage />
-                                </FormItem>
-                            )}
-                        />
-                        <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}>
-                            <Trash2 className="h-4 w-4 text-destructive" />
-                        </Button>
-                    </div>
-                ))}
+                {fields.map((field, index) => {
+                    const selectedIngredientId = recipeValues?.[index]?.ingredientId;
+                    const selectedIngredient = mockIngredients.find(ing => ing.id === selectedIngredientId);
+                    return (
+                        <div key={field.id} className="grid grid-cols-[1fr_auto_auto] items-start gap-2">
+                             <FormField
+                                control={control}
+                                name={`recipe.${index}.ingredientId`}
+                                render={({ field }) => (
+                                    <FormItem>
+                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                        <FormControl>
+                                        <SelectTrigger>
+                                            <SelectValue placeholder="Select ingredient" />
+                                        </SelectTrigger>
+                                        </FormControl>
+                                        <SelectContent>
+                                        {mockIngredients.map((ing) => (
+                                            <SelectItem key={ing.id} value={ing.id}>
+                                            {ing.name}
+                                            </SelectItem>
+                                        ))}
+                                        </SelectContent>
+                                    </Select>
+                                    <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                             <div className="flex items-center gap-2">
+                                <FormField
+                                    control={control}
+                                    name={`recipe.${index}.quantity`}
+                                    render={({ field }) => (
+                                        <FormItem>
+                                        <FormControl>
+                                            <Input type="number" placeholder="Qty" className="w-20" {...field} />
+                                        </FormControl>
+                                        <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                                {selectedIngredient && <span className="text-sm text-muted-foreground">{selectedIngredient.usage_unit}</span>}
+                            </div>
+                            <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}>
+                                <Trash2 className="h-4 w-4 text-destructive" />
+                            </Button>
+                        </div>
+                    )
+                })}
 
                  {fields.length === 0 && (
                     <p className="text-sm text-muted-foreground text-center py-4">No ingredients in recipe. Add some to track stock usage automatically.</p>
