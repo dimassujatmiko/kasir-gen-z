@@ -2,7 +2,7 @@
 "use client";
 
 import React from "react";
-import { PlusCircle, MoreHorizontal, Edit, Trash2, Search } from "lucide-react";
+import { PlusCircle, MoreHorizontal, Edit, Trash2, Search, PackagePlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -33,6 +33,9 @@ import { Badge } from "@/components/ui/badge";
 import { ManageIngredientCategoriesDialog } from "@/components/manage-ingredient-categories-dialog";
 import { Input } from "@/components/ui/input";
 import { formatCurrency } from "@/lib/utils";
+import type { Ingredient } from "@/lib/types";
+import { RestockIngredientDialog } from "@/components/restock-ingredient-dialog";
+
 
 export default function InventoryPage() {
   const { user } = useAuth();
@@ -40,6 +43,8 @@ export default function InventoryPage() {
   const [isCategoriesDialogOpen, setCategoriesDialogOpen] = React.useState(false);
   const [searchTerm, setSearchTerm] = React.useState("");
   const [selectedCategory, setSelectedCategory] = React.useState<string | null>(null);
+  const [restockIngredient, setRestockIngredient] = React.useState<Ingredient | null>(null);
+
 
   React.useEffect(() => {
     if (user && user.role !== 'owner' && user.role !== 'admin') {
@@ -64,6 +69,20 @@ export default function InventoryPage() {
   }
 
   return (
+    <>
+    <RestockIngredientDialog
+      ingredient={restockIngredient}
+      open={!!restockIngredient}
+      onOpenChange={(open) => {
+        if (!open) {
+          setRestockIngredient(null);
+        }
+      }}
+      onSuccess={() => {
+        // Here you would typically refetch your ingredients data
+        console.log("Restock successful, refetching data would happen here.");
+      }}
+    />
     <div className="space-y-8">
       <div className="flex items-center justify-between">
         <div>
@@ -186,12 +205,13 @@ export default function InventoryPage() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                          <DropdownMenuItem onSelect={() => setRestockIngredient(ingredient)}>
+                              <PackagePlus className="mr-2 h-4 w-4" />
+                              <span>Restock</span>
+                          </DropdownMenuItem>
                           <DropdownMenuItem>
                               <Edit className="mr-2 h-4 w-4" />
                               <span>Edit</span>
-                          </DropdownMenuItem>
-                          <DropdownMenuItem>
-                              <span>Restock</span>
                           </DropdownMenuItem>
                           <DropdownMenuItem className="text-destructive focus:text-destructive">
                               <Trash2 className="mr-2 h-4 w-4" />
@@ -215,5 +235,6 @@ export default function InventoryPage() {
         </CardContent>
       </Card>
     </div>
+    </>
   );
 }
