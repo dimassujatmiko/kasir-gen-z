@@ -39,13 +39,13 @@ export const mockSuppliers: Supplier[] = [
 ];
 
 export const mockIngredients: Ingredient[] = [
-  { id: 'ing-1', name: 'Biji Kopi Arabika', category: 'Coffee Beans', stock: 10000, unit: 'gram', supplierId: 'sup-1', reorderLevel: 2000 },
-  { id: 'ing-2', name: 'Susu UHT Full Cream', category: 'Milk', stock: 5, unit: 'liter', supplierId: 'sup-2', reorderLevel: 1 },
-  { id: 'ing-3', name: 'Sirup Karamel', category: 'Syrup', stock: 2000, unit: 'ml', supplierId: 'sup-1', reorderLevel: 500 },
-  { id: 'ing-4', name: 'Tepung Croissant', category: 'Pastry Ingredient', stock: 15, unit: 'kg', supplierId: 'sup-3', reorderLevel: 3 },
-  { id: 'ing-5', name: 'Roti Gandum', category: 'Food Ingredient', stock: 50, unit: 'pcs', supplierId: 'sup-3', reorderLevel: 10 },
-  { id: 'ing-6', name: 'Alpukat', category: 'Food Ingredient', stock: 30, unit: 'pcs', supplierId: 'sup-3', reorderLevel: 5 },
-  { id: 'ing-7', name: 'Cup 12oz', category: 'Cup', stock: 500, unit: 'pcs', supplierId: 'sup-1', reorderLevel: 100 },
+  { id: 'ing-1', name: 'Biji Kopi Arabika', category: 'Coffee Beans', stock: 10000, unit: 'gram', supplierId: 'sup-1', min_stock_alert: 2000 },
+  { id: 'ing-2', name: 'Susu UHT Full Cream', category: 'Milk', stock: 5, unit: 'liter', supplierId: 'sup-2', min_stock_alert: 1 },
+  { id: 'ing-3', name: 'Sirup Karamel', category: 'Syrup', stock: 2000, unit: 'ml', supplierId: 'sup-1', min_stock_alert: 500 },
+  { id: 'ing-4', name: 'Tepung Croissant', category: 'Pastry Ingredient', stock: 15, unit: 'kg', supplierId: 'sup-3', min_stock_alert: 3 },
+  { id: 'ing-5', name: 'Roti Gandum', category: 'Food Ingredient', stock: 50, unit: 'pcs', supplierId: 'sup-3', min_stock_alert: 10 },
+  { id: 'ing-6', name: 'Alpukat', category: 'Food Ingredient', stock: 30, unit: 'pcs', supplierId: 'sup-3', min_stock_alert: 5 },
+  { id: 'ing-7', name: 'Cup 12oz', category: 'Cup', stock: 500, unit: 'pcs', supplierId: 'sup-1', min_stock_alert: 100 },
 ];
 
 

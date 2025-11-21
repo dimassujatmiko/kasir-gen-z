@@ -136,7 +136,7 @@ export default function InventoryPage() {
             </TableHeader>
             <TableBody>
               {filteredIngredients.map((ingredient) => {
-                const isLowStock = ingredient.stock <= ingredient.reorderLevel;
+                const isLowStock = ingredient.stock <= ingredient.min_stock_alert;
                 return (
                   <TableRow key={ingredient.id}>
                     <TableCell className="font-medium">{ingredient.name}</TableCell>

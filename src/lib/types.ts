@@ -40,7 +40,7 @@ export interface Ingredient {
   stock: number;
   unit: 'gram' | 'ml' | 'pcs' | 'liter' | 'kg';
   supplierId: string;
-  reorderLevel: number;
+  min_stock_alert: number;
 }
 
 export interface RecipeItem {
