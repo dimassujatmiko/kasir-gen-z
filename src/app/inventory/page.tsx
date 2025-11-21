@@ -26,6 +26,12 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs";
 import { mockIngredients, mockSuppliers, mockIngredientCategories } from "@/lib/mock-data";
 import { useAuth } from "@/contexts/auth-context";
 import { useRouter } from "next/navigation";
@@ -102,129 +108,150 @@ export default function InventoryPage() {
         </div>
       </div>
 
-      <div className="space-y-4">
-        <div className="flex gap-4">
-            <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                <Input
-                    placeholder="Search ingredients..."
-                    className="pl-10"
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                />
+      <Tabs defaultValue="stock">
+        <TabsList>
+            <TabsTrigger value="stock">Ingredient Stock</TabsTrigger>
+            <TabsTrigger value="history">Stock History</TabsTrigger>
+        </TabsList>
+        <TabsContent value="stock" className="space-y-4">
+            <div className="flex gap-4 pt-4">
+                <div className="relative flex-1">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                    <Input
+                        placeholder="Search ingredients..."
+                        className="pl-10"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                </div>
             </div>
-        </div>
-        <div className="flex flex-wrap gap-2">
-            <Button
-                variant={!selectedCategory ? 'default' : 'outline'}
-                onClick={() => setSelectedCategory(null)}
-            >
-                All Categories
-            </Button>
-            {mockIngredientCategories.map((category) => (
+            <div className="flex flex-wrap gap-2">
                 <Button
-                    key={category.id}
-                    variant={selectedCategory === category.name ? 'default' : 'outline'}
-                    onClick={() => setSelectedCategory(category.name)}
+                    variant={!selectedCategory ? 'default' : 'outline'}
+                    onClick={() => setSelectedCategory(null)}
                 >
-                    {category.name}
+                    All Categories
                 </Button>
-            ))}
-        </div>
-      </div>
+                {mockIngredientCategories.map((category) => (
+                    <Button
+                        key={category.id}
+                        variant={selectedCategory === category.name ? 'default' : 'outline'}
+                        onClick={() => setSelectedCategory(category.name)}
+                    >
+                        {category.name}
+                    </Button>
+                ))}
+            </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Ingredient Stock</CardTitle>
-          <CardDescription>
-            A list of all ingredients in your branch.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Ingredient</TableHead>
-                <TableHead>Stock</TableHead>
-                <TableHead>Harga Pokok / Unit</TableHead>
-                <TableHead>Harga Beli Terakhir</TableHead>
-                <TableHead>Supplier</TableHead>
-                <TableHead>
-                  <span className="sr-only">Actions</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredIngredients.map((ingredient) => {
-                const isLowStock = ingredient.stock <= ingredient.min_stock_alert;
-                return (
-                  <TableRow key={ingredient.id}>
-                    <TableCell>
-                      <div className="font-medium">{ingredient.name}</div>
-                      <div className="text-sm text-muted-foreground">{ingredient.category}</div>
-                    </TableCell>
-                    <TableCell>
-                        <div>
-                            <div className="flex items-center gap-2">
-                                <span className="font-medium">{ingredient.stock} {ingredient.usage_unit}</span>
-                                {isLowStock && <Badge variant="destructive">Low</Badge>}
-                            </div>
-                            <div className="text-sm text-muted-foreground">Min: {ingredient.min_stock_alert} {ingredient.usage_unit}</div>
-                        </div>
-                    </TableCell>
-                    <TableCell>
-                      {ingredient.cost_per_unit ? (
-                        <div>
-                            <div>{formatCurrency(ingredient.cost_per_unit)}</div>
-                            <div className="text-sm text-muted-foreground">/ {ingredient.usage_unit}</div>
-                        </div>
-                      ) : (
-                        '-'
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      {ingredient.last_purchase_price ? formatCurrency(ingredient.last_purchase_price) : '-'}
-                    </TableCell>
-                    <TableCell>{getSupplierName(ingredient.supplierId)}</TableCell>
-                    <TableCell className="text-right">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button aria-haspopup="true" size="icon" variant="ghost">
-                            <MoreHorizontal className="h-4 w-4" />
-                            <span className="sr-only">Toggle menu</span>
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                          <DropdownMenuItem onSelect={() => setRestockIngredient(ingredient)}>
-                              <PackagePlus className="mr-2 h-4 w-4" />
-                              <span>Restock</span>
-                          </DropdownMenuItem>
-                          <DropdownMenuItem>
-                              <Edit className="mr-2 h-4 w-4" />
-                              <span>Edit</span>
-                          </DropdownMenuItem>
-                          <DropdownMenuItem className="text-destructive focus:text-destructive">
-                              <Trash2 className="mr-2 h-4 w-4" />
-                              <span>Delete</span>
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-              {filteredIngredients.length === 0 && (
-                <TableRow>
-                    <TableCell colSpan={8} className="text-center h-24">
-                        No ingredients found.
-                    </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+            <Card>
+                <CardHeader>
+                <CardTitle>Ingredient Stock</CardTitle>
+                <CardDescription>
+                    A list of all ingredients in your branch.
+                </CardDescription>
+                </CardHeader>
+                <CardContent>
+                <Table>
+                    <TableHeader>
+                    <TableRow>
+                        <TableHead>Ingredient</TableHead>
+                        <TableHead>Stock</TableHead>
+                        <TableHead>Harga Pokok / Unit</TableHead>
+                        <TableHead>Harga Beli Terakhir</TableHead>
+                        <TableHead>Supplier</TableHead>
+                        <TableHead>
+                        <span className="sr-only">Actions</span>
+                        </TableHead>
+                    </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                    {filteredIngredients.map((ingredient) => {
+                        const isLowStock = ingredient.stock <= ingredient.min_stock_alert;
+                        return (
+                        <TableRow key={ingredient.id}>
+                            <TableCell>
+                            <div className="font-medium">{ingredient.name}</div>
+                            <div className="text-sm text-muted-foreground">{ingredient.category}</div>
+                            </TableCell>
+                            <TableCell>
+                                <div>
+                                    <div className="flex items-center gap-2">
+                                        <span className="font-medium">{ingredient.stock} {ingredient.usage_unit}</span>
+                                        {isLowStock && <Badge variant="destructive">Low</Badge>}
+                                    </div>
+                                    <div className="text-sm text-muted-foreground">Min: {ingredient.min_stock_alert} {ingredient.usage_unit}</div>
+                                </div>
+                            </TableCell>
+                            <TableCell>
+                            {ingredient.cost_per_unit ? (
+                                <div>
+                                    <div>{formatCurrency(ingredient.cost_per_unit)}</div>
+                                    <div className="text-sm text-muted-foreground">/ {ingredient.usage_unit}</div>
+                                </div>
+                            ) : (
+                                '-'
+                            )}
+                            </TableCell>
+                            <TableCell>
+                            {ingredient.last_purchase_price ? formatCurrency(ingredient.last_purchase_price) : '-'}
+                            </TableCell>
+                            <TableCell>{getSupplierName(ingredient.supplierId)}</TableCell>
+                            <TableCell className="text-right">
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                <Button aria-haspopup="true" size="icon" variant="ghost">
+                                    <MoreHorizontal className="h-4 w-4" />
+                                    <span className="sr-only">Toggle menu</span>
+                                </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                                <DropdownMenuItem onSelect={() => setRestockIngredient(ingredient)}>
+                                    <PackagePlus className="mr-2 h-4 w-4" />
+                                    <span>Restock</span>
+                                </DropdownMenuItem>
+                                <DropdownMenuItem>
+                                    <Edit className="mr-2 h-4 w-4" />
+                                    <span>Edit</span>
+                                </DropdownMenuItem>
+                                <DropdownMenuItem className="text-destructive focus:text-destructive">
+                                    <Trash2 className="mr-2 h-4 w-4" />
+                                    <span>Delete</span>
+                                </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                            </TableCell>
+                        </TableRow>
+                        );
+                    })}
+                    {filteredIngredients.length === 0 && (
+                        <TableRow>
+                            <TableCell colSpan={8} className="text-center h-24">
+                                No ingredients found.
+                            </TableCell>
+                        </TableRow>
+                    )}
+                    </TableBody>
+                </Table>
+                </CardContent>
+            </Card>
+        </TabsContent>
+        <TabsContent value="history">
+            <Card>
+                <CardHeader>
+                    <CardTitle>Stock Movement History</CardTitle>
+                    <CardDescription>
+                        A log of all stock adjustments, purchases, and usage.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <div className="text-center py-10 text-muted-foreground">
+                        <p>Stock history feature is coming soon.</p>
+                    </div>
+                </CardContent>
+            </Card>
+        </TabsContent>
+      </Tabs>
     </div>
     </>
   );
