@@ -9,7 +9,8 @@ import {
   Settings,
   Table,
   PlusCircle,
-  Package
+  Package,
+  TrendingUp
 } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 import {
@@ -45,6 +46,12 @@ const navItems = [
     icon: Package,
     label: "Inventory",
     roles: ["owner", "admin"],
+  },
+  {
+    href: "/reports", 
+    icon: TrendingUp, 
+    label: "Reports", 
+    roles: ["owner", "admin"] 
   },
   {
     href: "/suppliers",
