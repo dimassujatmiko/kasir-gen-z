@@ -43,6 +43,7 @@ const addMenuItemSchema = z.object({
   category: z.string({
     required_error: "Please select a category.",
   }),
+  image: z.any().optional(),
 });
 
 type AddMenuItemFormValues = z.infer<typeof addMenuItemSchema>;
@@ -59,6 +60,8 @@ export function AddMenuItemDialog({ open, onOpenChange }: AddMenuItemDialogProps
   const form = useForm<AddMenuItemFormValues>({
     resolver: zodResolver(addMenuItemSchema),
   });
+  
+  const { register } = form;
 
   const onSubmit = async (data: AddMenuItemFormValues) => {
     setIsSubmitting(true);
@@ -120,6 +123,13 @@ export function AddMenuItemDialog({ open, onOpenChange }: AddMenuItemDialogProps
                 </FormItem>
               )}
             />
+            <FormItem>
+                <FormLabel>Item Image</FormLabel>
+                <FormControl>
+                    <Input type="file" {...register("image")} />
+                </FormControl>
+                <FormMessage />
+            </FormItem>
              <FormField
               control={form.control}
               name="price"
