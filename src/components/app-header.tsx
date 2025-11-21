@@ -11,14 +11,16 @@ import {
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuth } from "@/contexts/auth-context";
-import { LogOut, User as UserIcon, Bell } from "lucide-react";
+import { LogOut, User as UserIcon, Bell, Moon, Sun } from "lucide-react";
 import { SidebarTrigger } from "./ui/sidebar";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { useNotification } from "@/contexts/notification-context";
+import { useTheme } from "next-themes";
 
 export function AppHeader() {
   const { user, logout } = useAuth();
   const { notifications, markAsRead } = useNotification();
+  const { setTheme, theme } = useTheme();
   const unreadCount = notifications.filter(n => !n.read).length;
 
   const getInitials = (name: string) => {
@@ -33,6 +35,17 @@ export function AppHeader() {
     <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
       <SidebarTrigger />
       <div className="flex-1" />
+
+      <Button
+        variant="outline"
+        size="icon"
+        className="rounded-full w-9 h-9"
+        onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+      >
+        <Sun className="h-5 w-5 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
+        <Moon className="absolute h-5 w-5 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
+        <span className="sr-only">Toggle theme</span>
+      </Button>
       
       <Popover onOpenChange={(open) => { if(!open) markAsRead() }}>
         <PopoverTrigger asChild>
