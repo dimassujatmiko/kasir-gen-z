@@ -52,7 +52,6 @@ export default function DashboardPage() {
   const { user } = useAuth();
   const [chartData, setChartData] = React.useState(initialChartData);
   const [selectedTable, setSelectedTable] = React.useState<Table | null>(null);
-  const canCreateOrder = user?.role === 'owner' || user?.role === 'admin' || user?.role === 'kasir';
 
   const getTableOrders = (tableId: string) => {
     return mockOrders.filter(
@@ -111,14 +110,6 @@ export default function DashboardPage() {
             Here's a look at your coffee shop's performance.
           </p>
         </div>
-        {canCreateOrder && (
-           <Button asChild>
-             <Link href="/orders/new">
-               <PlusCircle className="mr-2 h-4 w-4" />
-               New Order
-             </Link>
-           </Button>
-        )}
       </div>
       
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">

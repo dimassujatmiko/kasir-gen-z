@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,7 +20,6 @@ import {
 } from "@/components/ui/table";
 import { mockOrders, mockTables } from "@/lib/mock-data";
 import type { OrderStatus, Order, Table as TableType } from "@/lib/types";
-import { PlusCircle } from "lucide-react";
 import { cn, formatCurrency } from "@/lib/utils";
 import { TableOrdersDialog } from "@/components/table-orders-dialog";
 
@@ -86,15 +84,7 @@ export default function OrdersPage() {
         }}
       />
       <div className="space-y-8">
-        <div className="flex items-center justify-end">
-          <Button asChild>
-            <Link href="/orders/new">
-              <PlusCircle className="mr-2 h-4 w-4" />
-              New Order
-            </Link>
-          </Button>
-        </div>
-
+        
         <Card>
             <CardHeader>
                 <CardTitle className="font-headline">Table Status</CardTitle>
