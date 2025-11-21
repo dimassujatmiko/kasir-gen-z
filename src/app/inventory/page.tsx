@@ -127,6 +127,7 @@ export default function InventoryPage() {
               <TableRow>
                 <TableHead>Ingredient</TableHead>
                 <TableHead>Current Stock</TableHead>
+                <TableHead>Min Stock</TableHead>
                 <TableHead>Harga Pokok / Unit</TableHead>
                 <TableHead>Harga Beli Terakhir</TableHead>
                 <TableHead>Supplier</TableHead>
@@ -145,10 +146,13 @@ export default function InventoryPage() {
                       <div className="text-sm text-muted-foreground">{ingredient.category}</div>
                     </TableCell>
                     <TableCell>
-                      <div className="flex items-center gap-2">
+                       <div className="flex items-center gap-2">
                         <span>{ingredient.stock} {ingredient.unit}</span>
                         {isLowStock && <Badge variant="destructive">Low Stock</Badge>}
                       </div>
+                    </TableCell>
+                    <TableCell>
+                        {ingredient.min_stock_alert} {ingredient.unit}
                     </TableCell>
                     <TableCell>
                       {ingredient.cost_per_unit ? (
