@@ -29,10 +29,12 @@ import { mockIngredients, mockSuppliers } from "@/lib/mock-data";
 import { useAuth } from "@/contexts/auth-context";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
+import { ManageIngredientCategoriesDialog } from "@/components/manage-ingredient-categories-dialog";
 
 export default function InventoryPage() {
   const { user } = useAuth();
   const router = useRouter();
+  const [isCategoriesDialogOpen, setCategoriesDialogOpen] = React.useState(false);
 
   React.useEffect(() => {
     if (user && user.role !== 'owner' && user.role !== 'admin') {
@@ -59,10 +61,13 @@ export default function InventoryPage() {
             Manage your ingredient stock and suppliers.
           </p>
         </div>
-        <Button>
-          <PlusCircle className="mr-2 h-4 w-4" />
-          Add Ingredient
-        </Button>
+        <div className="flex gap-2">
+          <ManageIngredientCategoriesDialog open={isCategoriesDialogOpen} onOpenChange={setCategoriesDialogOpen} />
+          <Button>
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Add Ingredient
+          </Button>
+        </div>
       </div>
 
       <Card>

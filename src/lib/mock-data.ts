@@ -1,4 +1,4 @@
-import type { User, MenuItem, Order, OrderStatus, MenuCategory, Table, Supplier, Ingredient, RecipeItem } from './types';
+import type { User, MenuItem, Order, OrderStatus, MenuCategory, Table, Supplier, Ingredient, RecipeItem, IngredientCategory } from './types';
 
 export const mockUsers: User[] = [
   { id: 'user-1', name: 'Alex Doe', email: 'owner@coffeeshop.com', role: 'owner', tenant_id: 'tenant-1', branch_id: 'branch-1', avatarUrl: 'https://picsum.photos/seed/avatar1/100/100' },
@@ -12,6 +12,15 @@ export const mockMenuCategories: MenuCategory[] = [
   { id: 'cat-1', name: 'Coffee' },
   { id: 'cat-2', name: 'Pastry' },
   { id: 'cat-3', name: 'Food' },
+];
+
+export const mockIngredientCategories: IngredientCategory[] = [
+  { id: 'ing-cat-1', name: 'Coffee Beans' },
+  { id: 'ing-cat-2', name: 'Milk' },
+  { id: 'ing-cat-3', name: 'Syrup' },
+  { id: 'ing-cat-4', name: 'Pastry Ingredient' },
+  { id: 'ing-cat-5', name: 'Food Ingredient' },
+  { id: 'ing-cat-6', name: 'Cup' },
 ];
 
 export const mockTables: Table[] = [

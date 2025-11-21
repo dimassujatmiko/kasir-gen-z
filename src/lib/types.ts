@@ -15,6 +15,11 @@ export interface MenuCategory {
   name: string;
 }
 
+export interface IngredientCategory {
+  id: string;
+  name: string;
+}
+
 export interface Table {
   id: string;
   name: string;
