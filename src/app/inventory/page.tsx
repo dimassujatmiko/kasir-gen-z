@@ -77,6 +77,7 @@ export default function InventoryPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Ingredient</TableHead>
+                <TableHead>Category</TableHead>
                 <TableHead>Current Stock</TableHead>
                 <TableHead>Unit</TableHead>
                 <TableHead>Supplier</TableHead>
@@ -91,6 +92,7 @@ export default function InventoryPage() {
                 return (
                   <TableRow key={ingredient.id}>
                     <TableCell className="font-medium">{ingredient.name}</TableCell>
+                    <TableCell>{ingredient.category}</TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
                         <span>{ingredient.stock}</span>

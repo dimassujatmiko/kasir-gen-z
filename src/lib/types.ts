@@ -31,8 +31,9 @@ export interface Supplier {
 export interface Ingredient {
   id: string;
   name: string;
+  category: string;
   stock: number;
-  unit: 'gram' | 'ml' | 'pcs';
+  unit: 'gram' | 'ml' | 'pcs' | 'liter' | 'kg';
   supplierId: string;
   reorderLevel: number;
 }
