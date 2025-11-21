@@ -1,7 +1,8 @@
+
 "use client";
 
 import React from "react";
-import { PlusCircle, MoreHorizontal, Edit, Trash2 } from "lucide-react";
+import { PlusCircle, MoreHorizontal, Edit, Trash2, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -25,16 +26,19 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { mockIngredients, mockSuppliers } from "@/lib/mock-data";
+import { mockIngredients, mockSuppliers, mockIngredientCategories } from "@/lib/mock-data";
 import { useAuth } from "@/contexts/auth-context";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { ManageIngredientCategoriesDialog } from "@/components/manage-ingredient-categories-dialog";
+import { Input } from "@/components/ui/input";
 
 export default function InventoryPage() {
   const { user } = useAuth();
   const router = useRouter();
   const [isCategoriesDialogOpen, setCategoriesDialogOpen] = React.useState(false);
+  const [searchTerm, setSearchTerm] = React.useState("");
+  const [selectedCategory, setSelectedCategory] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     if (user && user.role !== 'owner' && user.role !== 'admin') {
@@ -45,6 +49,14 @@ export default function InventoryPage() {
   const getSupplierName = (supplierId: string) => {
     return mockSuppliers.find(s => s.id === supplierId)?.name || "Unknown";
   }
+
+  const filteredIngredients = React.useMemo(() => {
+    return mockIngredients.filter(ingredient => {
+      const categoryMatch = !selectedCategory || ingredient.category === selectedCategory;
+      const searchMatch = ingredient.name.toLowerCase().includes(searchTerm.toLowerCase());
+      return categoryMatch && searchMatch;
+    });
+  }, [selectedCategory, searchTerm]);
 
   if (!user || (user.role !== 'owner' && user.role !== 'admin')) {
     return <div className="flex h-full items-center justify-center"><p>Access Denied</p></div>;
@@ -70,6 +82,37 @@ export default function InventoryPage() {
         </div>
       </div>
 
+      <div className="space-y-4">
+        <div className="flex gap-4">
+            <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                <Input
+                    placeholder="Search ingredients..."
+                    className="pl-10"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                />
+            </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+            <Button
+                variant={!selectedCategory ? 'default' : 'outline'}
+                onClick={() => setSelectedCategory(null)}
+            >
+                All Categories
+            </Button>
+            {mockIngredientCategories.map((category) => (
+                <Button
+                    key={category.id}
+                    variant={selectedCategory === category.name ? 'default' : 'outline'}
+                    onClick={() => setSelectedCategory(category.name)}
+                >
+                    {category.name}
+                </Button>
+            ))}
+        </div>
+      </div>
+
       <Card>
         <CardHeader>
           <CardTitle>Ingredient Stock</CardTitle>
@@ -92,7 +135,7 @@ export default function InventoryPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {mockIngredients.map((ingredient) => {
+              {filteredIngredients.map((ingredient) => {
                 const isLowStock = ingredient.stock <= ingredient.reorderLevel;
                 return (
                   <TableRow key={ingredient.id}>
@@ -133,6 +176,13 @@ export default function InventoryPage() {
                   </TableRow>
                 );
               })}
+              {filteredIngredients.length === 0 && (
+                <TableRow>
+                    <TableCell colSpan={6} className="text-center h-24">
+                        No ingredients found.
+                    </TableCell>
+                </TableRow>
+              )}
             </TableBody>
           </Table>
         </CardContent>
@@ -140,3 +190,4 @@ export default function InventoryPage() {
     </div>
   );
 }
+
