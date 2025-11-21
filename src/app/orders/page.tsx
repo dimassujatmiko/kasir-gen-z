@@ -86,15 +86,7 @@ export default function OrdersPage() {
         }}
       />
       <div className="space-y-8">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight font-headline">
-              Orders
-            </h1>
-            <p className="text-muted-foreground">
-              Manage and track all customer orders.
-            </p>
-          </div>
+        <div className="flex items-center justify-end">
           <Button asChild>
             <Link href="/orders/new">
               <PlusCircle className="mr-2 h-4 w-4" />
