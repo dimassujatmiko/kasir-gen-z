@@ -41,6 +41,8 @@ export interface Ingredient {
   unit: 'gram' | 'ml' | 'pcs' | 'liter' | 'kg';
   supplierId: string;
   min_stock_alert: number;
+  cost_per_unit?: number;
+  last_purchase_price?: number;
 }
 
 export interface RecipeItem {

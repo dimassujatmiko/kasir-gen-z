@@ -32,6 +32,7 @@ import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { ManageIngredientCategoriesDialog } from "@/components/manage-ingredient-categories-dialog";
 import { Input } from "@/components/ui/input";
+import { formatCurrency } from "@/lib/utils";
 
 export default function InventoryPage() {
   const { user } = useAuth();
@@ -128,6 +129,7 @@ export default function InventoryPage() {
                 <TableHead>Category</TableHead>
                 <TableHead>Current Stock</TableHead>
                 <TableHead>Unit</TableHead>
+                <TableHead>Harga Pokok / Unit</TableHead>
                 <TableHead>Supplier</TableHead>
                 <TableHead>
                   <span className="sr-only">Actions</span>
@@ -148,6 +150,9 @@ export default function InventoryPage() {
                       </div>
                     </TableCell>
                     <TableCell>{ingredient.unit}</TableCell>
+                    <TableCell>
+                      {ingredient.cost_per_unit ? formatCurrency(ingredient.cost_per_unit) : '-'}
+                    </TableCell>
                     <TableCell>{getSupplierName(ingredient.supplierId)}</TableCell>
                     <TableCell className="text-right">
                       <DropdownMenu>
@@ -178,7 +183,7 @@ export default function InventoryPage() {
               })}
               {filteredIngredients.length === 0 && (
                 <TableRow>
-                    <TableCell colSpan={6} className="text-center h-24">
+                    <TableCell colSpan={7} className="text-center h-24">
                         No ingredients found.
                     </TableCell>
                 </TableRow>
@@ -190,4 +195,3 @@ export default function InventoryPage() {
     </div>
   );
 }
-
