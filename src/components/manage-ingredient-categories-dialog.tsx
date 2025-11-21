@@ -31,18 +31,23 @@ import { mockIngredientCategories } from "@/lib/mock-data";
 interface ManageIngredientCategoriesDialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
+    children?: React.ReactNode;
 }
 
-export function ManageIngredientCategoriesDialog({ open, onOpenChange }: ManageIngredientCategoriesDialogProps) {
+export function ManageIngredientCategoriesDialog({ open, onOpenChange, children }: ManageIngredientCategoriesDialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogTrigger asChild>
-            <Button variant="outline">
-                <Tags className="mr-2 h-4 w-4" />
-                Manage Categories
-            </Button>
-        </DialogTrigger>
+        {children ? (
+            <DialogTrigger asChild>{children}</DialogTrigger>
+        ) : (
+            <DialogTrigger asChild>
+                <Button variant="outline">
+                    <Tags className="mr-2 h-4 w-4" />
+                    Manage Categories
+                </Button>
+            </DialogTrigger>
+        )}
         <DialogContent className="sm:max-w-lg">
             <DialogHeader>
                 <DialogTitle>Manage Ingredient Categories</DialogTitle>

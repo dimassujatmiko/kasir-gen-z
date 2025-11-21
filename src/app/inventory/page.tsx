@@ -2,7 +2,7 @@
 "use client";
 
 import React from "react";
-import { PlusCircle, MoreHorizontal, Edit, Trash2, Search, PackagePlus } from "lucide-react";
+import { PlusCircle, MoreHorizontal, Edit, Trash2, Search, PackagePlus, Tags } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -115,7 +115,12 @@ export default function InventoryPage() {
           </p>
         </div>
         <div className="flex gap-2">
-          <ManageIngredientCategoriesDialog open={isCategoriesDialogOpen} onOpenChange={setCategoriesDialogOpen} />
+            <ManageIngredientCategoriesDialog open={isCategoriesDialogOpen} onOpenChange={setCategoriesDialogOpen}>
+                <Button variant="outline">
+                    <Tags className="mr-2 h-4 w-4" />
+                    Manage Categories
+                </Button>
+            </ManageIngredientCategoriesDialog>
           <Button>
             <PlusCircle className="mr-2 h-4 w-4" />
             Add Ingredient
