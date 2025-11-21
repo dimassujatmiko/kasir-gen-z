@@ -226,7 +226,7 @@ export default function NewOrderPage() {
 
       {/* Current Order Column */}
       <div className="md:col-span-1">
-        <Card className="sticky top-20">
+        <Card className="md:sticky md:top-20">
           <CardHeader>
             <CardTitle className="font-headline">Current Order</CardTitle>
             <CardDescription>Review and manage the items before submitting.</CardDescription>
@@ -301,5 +301,7 @@ export default function NewOrderPage() {
     </div>
   );
 }
+
+    
 
     
