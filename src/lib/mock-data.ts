@@ -1,4 +1,4 @@
-import type { User, MenuItem, Order, OrderStatus, MenuCategory, Table, Supplier, Ingredient, RecipeItem, IngredientCategory, StockMovement } from './types';
+import type { User, MenuItem, Order, OrderStatus, MenuCategory, Table, Supplier, Ingredient, Recipe, IngredientCategory, StockMovement } from './types';
 
 export const mockUsers: User[] = [
   { id: 'user-1', name: 'Alex Doe', email: 'owner@coffeeshop.com', role: 'owner', tenant_id: 'tenant-1', branch_id: 'branch-1', avatarUrl: 'https://picsum.photos/seed/avatar1/100/100' },
@@ -48,6 +48,58 @@ export const mockIngredients: Ingredient[] = [
   { id: 'ing-7', name: 'Cup 12oz', category: 'Cup', stock: 500, usage_unit: 'pcs', supplierId: 'sup-1', min_stock_alert: 100, cost_per_unit: 500, last_purchase_price: 250000 },
 ];
 
+export const mockRecipes: Recipe[] = [
+    { 
+        id: 'recipe-1', 
+        name: 'Single Espresso Shot', 
+        ingredients: [
+            { ingredientId: 'ing-1', quantity: 18 },
+            { ingredientId: 'ing-7', quantity: 1 },
+        ]
+    },
+    { 
+        id: 'recipe-2', 
+        name: 'Latte Standard', 
+        ingredients: [
+            { ingredientId: 'ing-1', quantity: 18 },
+            { ingredientId: 'ing-2', quantity: 150 },
+            { ingredientId: 'ing-7', quantity: 1 },
+        ]
+    },
+    {
+        id: 'recipe-3',
+        name: 'Cappuccino Standard',
+        ingredients: [
+            { ingredientId: 'ing-1', quantity: 18 },
+            { ingredientId: 'ing-2', quantity: 120 },
+            { ingredientId: 'ing-7', quantity: 1 },
+        ]
+    },
+    {
+        id: 'recipe-4',
+        name: 'Croissant Standard',
+        ingredients: [
+            { ingredientId: 'ing-4', quantity: 0.1 },
+        ]
+    },
+    {
+        id: 'recipe-5',
+        name: 'Avocado Toast Standard',
+        ingredients: [
+            { ingredientId: 'ing-5', quantity: 2 },
+            { ingredientId: 'ing-6', quantity: 1 },
+        ]
+    },
+     {
+        id: 'recipe-6',
+        name: 'Iced Coffee Standard',
+        ingredients: [
+            { ingredientId: 'ing-1', quantity: 20 },
+            { ingredientId: 'ing-7', quantity: 1 },
+        ]
+    }
+];
+
 
 export const mockMenuItems: MenuItem[] = [
   { 
@@ -59,10 +111,7 @@ export const mockMenuItems: MenuItem[] = [
     category: 'Coffee', 
     imageUrl: 'https://picsum.photos/seed/espresso/400/400', 
     imageHint: 'espresso shot',
-    recipe: [
-      { ingredientId: 'ing-1', quantity: 18 }, // 18gr coffee beans
-      { ingredientId: 'ing-7', quantity: 1 }, // 1 cup
-    ]
+    recipeId: 'recipe-1'
   },
   { 
     id: 'menu-2', 
@@ -73,11 +122,7 @@ export const mockMenuItems: MenuItem[] = [
     category: 'Coffee', 
     imageUrl: 'https://picsum.photos/seed/latte/400/400', 
     imageHint: 'latte art',
-    recipe: [
-      { ingredientId: 'ing-1', quantity: 18 }, // 18gr coffee beans
-      { ingredientId: 'ing-2', quantity: 150 }, // 150ml milk
-      { ingredientId: 'ing-7', quantity: 1 }, // 1 cup
-    ]
+    recipeId: 'recipe-2'
   },
   { 
     id: 'menu-3', 
@@ -88,11 +133,7 @@ export const mockMenuItems: MenuItem[] = [
     category: 'Coffee', 
     imageUrl: 'https://picsum.photos/seed/cappuccino/400/400', 
     imageHint: 'cappuccino coffee',
-    recipe: [
-      { ingredientId: 'ing-1', quantity: 18 },
-      { ingredientId: 'ing-2', quantity: 120 },
-      { ingredientId: 'ing-7', quantity: 1 },
-    ]
+    recipeId: 'recipe-3'
   },
   { 
     id: 'menu-4', 
@@ -103,9 +144,7 @@ export const mockMenuItems: MenuItem[] = [
     category: 'Pastry', 
     imageUrl: 'https://picsum.photos/seed/croissant/400/400', 
     imageHint: 'fresh croissant',
-    recipe: [
-      { ingredientId: 'ing-4', quantity: 0.1 }, // 100gram
-    ]
+    recipeId: 'recipe-4'
   },
   { 
     id: 'menu-5', 
@@ -116,10 +155,7 @@ export const mockMenuItems: MenuItem[] = [
     category: 'Food', 
     imageUrl: 'https://picsum.photos/seed/avocadotoast/400/400', 
     imageHint: 'avocado toast',
-    recipe: [
-      { ingredientId: 'ing-5', quantity: 2 },
-      { ingredientId: 'ing-6', quantity: 1 },
-    ]
+    recipeId: 'recipe-5'
   },
   { 
     id: 'menu-6', 
@@ -130,10 +166,7 @@ export const mockMenuItems: MenuItem[] = [
     category: 'Coffee', 
     imageUrl: 'https://picsum.photos/seed/icedcoffee/400/400', 
     imageHint: 'iced coffee',
-    recipe: [
-        { ingredientId: 'ing-1', quantity: 20 },
-        { ingredientId: 'ing-7', quantity: 1 },
-    ]
+    recipeId: 'recipe-6'
   },
 ];
 

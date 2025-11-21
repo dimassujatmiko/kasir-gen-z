@@ -47,9 +47,15 @@ export interface Ingredient {
   last_purchase_price?: number;
 }
 
-export interface RecipeItem {
+export interface RecipeIngredient {
   ingredientId: string;
   quantity: number;
+}
+
+export interface Recipe {
+  id: string;
+  name: string;
+  ingredients: RecipeIngredient[];
 }
 
 export interface MenuItem {
@@ -61,7 +67,7 @@ export interface MenuItem {
   category: string; // Now a string to be more flexible
   imageUrl: string;
   imageHint: string;
-  recipe?: RecipeItem[];
+  recipeId?: string;
 }
 
 export type OrderStatus = 'pending' | 'in-progress' | 'completed' | 'cancelled';

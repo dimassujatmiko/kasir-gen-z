@@ -2,9 +2,9 @@
 
 import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm, useFieldArray } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import * as z from "zod";
-import { PlusCircle, Trash2 } from "lucide-react";
+import { PlusCircle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -19,7 +19,6 @@ import {
 import {
   Form,
   FormControl,
-  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -35,13 +34,7 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { Textarea } from "./ui/textarea";
-import { mockMenuCategories, mockIngredients } from "@/lib/mock-data";
-import { Separator } from "./ui/separator";
-
-const recipeItemSchema = z.object({
-    ingredientId: z.string().min(1, "Ingredient is required"),
-    quantity: z.coerce.number().positive("Quantity must be positive"),
-});
+import { mockMenuCategories, mockRecipes } from "@/lib/mock-data";
 
 const addMenuItemSchema = z.object({
   name: z.string().min(1, { message: "Item name is required." }),
@@ -51,7 +44,7 @@ const addMenuItemSchema = z.object({
     required_error: "Please select a category.",
   }),
   image: z.any().optional(),
-  recipe: z.array(recipeItemSchema).optional(),
+  recipeId: z.string().optional(),
 });
 
 type AddMenuItemFormValues = z.infer<typeof addMenuItemSchema>;
@@ -67,19 +60,10 @@ export function AddMenuItemDialog({ open, onOpenChange }: AddMenuItemDialogProps
   
   const form = useForm<AddMenuItemFormValues>({
     resolver: zodResolver(addMenuItemSchema),
-    defaultValues: {
-      recipe: [],
-    }
+    defaultValues: {}
   });
   
-  const { register, control, watch } = form;
-
-  const { fields, append, remove } = useFieldArray({
-    control,
-    name: "recipe",
-  });
-
-  const recipeValues = watch("recipe");
+  const { register, control } = form;
 
   const onSubmit = async (data: AddMenuItemFormValues) => {
     setIsSubmitting(true);
@@ -185,80 +169,31 @@ export function AddMenuItemDialog({ open, onOpenChange }: AddMenuItemDialogProps
                 </FormItem>
               )}
             />
-
-            <Separator />
-
-            <div className="space-y-4">
-                <div className="flex justify-between items-center">
-                    <div>
-                        <FormLabel>Recipe</FormLabel>
-                        <FormDescription className="text-xs">Define the ingredients needed for one serving.</FormDescription>
-                    </div>
-                     <Button 
-                        type="button" 
-                        variant="outline" 
-                        size="sm"
-                        onClick={() => append({ ingredientId: "", quantity: 0 })}
-                    >
-                        <PlusCircle className="mr-2 h-4 w-4"/>
-                        Add Ingredient
-                    </Button>
-                </div>
-
-                {fields.map((field, index) => {
-                    const selectedIngredientId = recipeValues?.[index]?.ingredientId;
-                    const selectedIngredient = mockIngredients.find(ing => ing.id === selectedIngredientId);
-                    return (
-                        <div key={field.id} className="grid grid-cols-[1fr_auto_auto] items-start gap-2">
-                             <FormField
-                                control={control}
-                                name={`recipe.${index}.ingredientId`}
-                                render={({ field }) => (
-                                    <FormItem>
-                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                        <FormControl>
-                                        <SelectTrigger>
-                                            <SelectValue placeholder="Select ingredient" />
-                                        </SelectTrigger>
-                                        </FormControl>
-                                        <SelectContent>
-                                        {mockIngredients.map((ing) => (
-                                            <SelectItem key={ing.id} value={ing.id}>
-                                            {ing.name}
-                                            </SelectItem>
-                                        ))}
-                                        </SelectContent>
-                                    </Select>
-                                    <FormMessage />
-                                    </FormItem>
-                                )}
-                            />
-                             <div className="flex items-center gap-2">
-                                <FormField
-                                    control={control}
-                                    name={`recipe.${index}.quantity`}
-                                    render={({ field }) => (
-                                        <FormItem>
-                                        <FormControl>
-                                            <Input type="number" placeholder="Qty" className="w-20" {...field} />
-                                        </FormControl>
-                                        <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                                {selectedIngredient && <span className="text-sm text-muted-foreground">{selectedIngredient.usage_unit}</span>}
-                            </div>
-                            <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}>
-                                <Trash2 className="h-4 w-4 text-destructive" />
-                            </Button>
-                        </div>
-                    )
-                })}
-
-                 {fields.length === 0 && (
-                    <p className="text-sm text-muted-foreground text-center py-4">No ingredients in recipe. Add some to track stock usage automatically.</p>
-                )}
-            </div>
+            <FormField
+              control={control}
+              name="recipeId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Recipe</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a recipe (optional)" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="none">No Recipe (don't track stock)</SelectItem>
+                      {mockRecipes.map((recipe) => (
+                        <SelectItem key={recipe.id} value={recipe.id}>
+                          {recipe.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
              <DialogFooter className="pt-8">
                 <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>

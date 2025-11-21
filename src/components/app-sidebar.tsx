@@ -10,7 +10,8 @@ import {
   Table,
   PlusCircle,
   Package,
-  TrendingUp
+  TrendingUp,
+  BookCopy,
 } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 import {
@@ -42,6 +43,12 @@ const navItems = [
     href: "/menu",
     icon: MenuIcon,
     label: "Menu",
+    roles: ["owner", "admin"],
+  },
+  {
+    href: "/recipes",
+    icon: BookCopy,
+    label: "Recipes",
     roles: ["owner", "admin"],
   },
   {

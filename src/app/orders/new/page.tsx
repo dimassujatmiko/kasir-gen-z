@@ -23,7 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
-import { mockMenuItems, mockMenuCategories, mockTables, mockIngredients, mockStockMovements, mockOrders } from "@/lib/mock-data";
+import { mockMenuItems, mockMenuCategories, mockTables, mockIngredients, mockStockMovements, mockOrders, mockRecipes } from "@/lib/mock-data";
 import { useToast } from "@/hooks/use-toast";
 import { useNotification } from "@/contexts/notification-context";
 import { type MenuItem, type MenuCategory, type Order } from "@/lib/types";
@@ -120,17 +120,19 @@ export default function NewOrderPage() {
     // 1. DEDUCT STOCK and CREATE STOCK MOVEMENTS
     newOrder.items.forEach(orderItem => {
         const menuItem = mockMenuItems.find(mi => mi.id === orderItem.menuItemId);
-        if (menuItem?.recipe) {
-            menuItem.recipe.forEach(recipeItem => {
-                const ingredientIndex = mockIngredients.findIndex(ing => ing.id === recipeItem.ingredientId);
+        const recipe = mockRecipes.find(r => r.id === menuItem?.recipeId);
+
+        if (recipe) {
+            recipe.ingredients.forEach(recipeIngredient => {
+                const ingredientIndex = mockIngredients.findIndex(ing => ing.id === recipeIngredient.ingredientId);
                 if (ingredientIndex !== -1) {
-                    const quantityToDeduct = recipeItem.quantity * orderItem.quantity;
+                    const quantityToDeduct = recipeIngredient.quantity * orderItem.quantity;
                     mockIngredients[ingredientIndex].stock -= quantityToDeduct;
 
                     // Create stock movement record
                     mockStockMovements.unshift({
-                        id: `sm-${Date.now()}-${recipeItem.ingredientId}`,
-                        ingredientId: recipeItem.ingredientId,
+                        id: `sm-${Date.now()}-${recipeIngredient.ingredientId}`,
+                        ingredientId: recipeIngredient.ingredientId,
                         userId: user!.id,
                         type: 'sale',
                         quantity: -quantityToDeduct,
