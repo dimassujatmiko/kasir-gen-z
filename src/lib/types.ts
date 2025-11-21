@@ -21,6 +21,27 @@ export interface Table {
   capacity: number;
 }
 
+export interface Supplier {
+  id: string;
+  name: string;
+  contactPerson: string;
+  phone: string;
+}
+
+export interface Ingredient {
+  id: string;
+  name: string;
+  stock: number;
+  unit: 'gram' | 'ml' | 'pcs';
+  supplierId: string;
+  reorderLevel: number;
+}
+
+export interface RecipeItem {
+  ingredientId: string;
+  quantity: number;
+}
+
 export interface MenuItem {
   id: string;
   tenant_id: string;
@@ -30,6 +51,7 @@ export interface MenuItem {
   category: string; // Now a string to be more flexible
   imageUrl: string;
   imageHint: string;
+  recipe?: RecipeItem[];
 }
 
 export type OrderStatus = 'pending' | 'in-progress' | 'completed' | 'cancelled';

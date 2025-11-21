@@ -1,4 +1,4 @@
-import type { User, MenuItem, Order, OrderStatus, MenuCategory, Table } from './types';
+import type { User, MenuItem, Order, OrderStatus, MenuCategory, Table, Supplier, Ingredient, RecipeItem } from './types';
 
 export const mockUsers: User[] = [
   { id: 'user-1', name: 'Alex Doe', email: 'owner@coffeeshop.com', role: 'owner', tenant_id: 'tenant-1', branch_id: 'branch-1', avatarUrl: 'https://picsum.photos/seed/avatar1/100/100' },
@@ -23,21 +23,117 @@ export const mockTables: Table[] = [
   { id: 'table-6', name: 'Counter 2', capacity: 1 },
 ];
 
+export const mockSuppliers: Supplier[] = [
+  { id: 'sup-1', name: 'Kopi Jaya', contactPerson: 'Budi', phone: '081234567890' },
+  { id: 'sup-2', name: 'Susu Segar', contactPerson: 'Siti', phone: '081298765432' },
+  { id: 'sup-3', name: 'Fresh Bakery', contactPerson: 'Joko', phone: '081211223344' },
+];
+
+export const mockIngredients: Ingredient[] = [
+  { id: 'ing-1', name: 'Biji Kopi Arabika', stock: 10000, unit: 'gram', supplierId: 'sup-1', reorderLevel: 2000 },
+  { id: 'ing-2', name: 'Susu UHT Full Cream', stock: 5000, unit: 'ml', supplierId: 'sup-2', reorderLevel: 1000 },
+  { id: 'ing-3', name: 'Sirup Karamel', stock: 2000, unit: 'ml', supplierId: 'sup-1', reorderLevel: 500 },
+  { id: 'ing-4', name: 'Tepung Croissant', stock: 15000, unit: 'gram', supplierId: 'sup-3', reorderLevel: 3000 },
+  { id: 'ing-5', name: 'Roti Gandum', stock: 50, unit: 'pcs', supplierId: 'sup-3', reorderLevel: 10 },
+  { id: 'ing-6', name: 'Alpukat', stock: 30, unit: 'pcs', supplierId: 'sup-3', reorderLevel: 5 },
+  { id: 'ing-7', name: 'Cup 12oz', stock: 500, unit: 'pcs', supplierId: 'sup-1', reorderLevel: 100 },
+];
+
 
 export const mockMenuItems: MenuItem[] = [
-  { id: 'menu-1', tenant_id: 'tenant-1', name: 'Espresso', description: 'A strong shot of espresso.', price: 25000, category: 'Coffee', imageUrl: 'https://picsum.photos/seed/espresso/400/400', imageHint: 'espresso shot' },
-  { id: 'menu-2', tenant_id: 'tenant-1', name: 'Latte', description: 'Creamy latte with beautiful art.', price: 40000, category: 'Coffee', imageUrl: 'https://picsum.photos/seed/latte/400/400', imageHint: 'latte art' },
-  { id: 'menu-3', tenant_id: 'tenant-1', name: 'Cappuccino', description: 'Classic cappuccino with a foamy top.', price: 37500, category: 'Coffee', imageUrl: 'https://picsum.photos/seed/cappuccino/400/400', imageHint: 'cappuccino coffee' },
-  { id: 'menu-4', tenant_id: 'tenant-1', name: 'Croissant', description: 'Buttery and flaky croissant.', price: 30000, category: 'Pastry', imageUrl: 'https://picsum.photos/seed/croissant/400/400', imageHint: 'fresh croissant' },
-  { id: 'menu-5', tenant_id: 'tenant-1', name: 'Avocado Toast', description: 'Healthy and delicious avocado toast.', price: 85000, category: 'Food', imageUrl: 'https://picsum.photos/seed/avocadotoast/400/400', imageHint: 'avocado toast' },
-  { id: 'menu-6', tenant_id: 'tenant-1', name: 'Iced Coffee', description: 'Refreshing cold brew iced coffee.', price: 35000, category: 'Coffee', imageUrl: 'https://picsum.photos/seed/icedcoffee/400/400', imageHint: 'iced coffee' },
+  { 
+    id: 'menu-1', 
+    tenant_id: 'tenant-1', 
+    name: 'Espresso', 
+    description: 'A strong shot of espresso.', 
+    price: 25000, 
+    category: 'Coffee', 
+    imageUrl: 'https://picsum.photos/seed/espresso/400/400', 
+    imageHint: 'espresso shot',
+    recipe: [
+      { ingredientId: 'ing-1', quantity: 18 }, // 18gr coffee beans
+      { ingredientId: 'ing-7', quantity: 1 }, // 1 cup
+    ]
+  },
+  { 
+    id: 'menu-2', 
+    tenant_id: 'tenant-1', 
+    name: 'Latte', 
+    description: 'Creamy latte with beautiful art.', 
+    price: 40000, 
+    category: 'Coffee', 
+    imageUrl: 'https://picsum.photos/seed/latte/400/400', 
+    imageHint: 'latte art',
+    recipe: [
+      { ingredientId: 'ing-1', quantity: 18 }, // 18gr coffee beans
+      { ingredientId: 'ing-2', quantity: 150 }, // 150ml milk
+      { ingredientId: 'ing-7', quantity: 1 }, // 1 cup
+    ]
+  },
+  { 
+    id: 'menu-3', 
+    tenant_id: 'tenant-1', 
+    name: 'Cappuccino', 
+    description: 'Classic cappuccino with a foamy top.', 
+    price: 37500, 
+    category: 'Coffee', 
+    imageUrl: 'https://picsum.photos/seed/cappuccino/400/400', 
+    imageHint: 'cappuccino coffee',
+    recipe: [
+      { ingredientId: 'ing-1', quantity: 18 },
+      { ingredientId: 'ing-2', quantity: 120 },
+      { ingredientId: 'ing-7', quantity: 1 },
+    ]
+  },
+  { 
+    id: 'menu-4', 
+    tenant_id: 'tenant-1', 
+    name: 'Croissant', 
+    description: 'Buttery and flaky croissant.', 
+    price: 30000, 
+    category: 'Pastry', 
+    imageUrl: 'https://picsum.photos/seed/croissant/400/400', 
+    imageHint: 'fresh croissant',
+    recipe: [
+      { ingredientId: 'ing-4', quantity: 100 },
+    ]
+  },
+  { 
+    id: 'menu-5', 
+    tenant_id: 'tenant-1', 
+    name: 'Avocado Toast', 
+    description: 'Healthy and delicious avocado toast.', 
+    price: 85000, 
+    category: 'Food', 
+    imageUrl: 'https://picsum.photos/seed/avocadotoast/400/400', 
+    imageHint: 'avocado toast',
+    recipe: [
+      { ingredientId: 'ing-5', quantity: 2 },
+      { ingredientId: 'ing-6', quantity: 1 },
+    ]
+  },
+  { 
+    id: 'menu-6', 
+    tenant_id: 'tenant-1', 
+    name: 'Iced Coffee', 
+    description: 'Refreshing cold brew iced coffee.', 
+    price: 35000, 
+    category: 'Coffee', 
+    imageUrl: 'https://picsum.photos/seed/icedcoffee/400/400', 
+    imageHint: 'iced coffee',
+    recipe: [
+        { ingredientId: 'ing-1', quantity: 20 },
+        { ingredientId: 'ing-7', quantity: 1 },
+    ]
+  },
 ];
 
 const generateOrderItems = (count: number) => {
     const items = [];
     let total = 0;
+    const availableItems = mockMenuItems.filter(item => item.id !== 'menu-x'); // Exclude a specific item if needed
     for (let i = 0; i < count; i++) {
-        const menuItem = mockMenuItems[Math.floor(Math.random() * mockMenuItems.length)];
+        const menuItem = availableItems[Math.floor(Math.random() * availableItems.length)];
         const quantity = Math.floor(Math.random() * 2) + 1;
         items.push({
             id: `oi-${Date.now()}-${i}`,
