@@ -38,7 +38,9 @@ export interface Ingredient {
   name: string;
   category: string;
   stock: number;
-  unit: 'gram' | 'ml' | 'pcs' | 'liter' | 'kg';
+  usage_unit: 'gram' | 'ml' | 'pcs' | 'liter' | 'kg';
+  purchase_unit?: 'dus' | 'box' | 'kg' | 'liter';
+  conversion_factor?: number;
   supplierId: string;
   min_stock_alert: number;
   cost_per_unit?: number;

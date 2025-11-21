@@ -39,13 +39,13 @@ export const mockSuppliers: Supplier[] = [
 ];
 
 export const mockIngredients: Ingredient[] = [
-  { id: 'ing-1', name: 'Biji Kopi Arabika', category: 'Coffee Beans', stock: 10000, unit: 'gram', supplierId: 'sup-1', min_stock_alert: 2000, cost_per_unit: 250, last_purchase_price: 250000 },
-  { id: 'ing-2', name: 'Susu UHT Full Cream', category: 'Milk', stock: 5000, unit: 'ml', supplierId: 'sup-2', min_stock_alert: 1000, cost_per_unit: 20, last_purchase_price: 20000 },
-  { id: 'ing-3', name: 'Sirup Karamel', category: 'Syrup', stock: 2000, unit: 'ml', supplierId: 'sup-1', min_stock_alert: 500, cost_per_unit: 50, last_purchase_price: 100000 },
-  { id: 'ing-4', name: 'Tepung Croissant', category: 'Pastry Ingredient', stock: 15, unit: 'kg', supplierId: 'sup-3', min_stock_alert: 3, cost_per_unit: 30000, last_purchase_price: 30000 },
-  { id: 'ing-5', name: 'Roti Gandum', category: 'Food Ingredient', stock: 50, unit: 'pcs', supplierId: 'sup-3', min_stock_alert: 10, cost_per_unit: 2000, last_purchase_price: 100000 },
-  { id: 'ing-6', name: 'Alpukat', category: 'Food Ingredient', stock: 30, unit: 'pcs', supplierId: 'sup-3', min_stock_alert: 5, cost_per_unit: 7000, last_purchase_price: 210000 },
-  { id: 'ing-7', name: 'Cup 12oz', category: 'Cup', stock: 500, unit: 'pcs', supplierId: 'sup-1', min_stock_alert: 100, cost_per_unit: 500, last_purchase_price: 250000 },
+  { id: 'ing-1', name: 'Biji Kopi Arabika', category: 'Coffee Beans', stock: 10000, usage_unit: 'gram', purchase_unit: 'kg', conversion_factor: 1000, supplierId: 'sup-1', min_stock_alert: 2000, cost_per_unit: 250, last_purchase_price: 250000 },
+  { id: 'ing-2', name: 'Susu UHT Full Cream', category: 'Milk', stock: 5000, usage_unit: 'ml', purchase_unit: 'dus', conversion_factor: 12000, supplierId: 'sup-2', min_stock_alert: 1000, cost_per_unit: 20, last_purchase_price: 240000 },
+  { id: 'ing-3', name: 'Sirup Karamel', category: 'Syrup', stock: 2000, usage_unit: 'ml', supplierId: 'sup-1', min_stock_alert: 500, cost_per_unit: 50, last_purchase_price: 100000 },
+  { id: 'ing-4', name: 'Tepung Croissant', category: 'Pastry Ingredient', stock: 15, usage_unit: 'kg', supplierId: 'sup-3', min_stock_alert: 3, cost_per_unit: 30000, last_purchase_price: 30000 },
+  { id: 'ing-5', name: 'Roti Gandum', category: 'Food Ingredient', stock: 50, usage_unit: 'pcs', supplierId: 'sup-3', min_stock_alert: 10, cost_per_unit: 2000, last_purchase_price: 100000 },
+  { id: 'ing-6', name: 'Alpukat', category: 'Food Ingredient', stock: 30, usage_unit: 'pcs', supplierId: 'sup-3', min_stock_alert: 5, cost_per_unit: 7000, last_purchase_price: 210000 },
+  { id: 'ing-7', name: 'Cup 12oz', category: 'Cup', stock: 500, usage_unit: 'pcs', supplierId: 'sup-1', min_stock_alert: 100, cost_per_unit: 500, last_purchase_price: 250000 },
 ];
 
 

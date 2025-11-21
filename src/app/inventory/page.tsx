@@ -127,6 +127,7 @@ export default function InventoryPage() {
               <TableRow>
                 <TableHead>Ingredient</TableHead>
                 <TableHead>Stock</TableHead>
+                <TableHead>Unit</TableHead>
                 <TableHead>Harga Pokok / Unit</TableHead>
                 <TableHead>Harga Beli Terakhir</TableHead>
                 <TableHead>Supplier</TableHead>
@@ -146,16 +147,26 @@ export default function InventoryPage() {
                     </TableCell>
                     <TableCell>
                         <div className="flex items-center gap-2">
-                          <span className="font-medium">{ingredient.stock} {ingredient.unit}</span>
+                          <span className="font-medium">{ingredient.stock} {ingredient.usage_unit}</span>
                           {isLowStock && <Badge variant="destructive">Low</Badge>}
                         </div>
-                        <div className="text-sm text-muted-foreground">Min: {ingredient.min_stock_alert} {ingredient.unit}</div>
+                        <div className="text-sm text-muted-foreground">Min: {ingredient.min_stock_alert} {ingredient.usage_unit}</div>
+                    </TableCell>
+                    <TableCell>
+                        {ingredient.purchase_unit && ingredient.conversion_factor ? (
+                            <div>
+                                <div>1 {ingredient.purchase_unit} = {ingredient.conversion_factor.toLocaleString()} {ingredient.usage_unit}</div>
+                                <div className="text-sm text-muted-foreground">Usage: {ingredient.usage_unit}</div>
+                            </div>
+                        ) : (
+                            ingredient.usage_unit
+                        )}
                     </TableCell>
                     <TableCell>
                       {ingredient.cost_per_unit ? (
                         <div>
                             <div>{formatCurrency(ingredient.cost_per_unit)}</div>
-                            <div className="text-sm text-muted-foreground">/ {ingredient.unit}</div>
+                            <div className="text-sm text-muted-foreground">/ {ingredient.usage_unit}</div>
                         </div>
                       ) : (
                         '-'
