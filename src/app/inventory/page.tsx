@@ -41,6 +41,7 @@ import { Input } from "@/components/ui/input";
 import { formatCurrency } from "@/lib/utils";
 import type { Ingredient, StockMovement, StockMovementType } from "@/lib/types";
 import { RestockIngredientDialog } from "@/components/restock-ingredient-dialog";
+import { AddIngredientDialog } from "@/components/add-ingredient-dialog";
 
 
 const movementTypeVariant: Record<StockMovementType, "default" | "secondary" | "destructive" | "outline"> = {
@@ -54,6 +55,7 @@ export default function InventoryPage() {
   const { user } = useAuth();
   const router = useRouter();
   const [isCategoriesDialogOpen, setCategoriesDialogOpen] = React.useState(false);
+  const [isAddIngredientDialogOpen, setAddIngredientDialogOpen] = React.useState(false);
   const [searchTerm, setSearchTerm] = React.useState("");
   const [selectedCategory, setSelectedCategory] = React.useState<string | null>(null);
   const [restockIngredient, setRestockIngredient] = React.useState<Ingredient | null>(null);
@@ -121,10 +123,7 @@ export default function InventoryPage() {
                     Manage Categories
                 </Button>
             </ManageIngredientCategoriesDialog>
-          <Button>
-            <PlusCircle className="mr-2 h-4 w-4" />
-            Add Ingredient
-          </Button>
+          <AddIngredientDialog open={isAddIngredientDialogOpen} onOpenChange={setAddIngredientDialogOpen} />
         </div>
       </div>
 
@@ -213,7 +212,12 @@ export default function InventoryPage() {
                             )}
                             </TableCell>
                             <TableCell>
-                            {ingredient.last_purchase_price ? formatCurrency(ingredient.last_purchase_price) : '-'}
+                            {ingredient.last_purchase_price ? (
+                                <div>
+                                    <div>{formatCurrency(ingredient.last_purchase_price)}</div>
+                                    {ingredient.purchase_unit && <div className="text-sm text-muted-foreground">/ {ingredient.purchase_unit}</div>}
+                                </div>
+                            ) : '-'}
                             </TableCell>
                             <TableCell>{getSupplierName(ingredient.supplierId)}</TableCell>
                             <TableCell className="text-right">
