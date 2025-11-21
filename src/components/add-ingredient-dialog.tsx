@@ -35,19 +35,15 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { mockIngredientCategories, mockSuppliers } from "@/lib/mock-data";
-import { Textarea } from "./ui/textarea";
 
 const addIngredientSchema = z.object({
   name: z.string().min(1, "Name is required"),
   category: z.string().min(1, "Category is required"),
   stock: z.coerce.number().min(0, "Stock cannot be negative"),
   usage_unit: z.enum(['gram', 'ml', 'pcs', 'liter', 'kg']),
-  purchase_unit: z.string().optional(),
-  conversion_factor: z.coerce.number().optional(),
-  supplierId: z.string().min(1, "Supplier is required"),
-  min_stock_alert: z.coerce.number().min(0, "Min stock cannot be negative"),
-  cost_per_unit: z.coerce.number().optional(),
-  last_purchase_price: z.coerce.number().optional(),
+  purchase_unit: z.string().min(1, "Purchase unit is required"),
+  conversion_factor: z.coerce.number().positive("Conversion must be a positive number"),
+  cost_per_unit: z.coerce.number().min(0, "Cost per unit cannot be negative"),
 });
 
 type AddIngredientFormValues = z.infer<typeof addIngredientSchema>;
@@ -65,7 +61,6 @@ export function AddIngredientDialog({ open, onOpenChange }: AddIngredientDialogP
     resolver: zodResolver(addIngredientSchema),
     defaultValues: {
         stock: 0,
-        min_stock_alert: 0,
     }
   });
 
@@ -94,7 +89,7 @@ export function AddIngredientDialog({ open, onOpenChange }: AddIngredientDialogP
           Add Ingredient
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Add a New Ingredient</DialogTitle>
           <DialogDescription>
@@ -117,90 +112,33 @@ export function AddIngredientDialog({ open, onOpenChange }: AddIngredientDialogP
               )}
             />
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <FormField
-                control={form.control}
-                name="category"
-                render={({ field }) => (
-                    <FormItem>
-                    <FormLabel>Category</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <FormControl>
-                        <SelectTrigger>
-                            <SelectValue placeholder="Select a category" />
-                        </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                        {mockIngredientCategories.map((cat) => (
-                            <SelectItem key={cat.id} value={cat.name}>
-                            {cat.name}
-                            </SelectItem>
-                        ))}
-                        </SelectContent>
-                    </Select>
-                    <FormMessage />
-                    </FormItem>
-                )}
-                />
-                 <FormField
-                control={form.control}
-                name="supplierId"
-                render={({ field }) => (
-                    <FormItem>
-                    <FormLabel>Supplier</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <FormControl>
-                        <SelectTrigger>
-                            <SelectValue placeholder="Select a supplier" />
-                        </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                        {mockSuppliers.map((sup) => (
-                            <SelectItem key={sup.id} value={sup.id}>
-                            {sup.name}
-                            </SelectItem>
-                        ))}
-                        </SelectContent>
-                    </Select>
-                    <FormMessage />
-                    </FormItem>
-                )}
-                />
-            </div>
+            <FormField
+              control={form.control}
+              name="category"
+              render={({ field }) => (
+                  <FormItem>
+                  <FormLabel>Category</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                      <SelectTrigger>
+                          <SelectValue placeholder="Select a category" />
+                      </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                      {mockIngredientCategories.map((cat) => (
+                          <SelectItem key={cat.id} value={cat.name}>
+                          {cat.name}
+                          </SelectItem>
+                      ))}
+                      </SelectContent>
+                  </Select>
+                  <FormMessage />
+                  </FormItem>
+              )}
+            />
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormField
-                control={form.control}
-                name="stock"
-                render={({ field }) => (
-                    <FormItem>
-                    <FormLabel>Initial Stock</FormLabel>
-                    <FormControl>
-                        <Input type="number" placeholder="0" {...field} />
-                    </FormControl>
-                    <FormDescription>Initial quantity in usage unit.</FormDescription>
-                    <FormMessage />
-                    </FormItem>
-                )}
-                />
-                <FormField
-                control={form.control}
-                name="min_stock_alert"
-                render={({ field }) => (
-                    <FormItem>
-                    <FormLabel>Min. Stock Alert</FormLabel>
-                    <FormControl>
-                        <Input type="number" placeholder="0" {...field} />
-                    </FormControl>
-                     <FormDescription>Threshold for low stock warning.</FormDescription>
-                    <FormMessage />
-                    </FormItem>
-                )}
-                />
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                 <FormField
                     control={form.control}
                     name="usage_unit"
                     render={({ field }) => (
@@ -225,13 +163,29 @@ export function AddIngredientDialog({ open, onOpenChange }: AddIngredientDialogP
                     )}
                 />
                 <FormField
+                    control={form.control}
+                    name="stock"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Initial Stock</FormLabel>
+                        <FormControl>
+                            <Input type="number" placeholder="0" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FormField
                 control={form.control}
                 name="purchase_unit"
                 render={({ field }) => (
                     <FormItem>
-                    <FormLabel>Purchase Unit (Optional)</FormLabel>
+                    <FormLabel>Purchase Unit</FormLabel>
                     <FormControl>
-                        <Input placeholder="e.g. dus, box" {...field} />
+                        <Input placeholder="e.g. dus, box, kg" {...field} />
                     </FormControl>
                     <FormMessage />
                     </FormItem>
@@ -242,45 +196,31 @@ export function AddIngredientDialog({ open, onOpenChange }: AddIngredientDialogP
                 name="conversion_factor"
                 render={({ field }) => (
                     <FormItem>
-                    <FormLabel>Conversion (Optional)</FormLabel>
+                    <FormLabel>Conversion</FormLabel>
                     <FormControl>
                         <Input type="number" placeholder="e.g. 1000" {...field} />
                     </FormControl>
+                    <FormDescription>How many usage units in 1 purchase unit.</FormDescription>
                     <FormMessage />
                     </FormItem>
                 )}
                 />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                 <FormField
-                    control={form.control}
-                    name="last_purchase_price"
-                    render={({ field }) => (
-                        <FormItem>
-                        <FormLabel>Purchase Price (Optional)</FormLabel>
-                        <FormControl>
-                            <Input type="number" placeholder="e.g. 200000" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                        </FormItem>
-                    )}
-                />
-                 <FormField
-                    control={form.control}
-                    name="cost_per_unit"
-                    render={({ field }) => (
-                        <FormItem>
-                        <FormLabel>Cost per Unit (Optional)</FormLabel>
-                        <FormControl>
-                            <Input type="number" placeholder="e.g. 200" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                        </FormItem>
-                    )}
-                />
-            </div>
-
+            <FormField
+                control={form.control}
+                name="cost_per_unit"
+                render={({ field }) => (
+                    <FormItem>
+                    <FormLabel>Cost per Unit (HPP)</FormLabel>
+                    <FormControl>
+                        <Input type="number" placeholder="e.g. 200" {...field} />
+                    </FormControl>
+                    <FormDescription>Cost in Rp per usage unit (gram, ml, pcs).</FormDescription>
+                    <FormMessage />
+                    </FormItem>
+                )}
+            />
 
             <DialogFooter className="pt-4">
                 <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
