@@ -83,10 +83,10 @@ const navGroups = {
       label: "Inventory",
       roles: ["owner", "admin"],
     },
-    {
+    { 
       href: "/reports", 
       icon: TrendingUp, 
-      label: "Reports", 
+      label: "Keuangan", 
       roles: ["owner", "admin"] 
     },
   ],
@@ -282,4 +282,3 @@ export function AppSidebar() {
     </Sidebar>
   );
 }
-
