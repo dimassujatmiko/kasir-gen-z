@@ -2,6 +2,8 @@
 "use client";
 
 import React from "react";
+import { collection, query, where, getDocs, onSnapshot } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 import { MoreHorizontal, Edit, Trash2, QrCode } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -40,10 +42,7 @@ export default function TablesPage() {
   const [selectedTable, setSelectedTable] = React.useState<TableType | null>(null);
   const [isAddTableDialogOpen, setAddTableDialogOpen] = React.useState(false);
   const [tables, setTables] = React.useState<TableType[]>([]);
-
-  const branchTables = React.useMemo(() => {
-    return tables.filter(t => t.branch_id === activeBranch?.id);
-  }, [activeBranch, tables]);
+  const [isLoading, setIsLoading] = React.useState(true);
 
   React.useEffect(() => {
     if (user && user.role !== 'owner' && user.role !== 'admin') {
@@ -51,9 +50,33 @@ export default function TablesPage() {
     }
   }, [user, router]);
 
+  React.useEffect(() => {
+    if (!activeBranch) return;
+
+    setIsLoading(true);
+    const q = query(collection(db, "tables"), where("branch_id", "==", activeBranch.id));
+    
+    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+      const tablesData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as TableType));
+      setTables(tablesData);
+      setIsLoading(false);
+    }, (error) => {
+      console.error("Error fetching tables:", error);
+      setIsLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, [activeBranch]);
+
+
   if (!user || (user.role !== 'owner' && user.role !== 'admin')) {
     return <div className="flex h-full items-center justify-center"><p>Access Denied</p></div>;
   }
+  
+  const handleAddSuccess = (newTable: TableType) => {
+    // onSnapshot will handle this automatically, but we can optimistically add it
+    // setTables(prev => [...prev, newTable]);
+  };
 
   return (
     <>
@@ -72,7 +95,11 @@ export default function TablesPage() {
               Manage your coffee shop's tables for {activeBranch?.name}.
             </p>
           </div>
-          <AddTableDialog open={isAddTableDialogOpen} onOpenChange={setAddTableDialogOpen} />
+          <AddTableDialog 
+            open={isAddTableDialogOpen} 
+            onOpenChange={setAddTableDialogOpen}
+            onSuccess={handleAddSuccess}
+          />
         </div>
 
         <Card>
@@ -95,7 +122,13 @@ export default function TablesPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {branchTables.map((table) => (
+                {isLoading ? (
+                  <TableRow>
+                    <TableCell colSpan={4} className="h-24 text-center">
+                      Loading tables...
+                    </TableCell>
+                  </TableRow>
+                ) : tables.map((table) => (
                   <TableRow key={table.id}>
                     <TableCell className="font-medium">{table.name}</TableCell>
                     <TableCell>{table.capacity} people</TableCell>
@@ -128,10 +161,10 @@ export default function TablesPage() {
                     </TableCell>
                   </TableRow>
                 ))}
-                 {branchTables.length === 0 && (
+                 {!isLoading && tables.length === 0 && (
                     <TableRow>
                         <TableCell colSpan={4} className="text-center h-24">
-                            No tables found for this branch.
+                            No tables found for this branch. Click "Add Table" to get started.
                         </TableCell>
                     </TableRow>
                 )}

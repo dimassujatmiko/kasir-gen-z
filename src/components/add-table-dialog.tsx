@@ -6,7 +6,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { PlusCircle } from "lucide-react";
-
+import { collection, addDoc, serverTimestamp } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -28,6 +29,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { useBranch } from "@/contexts/branch-context";
+import { Table as TableType } from "@/lib/types";
+import { useAuth } from "@/contexts/auth-context";
 
 const addTableSchema = z.object({
   name: z.string().min(1, { message: "Table name is required." }),
@@ -39,10 +42,12 @@ type AddTableFormValues = z.infer<typeof addTableSchema>;
 interface AddTableDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onSuccess?: (newTable: TableType) => void;
 }
 
-export function AddTableDialog({ open, onOpenChange }: AddTableDialogProps) {
+export function AddTableDialog({ open, onOpenChange, onSuccess }: AddTableDialogProps) {
   const { toast } = useToast();
+  const { user } = useAuth();
   const { activeBranch } = useBranch();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   
@@ -50,35 +55,49 @@ export function AddTableDialog({ open, onOpenChange }: AddTableDialogProps) {
     resolver: zodResolver(addTableSchema),
     defaultValues: {
       name: "",
+      capacity: undefined,
     },
   });
 
   const onSubmit = async (data: AddTableFormValues) => {
-    if (!activeBranch) {
-        toast({ variant: "destructive", title: "No active branch selected."});
+    if (!activeBranch || !user) {
+        toast({ variant: "destructive", title: "Error", description: "No active branch or user session found."});
         return;
     }
     setIsSubmitting(true);
     
-    const newTable = {
-        id: `table-${Date.now()}`,
-        name: data.name,
-        capacity: data.capacity,
-        branch_id: activeBranch.id,
-    };
+    try {
+        const newTableData = {
+            ...data,
+            branch_id: activeBranch.id,
+            tenant_id: user.tenant_id,
+            createdAt: serverTimestamp(),
+        };
 
-    console.log("Adding table:", newTable);
-    
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    toast({
-      title: "Table Added",
-      description: `${data.name} has been added to your layout for ${activeBranch.name}.`,
-    });
-    setIsSubmitting(false);
-    onOpenChange(false);
-    form.reset();
+        const docRef = await addDoc(collection(db, "tables"), newTableData);
+        
+        toast({
+          title: "Table Added",
+          description: `${data.name} has been added to your layout for ${activeBranch.name}.`,
+        });
+
+        if (onSuccess) {
+            onSuccess({ id: docRef.id, ...newTableData, createdAt: new Date() } as TableType);
+        }
+
+        onOpenChange(false);
+        form.reset({ name: "", capacity: undefined });
+
+    } catch (error) {
+        console.error("Error adding table: ", error);
+        toast({
+            variant: "destructive",
+            title: "Error adding table",
+            description: "An unexpected error occurred. Please try again.",
+        });
+    } finally {
+        setIsSubmitting(false);
+    }
   };
 
   return (
@@ -136,5 +155,3 @@ export function AddTableDialog({ open, onOpenChange }: AddTableDialogProps) {
     </Dialog>
   );
 }
-
-    
