@@ -85,10 +85,10 @@ const navGroups = {
       roles: ["owner", "admin"],
     },
     { 
-      href: "/reports", 
-      icon: TrendingUp, 
-      label: "Keuangan", 
-      roles: ["owner", "admin"] 
+        href: "/reports", 
+        icon: TrendingUp, 
+        label: "Keuangan", 
+        roles: ["owner", "admin"] 
     },
     {
       href: "/hrd",
@@ -96,8 +96,8 @@ const navGroups = {
       label: "HRD",
       roles: ["owner", "admin", "hr"],
       subItems: [
-        { href: "/team", label: "Anggota Tim", icon: UserIcon },
-        { href: "/payroll", label: "Penggajian", icon: Wallet, roles: ["owner", "admin", "hr"] },
+        { href: "/team", label: "Anggota Tim", icon: Users },
+        { href: "/payroll", label: "Penggajian", icon: Wallet },
       ]
     },
   ],
@@ -121,7 +121,7 @@ const navGroups = {
         roles: ["owner"],
         subItems: [
             { href: "/settings/branches", label: "Branches", icon: Building },
-            { href: "/settings/users", label: "User Management", icon: Users, roles: ["owner"] },
+            { href: "/settings/users", label: "User Management", icon: UserIcon, roles: ["owner"] },
         ]
     },
   ]

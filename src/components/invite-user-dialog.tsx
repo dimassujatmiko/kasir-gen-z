@@ -83,7 +83,7 @@ export function InviteUserDialog({ open, onOpenChange }: InviteUserDialogProps) 
     }
      // When dialog opens/closes or user role changes, reset branch selection if needed.
     if (!open) {
-        form.reset({ email: "", branchIds: user?.role !== 'owner' && activeBranch ? [activeBranch.id] : [] });
+        form.reset({ email: "", role: undefined, branchIds: user?.role !== 'owner' && activeBranch ? [activeBranch.id] : [] });
     }
   }, [user, activeBranch, form, open]);
 
@@ -190,7 +190,7 @@ export function InviteUserDialog({ open, onOpenChange }: InviteUserDialogProps) 
                                                 checked={field.value?.includes(branch.id)}
                                                 onCheckedChange={(checked) => {
                                                 return checked
-                                                    ? field.onChange([...field.value, branch.id])
+                                                    ? field.onChange([...(field.value || []), branch.id])
                                                     : field.onChange(
                                                         field.value?.filter(
                                                         (value) => value !== branch.id
