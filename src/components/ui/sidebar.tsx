@@ -524,7 +524,7 @@ const sidebarMenuButtonVariants = cva(
           "bg-background shadow-[0_0_0_1px_hsl(var(--sidebar-border))] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground hover:shadow-[0_0_0_1px_hsl(var(--sidebar-accent))]",
       },
       size: {
-        default: "h-8 text-sm",
+        default: "h-10 text-sm",
         sm: "h-7 text-xs",
         lg: "h-12 text-sm group-data-[collapsible=icon]:!p-0",
       },
@@ -710,14 +710,16 @@ SidebarMenuSubItem.displayName = "SidebarMenuSubItem"
 
 const SidebarMenuSubButton = React.forwardRef<
   HTMLAnchorElement,
-  Omit<React.ComponentProps<"a">, "href"> & {
+  Omit<React.ComponentProps<typeof Link>, "href"> & {
     size?: "sm" | "md"
     isActive?: boolean
-  } & LinkProps
->(({ size = "md", isActive, className, children, ...props }, ref) => {
+    href: string
+  }
+>(({ size = "md", isActive, className, children, href, ...props }, ref) => {
   return (
     <Link
       ref={ref}
+      href={href}
       data-sidebar="menu-sub-button"
       data-size={size}
       data-active={isActive}
