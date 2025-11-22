@@ -7,22 +7,10 @@ import type { User, Branch, SubscriptionStatus } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
 
 // This is a placeholder for the actual user data that will come from Firebase.
-// In a multi-tenant app, all these users would belong to the same tenant.
-let mockUsers: User[] = [
-    // The 'owner' role is the "super admin" for a specific tenant (the coffeeshop business).
-    { id: 'user-1', name: 'Alex Doe', email: 'owner@coffeeshop.com', role: 'owner', tenant_id: 'tenant-1', branch_ids: ['branch-1', 'branch-2'], avatarUrl: 'https://picsum.photos/seed/avatar1/100/100', salary: 10000000, subscriptionStatus: 'active' },
-    // An 'admin' might manage one or more specific branches but doesn't have tenant-wide settings access.
-    { id: 'user-2', name: 'Brenda Smith', email: 'admin@coffeeshop.com', role: 'admin', tenant_id: 'tenant-1', branch_ids: ['branch-1'], avatarUrl: 'https://picsum.photos/seed/avatar2/100/100', salary: 7000000 },
-    { id: 'user-3', name: 'Charlie Brown', email: 'kasir.jakarta@coffeeshop.com', role: 'kasir', tenant_id: 'tenant-1', branch_ids: ['branch-1'], avatarUrl: 'https://picsum.photos/seed/avatar3/100/100', salary: 4500000 },
-    { id: 'user-4', name: 'Diana Prince', email: 'barista.bandung@coffeeshop.com', role: 'barista', tenant_id: 'tenant-1', branch_ids: ['branch-2'], avatarUrl: 'https://picsum.photos/seed/avatar4/100/100', salary: 4200000 },
-    { id: 'user-5', name: 'Ethan Hunt', email: 'hr@coffeeshop.com', role: 'hr', tenant_id: 'tenant-1', branch_ids: ['branch-1', 'branch-2'], avatarUrl: 'https://picsum.photos/seed/avatar5/100/100', salary: 6500000 },
-];
+let mockUsers: User[] = [];
 
 // This is a placeholder for the actual branch data that will come from Firebase.
-let mockBranches: Branch[] = [
-    { id: 'branch-1', tenant_id: 'tenant-1', name: 'Kafe Sentral', location: 'Jakarta Pusat' },
-    { id: 'branch-2', tenant_id: 'tenant-1', name: 'Kafe Selatan', location: 'Jakarta Selatan' },
-];
+let mockBranches: Branch[] = [];
 
 export function addMockBranch(branch: Branch) {
     mockBranches.push(branch);
@@ -97,8 +85,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const login = async (email: string, pass: string): Promise<void> => {
     return new Promise((resolve, reject) => {
       setTimeout(() => {
+        // This is a mock login. In a real app, you would validate against Firebase Auth.
+        // We'll simulate finding a user from our mock array, which would be empty now.
+        // For testing, we can temporarily add a user back.
         const foundUser = mockUsers.find((u) => u.email === email);
-        if (foundUser) { // In a real app, you'd also check the password
+        if (foundUser) {
           const checkedUser = checkSubscription(foundUser);
           setUser(checkedUser);
           localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(checkedUser));
@@ -110,7 +101,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
           resolve();
         } else {
-          reject(new Error("Invalid email or password."));
+          // If no mock user, we can create one on the fly for demo purposes, or just fail.
+          // For a clean slate, failing is better.
+          reject(new Error("Invalid email or password. Please sign up if you are a new business owner."));
         }
       }, 1000);
     });

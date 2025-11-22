@@ -117,11 +117,11 @@ export function OrderDetailsDialog({
                     <span>{formatCurrency(order.subtotal)}</span>
                 </div>
                  <div className="flex justify-between items-center">
-                    <span className="text-muted-foreground">Pajak ({order.tax / order.subtotal * 100}%)</span>
+                    <span className="text-muted-foreground">Pajak ({order.tax > 0 ? order.tax / order.subtotal * 100 : 11}%)</span>
                     <span>{formatCurrency(order.tax)}</span>
                 </div>
                  <div className="flex justify-between items-center">
-                    <span className="text-muted-foreground">Servis ({order.serviceCharge / order.subtotal * 100}%)</span>
+                    <span className="text-muted-foreground">Servis ({order.serviceCharge > 0 ? order.serviceCharge / order.subtotal * 100 : 5}%)</span>
                     <span>{formatCurrency(order.serviceCharge)}</span>
                 </div>
             </div>
@@ -135,5 +135,3 @@ export function OrderDetailsDialog({
     </Dialog>
   );
 }
-
-    

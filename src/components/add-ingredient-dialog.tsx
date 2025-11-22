@@ -278,4 +278,3 @@ export function AddIngredientDialog({ open, onOpenChange }: AddIngredientDialogP
     </Dialog>
   );
 }
-

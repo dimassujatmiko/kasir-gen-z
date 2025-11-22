@@ -36,6 +36,7 @@ import { useRouter } from "next/navigation";
 const roleVariant: Record<UserRole, "default" | "secondary" | "outline"> = {
     owner: "default",
     admin: "default",
+    hr: "default",
     kasir: "secondary",
     barista: "secondary",
     waiter: "outline"
@@ -156,4 +157,3 @@ export default function UsersPage() {
     </>
   );
 }
-

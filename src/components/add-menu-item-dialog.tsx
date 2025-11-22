@@ -210,5 +210,3 @@ export function AddMenuItemDialog({ open, onOpenChange }: AddMenuItemDialogProps
     </Dialog>
   );
 }
-
-    

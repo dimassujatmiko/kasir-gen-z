@@ -42,17 +42,6 @@ import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { Calendar } from "./ui/calendar";
 import { cn } from "@/lib/utils";
 
-// Mock data, replace with actual data fetching
-const mockExpenseCategories: ExpenseCategory[] = [
-    { id: 'ec-1', name: 'Gaji', tenant_id: 'tenant-1' },
-    { id: 'ec-2', name: 'Sewa', tenant_id: 'tenant-1' },
-    { id: 'ec-3', name: 'Listrik & Air', tenant_id: 'tenant-1' },
-    { id: 'ec-4', name: 'Pemasaran', tenant_id: 'tenant-1' },
-    { id: 'ec-5', name: 'Bahan Habis Pakai', tenant_id: 'tenant-1' },
-    { id: 'ec-6', name: 'Pembelian Bahan Baku', tenant_id: 'tenant-1' },
-];
-
-
 const addExpenseSchema = z.object({
   description: z.string().min(1, { message: "Description is required." }),
   amount: z.coerce.number().positive({ message: "Amount must be a positive number." }),
@@ -73,7 +62,7 @@ export function AddExpenseDialog({ open, onOpenChange, onSuccess }: AddExpenseDi
   const { user } = useAuth();
   const { activeBranch } = useBranch();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
-  const [categories] = React.useState<ExpenseCategory[]>(mockExpenseCategories);
+  const [categories, setCategories] = React.useState<ExpenseCategory[]>([]);
   
   const form = useForm<AddExpenseFormValues>({
     resolver: zodResolver(addExpenseSchema),

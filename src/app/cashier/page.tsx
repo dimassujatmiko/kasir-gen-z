@@ -53,10 +53,6 @@ export default function CashierPage() {
   const [mockMenuItems, setMockMenuItems] = React.useState<MenuItem[]>([]);
   const [mockMenuCategories, setMockMenuCategories] = React.useState<MenuCategory[]>([]);
   const [mockTables, setMockTables] = React.useState<Table[]>([]);
-  const [mockIngredients, setMockIngredients] = React.useState<Ingredient[]>([]);
-  const [mockStockMovements, setMockStockMovements] = React.useState<StockMovement[]>([]);
-  const [mockOrders, setMockOrders] = React.useState<Order[]>([]);
-  const [mockRecipes, setMockRecipes] = React.useState<Recipe[]>([]);
 
 
   const branchTables = React.useMemo(() => {
@@ -373,5 +369,3 @@ export default function CashierPage() {
     </div>
   );
 }
-
-    

@@ -22,16 +22,6 @@ import { OrderStatus, type Table, type Order } from "@/lib/types";
 import { TableOrdersDialog } from "@/components/table-orders-dialog";
 import { useBranch } from "@/contexts/branch-context";
 
-const initialChartData = [
-  { day: "Mon", sales: 0 },
-  { day: "Tue", sales: 0 },
-  { day: "Wed", sales: 0 },
-  { day: "Thu", sales: 0 },
-  { day: "Fri", sales: 0 },
-  { day: "Sat", sales: 0 },
-  { day: "Sun", sales: 0 },
-];
-
 const chartConfig = {
   sales: {
     label: "Sales",
@@ -50,7 +40,7 @@ const statusColor: Record<OrderStatus | 'empty', string> = {
 export default function DashboardPage() {
   const { user } = useAuth();
   const { activeBranch } = useBranch();
-  const [chartData, setChartData] = React.useState(initialChartData);
+  const [chartData, setChartData] = React.useState([]);
   const [selectedTable, setSelectedTable] = React.useState<Table | null>(null);
 
   const [mockTables, setMockTables] = React.useState<Table[]>([]);
@@ -82,20 +72,6 @@ export default function DashboardPage() {
     }
   }
 
-  React.useEffect(() => {
-    // Generate chart data on the client to avoid hydration mismatch
-    const generateData = () => [
-      { day: "Mon", sales: Math.floor(Math.random() * 2000000) + 500000 },
-      { day: "Tue", sales: Math.floor(Math.random() * 2000000) + 500000 },
-      { day: "Wed", sales: Math.floor(Math.random() * 2000000) + 500000 },
-      { day: "Thu", sales: Math.floor(Math.random() * 2000000) + 500000 },
-      { day: "Fri", sales: Math.floor(Math.random() * 2000000) + 500000 },
-      { day: "Sat", sales: Math.floor(Math.random() * 2000000) + 1500000 },
-      { day: "Sun", sales: Math.floor(Math.random() * 2000000) + 1200000 },
-    ];
-    setChartData(generateData());
-  }, []);
-  
   const selectedTableOrders = selectedTable ? getTableOrders(selectedTable.id).sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()) : [];
 
   return (
@@ -220,7 +196,7 @@ export default function DashboardPage() {
           </CardHeader>
           <CardContent>
             <ChartContainer config={chartConfig} className="h-[250px] w-full">
-              <BarChart data={initialChartData} accessibilityLayer>
+              <BarChart data={chartData} accessibilityLayer>
                 <CartesianGrid vertical={false} />
                 <XAxis
                   dataKey="day"
@@ -249,5 +225,3 @@ export default function DashboardPage() {
     </>
   );
 }
-
-    

@@ -216,5 +216,3 @@ export function AddRecipeDialog({ open, onOpenChange }: AddRecipeDialogProps) {
     </Dialog>
   );
 }
-
-    

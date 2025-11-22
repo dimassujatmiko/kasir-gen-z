@@ -25,18 +25,10 @@ import { ManageExpenseCategoriesDialog } from "@/components/manage-expense-categ
 import { AddExpenseDialog } from "@/components/add-expense-dialog";
 import type { Expense } from "@/lib/types";
 
-// This is a placeholder. In a real app, this would come from a database.
-const mockExpensesData: Expense[] = [
-    { id: 'exp-1', date: new Date('2024-07-20'), category: 'Gaji', description: 'Gaji Karyawan Juli', amount: 15000000, tenant_id: 'tenant-1', branch_id: 'branch-1' },
-    { id: 'exp-2', date: new Date('2024-07-15'), category: 'Sewa', description: 'Sewa Ruko Bulan Juli', amount: 5000000, tenant_id: 'tenant-1', branch_id: 'branch-1' },
-    { id: 'exp-3', date: new Date('2024-07-10'), category: 'Listrik & Air', description: 'Tagihan PLN & PDAM', amount: 1250000, tenant_id: 'tenant-1', branch_id: 'branch-1' },
-    { id: 'exp-4', date: new Date('2024-07-05'), category: 'Pemasaran', description: 'Iklan Media Sosial', amount: 750000, tenant_id: 'tenant-1', branch_id: 'branch-1' },
-];
-
 export default function ExpensesPage() {
   const [isCategoriesDialogOpen, setCategoriesDialogOpen] = React.useState(false);
   const [isAddExpenseDialogOpen, setAddExpenseDialogOpen] = React.useState(false);
-  const [expenses, setExpenses] = React.useState<Expense[]>(mockExpensesData);
+  const [expenses, setExpenses] = React.useState<Expense[]>([]);
 
   const handleAddExpense = (newExpense: Expense) => {
     setExpenses(prev => [newExpense, ...prev].sort((a, b) => b.date.getTime() - a.date.getTime()));

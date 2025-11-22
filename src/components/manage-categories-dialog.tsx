@@ -111,5 +111,3 @@ export function ManageCategoriesDialog({ open, onOpenChange }: ManageCategoriesD
     </Dialog>
   );
 }
-
-    

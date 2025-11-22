@@ -30,15 +30,6 @@ import {
 import { ExpenseCategory } from "@/lib/types";
 import { AddExpenseCategoryDialog } from "./add-expense-category-dialog";
 
-// Mock data will be replaced by data from Firebase
-const mockExpenseCategories: ExpenseCategory[] = [
-    { id: 'ec-1', name: 'Gaji', tenant_id: 'tenant-1' },
-    { id: 'ec-2', name: 'Sewa', tenant_id: 'tenant-1' },
-    { id: 'ec-3', name: 'Listrik & Air', tenant_id: 'tenant-1' },
-    { id: 'ec-4', name: 'Pemasaran', tenant_id: 'tenant-1' },
-    { id: 'ec-5', name: 'Bahan Habis Pakai', tenant_id: 'tenant-1' },
-];
-
 interface ManageExpenseCategoriesDialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
@@ -46,7 +37,7 @@ interface ManageExpenseCategoriesDialogProps {
 }
 
 export function ManageExpenseCategoriesDialog({ open, onOpenChange, children }: ManageExpenseCategoriesDialogProps) {
-    const [categories, setCategories] = React.useState<ExpenseCategory[]>(mockExpenseCategories);
+    const [categories, setCategories] = React.useState<ExpenseCategory[]>([]);
     const [isAddDialogOpen, setAddDialogOpen] = React.useState(false);
 
     const handleAddCategory = (newCategory: ExpenseCategory) => {

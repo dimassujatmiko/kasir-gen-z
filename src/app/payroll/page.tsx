@@ -31,15 +31,6 @@ import { useToast } from "@/hooks/use-toast";
 import { useBranch } from "@/contexts/branch-context";
 import { SetSalaryDialog } from "@/components/set-salary-dialog";
 
-// This is a placeholder for the actual user data that will come from Firebase.
-const mockUsers: User[] = [
-    { id: 'user-1', name: 'Alex Doe', email: 'owner@coffeeshop.com', role: 'owner', tenant_id: 'tenant-1', branch_ids: ['branch-1', 'branch-2'], avatarUrl: 'https://picsum.photos/seed/avatar1/100/100', salary: 10000000 },
-    { id: 'user-2', name: 'Brenda Smith', email: 'admin@coffeeshop.com', role: 'admin', tenant_id: 'tenant-1', branch_ids: ['branch-1'], avatarUrl: 'https://picsum.photos/seed/avatar2/100/100', salary: 7000000 },
-    { id: 'user-3', name: 'Charlie Brown', email: 'kasir.jakarta@coffeeshop.com', role: 'kasir', tenant_id: 'tenant-1', branch_ids: ['branch-1'], avatarUrl: 'https://picsum.photos/seed/avatar3/100/100', salary: 4500000 },
-    { id: 'user-4', name: 'Diana Prince', email: 'barista.bandung@coffeeshop.com', role: 'barista', tenant_id: 'tenant-1', branch_ids: ['branch-2'], avatarUrl: 'https://picsum.photos/seed/avatar4/100/100', salary: 4200000 },
-];
-
-
 const roleVariant: Record<UserRole, "default" | "secondary" | "outline"> = {
     owner: "default",
     admin: "default",
@@ -55,7 +46,7 @@ export default function PayrollPage() {
     const { activeBranch } = useBranch();
     const router = useRouter();
     const { toast } = useToast();
-    const [users, setUsers] = React.useState<User[]>(mockUsers);
+    const [users, setUsers] = React.useState<User[]>([]);
     const [isSubmitting, setIsSubmitting] = React.useState(false);
     const [selectedUser, setSelectedUser] = React.useState<User | null>(null);
 

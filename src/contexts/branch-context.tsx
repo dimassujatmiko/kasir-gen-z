@@ -6,10 +6,7 @@ import { useAuth, addMockBranch } from "./auth-context";
 import type { Branch } from "@/lib/types";
 
 // This will be replaced by data from Firestore
-const mockBranches: Branch[] = [
-    { id: 'branch-1', tenant_id: 'tenant-1', name: 'Kafe Sentral', location: 'Jakarta Pusat' },
-    { id: 'branch-2', tenant_id: 'tenant-1', name: 'Kafe Selatan', location: 'Jakarta Selatan' },
-];
+const mockBranches: Branch[] = [];
 
 // Allow other modules to add to this mock data, e.g., the signup flow
 export function _addMockBranch(branch: Branch) {
@@ -40,7 +37,8 @@ export function BranchProvider({ children }: { children: React.ReactNode }) {
 
     if (user && user.branch_ids) {
       // In a real app, this would be a Firestore query.
-      const userBranches = mockBranches.filter(b => user.branch_ids.includes(b.id));
+      // Now it reads from an empty array, unless signup has added to it.
+      const userBranches = mockBranches.filter(b => user.branch_ids.includes(b.id) && b.tenant_id === user.tenant_id);
       setAvailableBranches(userBranches);
 
       const storedBranchId = localStorage.getItem(BRANCH_STORAGE_KEY);

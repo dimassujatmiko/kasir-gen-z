@@ -153,5 +153,3 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
     </Dialog>
   );
 }
-
-    
