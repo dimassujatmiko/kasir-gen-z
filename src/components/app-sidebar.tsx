@@ -13,6 +13,7 @@ import {
   TrendingUp,
   BookCopy,
   ChefHat,
+  Contact,
 } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 import {
@@ -40,6 +41,12 @@ const MenuIcon = (props: React.SVGProps<SVGSVGElement>) => (
 
 const navItems = [
   { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
+  { 
+    href: "/cashier", 
+    icon: Contact, 
+    label: "Cashier", 
+    roles: ["owner", "admin", "kasir"] 
+  },
   { href: "/orders", icon: ClipboardList, label: "Orders" },
   {
     href: "/kitchen",
