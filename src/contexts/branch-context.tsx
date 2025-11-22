@@ -2,14 +2,16 @@
 "use client";
 
 import * as React from "react";
-import { useAuth, addMockBranch } from "./auth-context";
+import { collection, getDocs, query, where } from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import { useAuth } from "./auth-context";
 import type { Branch } from "@/lib/types";
 
 // This will be replaced by data from Firestore
-const mockBranches: Branch[] = [];
+let mockBranches: Branch[] = [];
 
 // Allow other modules to add to this mock data, e.g., the signup flow
-export function _addMockBranch(branch: Branch) {
+export function addMockBranch(branch: Branch) {
     if (!mockBranches.find(b => b.id === branch.id)) {
         mockBranches.push(branch);
     }
@@ -33,44 +35,51 @@ export function BranchProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = React.useState(true);
 
   React.useEffect(() => {
-    if (isAuthLoading) return;
+    const fetchBranches = async () => {
+        if (isAuthLoading) return;
 
-    if (user && user.branch_ids) {
-      // In a real app, this would be a Firestore query.
-      // Now it reads from an empty array, unless signup has added to it.
-      const userBranches = mockBranches.filter(b => user.branch_ids.includes(b.id) && b.tenant_id === user.tenant_id);
-      setAvailableBranches(userBranches);
+        if (user && user.branch_ids && user.branch_ids.length > 0) {
+            setIsLoading(true);
+            const branchesQuery = query(
+                collection(db, "branches"),
+                where("tenant_id", "==", user.tenant_id),
+                where("__name__", "in", user.branch_ids)
+            );
+            
+            const querySnapshot = await getDocs(branchesQuery);
+            const userBranches = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Branch));
+            
+            setAvailableBranches(userBranches);
 
-      const storedBranchId = localStorage.getItem(BRANCH_STORAGE_KEY);
-      
-      let initialBranch: Branch | undefined;
+            const storedBranchId = localStorage.getItem(BRANCH_STORAGE_KEY);
+            
+            let initialBranch: Branch | undefined;
 
-      if (storedBranchId && user.branch_ids.includes(storedBranchId)) {
-        initialBranch = userBranches.find(b => b.id === storedBranchId);
-      }
-      
-      if (!initialBranch && userBranches.length > 0) {
-        initialBranch = userBranches[0];
-      }
+            if (storedBranchId && user.branch_ids.includes(storedBranchId)) {
+                initialBranch = userBranches.find(b => b.id === storedBranchId);
+            }
+            
+            if (!initialBranch && userBranches.length > 0) {
+                initialBranch = userBranches[0];
+            }
 
-      if (initialBranch) {
-        setActiveBranchState(initialBranch);
-        localStorage.setItem(BRANCH_STORAGE_KEY, initialBranch.id);
-      } else {
-        setActiveBranchState(null);
-        localStorage.removeItem(BRANCH_STORAGE_KEY);
-      }
-    } else {
-      setAvailableBranches([]);
-      setActiveBranchState(null);
-      localStorage.removeItem(BRANCH_STORAGE_KEY);
+            if (initialBranch) {
+                setActiveBranchState(initialBranch);
+                localStorage.setItem(BRANCH_STORAGE_KEY, initialBranch.id);
+            } else {
+                setActiveBranchState(null);
+                localStorage.removeItem(BRANCH_STORAGE_KEY);
+            }
+        } else {
+            setAvailableBranches([]);
+            setActiveBranchState(null);
+            localStorage.removeItem(BRANCH_STORAGE_KEY);
+        }
+        setIsLoading(false);
     }
-    setIsLoading(false);
-  }, [user, isAuthLoading]);
 
-  React.useEffect(() => {
-    (window as any)._addMockBranch = _addMockBranch;
-  }, []);
+    fetchBranches();
+  }, [user, isAuthLoading]);
 
   const setActiveBranch = (branchId: string) => {
     const newActiveBranch = availableBranches.find(b => b.id === branchId);
