@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/table";
 import type { MenuItem, Recipe, Ingredient, Order } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
+import { useBranch } from "@/contexts/branch-context";
 
 interface CogsDetail {
     menuItem: MenuItem;
@@ -43,6 +44,7 @@ interface CogsDetail {
 
 
 export default function CogsPage() {
+    const { activeBranch } = useBranch();
     const [date, setDate] = React.useState<DateRange | undefined>({
         from: addDays(new Date(), -30),
         to: new Date(),
@@ -52,9 +54,14 @@ export default function CogsPage() {
     const [mockMenuItems, setMockMenuItems] = React.useState<MenuItem[]>([]);
     const [mockRecipes, setMockRecipes] = React.useState<Recipe[]>([]);
     const [mockIngredients, setMockIngredients] = React.useState<Ingredient[]>([]);
+    
+    const branchIngredients = React.useMemo(() => {
+        if (!activeBranch) return [];
+        return mockIngredients.filter(i => i.branch_id === activeBranch.id);
+    }, [activeBranch, mockIngredients]);
 
     const getRecipe = (id: string): Recipe | undefined => mockRecipes.find(r => r.id === id);
-    const getIngredient = (id: string): Ingredient | undefined => mockIngredients.find(i => i.id === id);
+    const getIngredient = (id: string): Ingredient | undefined => branchIngredients.find(i => i.id === id);
 
     const calculateUnitCogs = (menuItem: MenuItem): number => {
         if (!menuItem.recipeId) return 0;
@@ -71,8 +78,11 @@ export default function CogsPage() {
     }
 
     const cogsReportData = React.useMemo((): CogsDetail[] => {
+        if (!activeBranch || !date?.from || !date?.to) return [];
+        
         const filteredOrders = mockOrders.filter(
             (order) =>
+              order.branch_id === activeBranch.id &&
               date?.from && date?.to &&
               isWithinInterval(order.createdAt, { start: date.from, end: date.to }) &&
               order.status === "completed"
@@ -104,7 +114,7 @@ export default function CogsPage() {
             };
         }).sort((a, b) => b.totalCogs - a.totalCogs);
 
-    }, [date, mockIngredients, mockMenuItems, mockOrders, mockRecipes]);
+    }, [date, activeBranch, branchIngredients, mockMenuItems, mockOrders, mockRecipes]);
 
     return (
       <div className="space-y-8">
@@ -112,7 +122,7 @@ export default function CogsPage() {
           <div>
             <h1 className="text-3xl font-bold tracking-tight font-headline">Laporan HPP (COGS)</h1>
             <p className="text-muted-foreground">
-              Rincian biaya pokok penjualan untuk item menu Anda.
+              Rincian biaya pokok penjualan untuk item menu di cabang <span className="font-semibold">{activeBranch?.name}</span>.
             </p>
           </div>
            <div className={cn("grid gap-2")}>
@@ -183,8 +193,7 @@ export default function CogsPage() {
                                 {item.unitCogs > 0 ? formatCurrency(item.unitCogs) : <Badge variant="outline">No Recipe</Badge>}
                             </TableCell>
                             <TableCell className="text-right font-medium">
-                                {item.unitCogs > 0 ? formatCurrency(item.unitProfit) : '-'}
-                            </TableCell>
+                                {item.unitCogs > 0 ? formatCurrency(item.unitProfit) : '-'}</TableCell>
                             <TableCell className="text-right">{item.quantitySold}</TableCell>
                             <TableCell className="text-right font-semibold">{formatCurrency(item.totalCogs)}</TableCell>
                         </TableRow>

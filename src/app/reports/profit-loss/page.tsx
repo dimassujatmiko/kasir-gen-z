@@ -30,6 +30,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { Order, MenuItem, Recipe, Ingredient, Expense } from "@/lib/types";
+import { useBranch } from "@/contexts/branch-context";
 
 interface ProfitabilityDetails {
     menuItemId: string;
@@ -41,6 +42,7 @@ interface ProfitabilityDetails {
 }
 
 export default function ProfitLossPage() {
+  const { activeBranch } = useBranch();
   const [date, setDate] = React.useState<DateRange | undefined>({
     from: addDays(new Date(), -30),
     to: new Date(),
@@ -52,9 +54,13 @@ export default function ProfitLossPage() {
   const [mockIngredients, setMockIngredients] = React.useState<Ingredient[]>([]);
   const [mockExpenses, setMockExpenses] = React.useState<Expense[]>([]);
 
+  const branchIngredients = React.useMemo(() => {
+    return mockIngredients.filter(i => i.branch_id === activeBranch?.id);
+  }, [activeBranch, mockIngredients]);
+
   const getMenuItem = (id: string): MenuItem | undefined => mockMenuItems.find(i => i.id === id);
   const getRecipe = (id: string): Recipe | undefined => mockRecipes.find(r => r.id === id);
-  const getIngredient = (id: string): Ingredient | undefined => mockIngredients.find(i => i.id === id);
+  const getIngredient = (id: string): Ingredient | undefined => branchIngredients.find(i => i.id === id);
 
   const calculateCogsForMenuItem = (menuItem: MenuItem, quantity: number): number => {
     if (!menuItem.recipeId) return 0;
@@ -73,7 +79,7 @@ export default function ProfitLossPage() {
   }
 
   const reportData = React.useMemo(() => {
-    if (!date?.from || !date?.to) {
+    if (!date?.from || !date?.to || !activeBranch) {
         return {
             totalRevenue: 0,
             totalCogs: 0,
@@ -86,12 +92,14 @@ export default function ProfitLossPage() {
     
     const filteredOrders = mockOrders.filter(
       (order) =>
+        order.branch_id === activeBranch.id &&
         isWithinInterval(order.createdAt, { start: date.from!, end: date.to! }) &&
         order.status === "completed"
     );
 
     const filteredExpenses = mockExpenses.filter(
          (expense) =>
+        expense.branch_id === activeBranch.id &&
         isWithinInterval(expense.date, { start: date.from!, end: date.to! })
     );
 
@@ -142,7 +150,7 @@ export default function ProfitLossPage() {
       netProfit,
       profitabilityDetails,
     };
-  }, [date, mockOrders, mockMenuItems, mockRecipes, mockIngredients, mockExpenses]);
+  }, [date, activeBranch, mockOrders, mockMenuItems, mockRecipes, branchIngredients, mockExpenses]);
   
   const grossProfitMargin = reportData.totalRevenue > 0 ? (reportData.grossProfit / reportData.totalRevenue) * 100 : 0;
   const netProfitMargin = reportData.totalRevenue > 0 ? (reportData.netProfit / reportData.totalRevenue) * 100 : 0;
@@ -151,9 +159,9 @@ export default function ProfitLossPage() {
     <div className="space-y-8">
        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight font-headline">Laporan Laba & Rugi</h1>
+          <h1 className="text-3xl font-bold tracking-tight font-headline">Laporan Laba &amp; Rugi</h1>
           <p className="text-muted-foreground">
-            Analisis profitabilitas bisnis Anda dalam rentang waktu yang Anda pilih.
+            Analisis profitabilitas untuk cabang <span className="font-semibold">{activeBranch?.name}</span>.
           </p>
         </div>
         <div className={cn("grid gap-2")}>
