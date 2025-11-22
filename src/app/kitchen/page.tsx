@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -16,9 +17,10 @@ import { Separator } from "@/components/ui/separator";
 import { mockOrders, mockTables, mockMenuItems } from "@/lib/mock-data";
 import type { Order, OrderStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { ChefHat, Check, CheckCheck } from "lucide-react";
+import { ChefHat, Check, CheckCheck, Moon, Sun } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useTheme } from "next-themes";
 
 const statusStyles: Record<OrderStatus, { variant: "secondary" | "outline"; className: string, icon: React.ReactNode }> = {
   pending: {
@@ -114,13 +116,23 @@ export default function KitchenDisplayPage() {
     const { toast } = useToast();
     const [orders, setOrders] = React.useState<Order[]>([]);
     const [filter, setFilter] = React.useState<OrderStatus | 'all'>('all');
+    const { setTheme, theme } = useTheme();
     
     // Simulate real-time updates
     React.useEffect(() => {
-        setOrders([...mockOrders]);
+        setOrders(mockOrders.filter(o => o.status === 'pending' || o.status === 'in-progress'));
+
         const interval = setInterval(() => {
-            setOrders([...mockOrders]);
+             const activeOrders = mockOrders.filter(o => o.status === 'pending' || o.status === 'in-progress');
+             setOrders(prevOrders => {
+                 // Basic check to see if orders have changed before updating state
+                 if (JSON.stringify(prevOrders) !== JSON.stringify(activeOrders)) {
+                    return activeOrders;
+                 }
+                 return prevOrders;
+             });
         }, 5000);
+
         return () => clearInterval(interval);
     }, []);
 
@@ -128,7 +140,8 @@ export default function KitchenDisplayPage() {
         const orderIndex = mockOrders.findIndex(o => o.id === orderId);
         if (orderIndex !== -1) {
             mockOrders[orderIndex].status = newStatus;
-            setOrders([...mockOrders]);
+            const updatedOrders = mockOrders.filter(o => o.status === 'pending' || o.status === 'in-progress');
+            setOrders(updatedOrders);
             toast({
                 title: "Order Status Updated",
                 description: `Order ${orderId.split('-')[0]} is now ${newStatus}.`,
@@ -139,8 +152,6 @@ export default function KitchenDisplayPage() {
     const filteredOrders = React.useMemo(() => {
         return orders
             .filter(o => {
-                const isActive = o.status === 'pending' || o.status === 'in-progress';
-                if (!isActive) return false;
                 if (filter === 'all') return true;
                 return o.status === filter;
             })
@@ -149,6 +160,17 @@ export default function KitchenDisplayPage() {
 
   return (
     <main className="p-4 sm:p-6 lg:p-8">
+        <div className="absolute top-4 right-4">
+            <Button
+                variant="outline"
+                size="icon"
+                onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+            >
+                <Sun className="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
+                <Moon className="absolute h-[1.2rem] w-[1.2rem] rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
+                <span className="sr-only">Toggle theme</span>
+            </Button>
+        </div>
       <div className="mb-6 text-center">
         <h1 className="text-4xl font-bold tracking-tight font-headline">
           Kitchen Display
