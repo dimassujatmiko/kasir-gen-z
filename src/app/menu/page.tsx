@@ -25,7 +25,7 @@ import { db } from "@/lib/firebase";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function MenuPage() {
-  const { user } = useAuth();
+  const { user, isLoading: isAuthLoading } = useAuth();
   const router = useRouter();
   const [isAddDialogOpen, setAddDialogOpen] = React.useState(false);
   const [isCategoriesDialogOpen, setCategoriesDialogOpen] = React.useState(false);
@@ -34,13 +34,19 @@ export default function MenuPage() {
   const [isLoading, setIsLoading] = React.useState(true);
 
   React.useEffect(() => {
-    if (user && user.role !== 'owner' && user.role !== 'admin') {
+    if (!isAuthLoading && user && user.role !== 'owner' && user.role !== 'admin') {
       router.push('/dashboard');
     }
-  }, [user, router]);
+  }, [user, isAuthLoading, router]);
   
   React.useEffect(() => {
-    if (!user?.tenant_id) return; // <-- GUARD CLAUSE
+    if (isAuthLoading || !user?.tenant_id) {
+        // Wait for auth to finish and user/tenant_id to be available
+        if (!isAuthLoading) {
+            setIsLoading(false);
+        }
+        return;
+    }
     
     setIsLoading(true);
     const q = query(collection(db, "menuItems"), where("tenant_id", "==", user.tenant_id));
@@ -55,10 +61,13 @@ export default function MenuPage() {
     });
 
     return () => unsubscribe();
-  }, [user?.tenant_id]);
+  }, [user?.tenant_id, isAuthLoading]);
 
   React.useEffect(() => {
-    if (!user?.tenant_id) return; // <-- GUARD CLAUSE
+    if (isAuthLoading || !user?.tenant_id) {
+      // Wait for auth to finish and user/tenant_id to be available
+      return;
+    }
     
     const catQuery = query(collection(db, "menuCategories"), where("tenant_id", "==", user.tenant_id));
     const unsubscribeCats = onSnapshot(catQuery, (querySnapshot) => {
@@ -69,7 +78,43 @@ export default function MenuPage() {
     });
 
     return () => unsubscribeCats();
-  }, [user?.tenant_id]);
+  }, [user?.tenant_id, isAuthLoading]);
+
+  if (isAuthLoading) {
+    // Render a loading state while auth is being checked
+    return (
+        <div className="space-y-8">
+            <div className="flex items-center justify-between">
+                <Skeleton className="h-10 w-64" />
+                <div className="flex gap-2">
+                    <Skeleton className="h-10 w-40" />
+                    <Skeleton className="h-10 w-32" />
+                </div>
+            </div>
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {Array.from({ length: 4 }).map((_, i) => (
+                    <Card key={i} className="flex flex-col">
+                        <CardHeader className="p-0">
+                        <Skeleton className="h-48 w-full rounded-t-lg" />
+                        </CardHeader>
+                        <CardContent className="p-4 flex-1">
+                        <Skeleton className="h-6 w-3/4 mb-2" />
+                        <Skeleton className="h-4 w-full" />
+                        <Skeleton className="h-4 w-1/2 mt-1" />
+                        </CardContent>
+                        <CardFooter className="p-4 flex justify-between items-center">
+                        <Skeleton className="h-8 w-1/3" />
+                        <div className="flex gap-2">
+                            <Skeleton className="h-8 w-8" />
+                            <Skeleton className="h-8 w-8" />
+                        </div>
+                        </CardFooter>
+                    </Card>
+                ))}
+            </div>
+        </div>
+    );
+  }
 
   if (!user || (user.role !== 'owner' && user.role !== 'admin')) {
     return <div className="flex h-full items-center justify-center"><p>Access Denied</p></div>;
