@@ -1,3 +1,5 @@
+// This represents the highest-level user within a specific tenant (e.g., the coffeeshop business owner).
+// They have full control over their own tenant's data, branches, and users.
 export type UserRole = 'owner' | 'admin' | 'kasir' | 'barista' | 'waiter';
 
 export interface User {
@@ -5,6 +7,7 @@ export interface User {
   name: string;
   email: string;
   role: UserRole;
+  // The tenant (e.g., a specific coffeeshop brand) this user belongs to.
   tenant_id: string;
   // A user can belong to multiple branches
   branch_ids: string[];
