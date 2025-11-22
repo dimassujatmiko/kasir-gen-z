@@ -43,13 +43,6 @@ import { RestockIngredientDialog } from "@/components/restock-ingredient-dialog"
 import { AddIngredientDialog } from "@/components/add-ingredient-dialog";
 import { useBranch } from "@/contexts/branch-context";
 
-// Mock data is removed, we'll use empty arrays as placeholders
-const mockIngredients: Ingredient[] = [];
-const mockSuppliers: Supplier[] = [];
-const mockIngredientCategories: IngredientCategory[] = [];
-const mockStockMovements: StockMovement[] = [];
-const mockUsers: User[] = [];
-
 const movementTypeVariant: Record<StockMovementType, "default" | "secondary" | "destructive" | "outline"> = {
     'stock-in': "default",
     'sale': "secondary",
@@ -66,14 +59,20 @@ export default function InventoryPage() {
   const [searchTerm, setSearchTerm] = React.useState("");
   const [selectedCategory, setSelectedCategory] = React.useState<string | null>(null);
   const [restockIngredient, setRestockIngredient] = React.useState<Ingredient | null>(null);
+  
+  const [mockIngredients, setMockIngredients] = React.useState<Ingredient[]>([]);
+  const [mockSuppliers, setMockSuppliers] = React.useState<Supplier[]>([]);
+  const [mockIngredientCategories, setMockIngredientCategories] = React.useState<IngredientCategory[]>([]);
+  const [mockStockMovements, setMockStockMovements] = React.useState<StockMovement[]>([]);
+  const [mockUsers, setMockUsers] = React.useState<User[]>([]);
 
   const branchIngredients = React.useMemo(() => {
     return mockIngredients.filter(i => i.branch_id === activeBranch?.id);
-  }, [activeBranch]);
+  }, [activeBranch, mockIngredients]);
 
   const branchStockMovements = React.useMemo(() => {
     return mockStockMovements.filter(sm => sm.branch_id === activeBranch?.id);
-  }, [activeBranch]);
+  }, [activeBranch, mockStockMovements]);
 
 
   React.useEffect(() => {
@@ -329,3 +328,5 @@ export default function InventoryPage() {
     </>
   );
 }
+
+    

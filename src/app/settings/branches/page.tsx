@@ -30,19 +30,13 @@ import { useAuth } from "@/contexts/auth-context";
 import { useRouter } from "next/navigation";
 import { AddBranchDialog } from "@/components/add-branch-dialog";
 import type { Branch } from "@/lib/types";
-
-// Mock data is removed, we'll use empty arrays as placeholders
-const mockBranches: Branch[] = [];
+import { useBranch } from "@/contexts/branch-context";
 
 export default function BranchesPage() {
   const { user } = useAuth();
   const router = useRouter();
   const [isAddBranchDialogOpen, setAddBranchDialogOpen] = React.useState(false);
-
-  const tenantBranches = React.useMemo(() => {
-    if (!user) return [];
-    return mockBranches.filter(b => b.tenant_id === user.tenant_id);
-  }, [user]);
+  const { availableBranches } = useBranch();
 
   React.useEffect(() => {
     if (user && user.role !== 'owner') {
@@ -74,11 +68,7 @@ export default function BranchesPage() {
             open={isAddBranchDialogOpen} 
             onOpenChange={setAddBranchDialogOpen}
             onSuccess={handleSuccess}
-          >
-            <Button>
-              Add Branch
-            </Button>
-          </AddBranchDialog>
+          />
         </div>
 
         <Card>
@@ -100,7 +90,7 @@ export default function BranchesPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {tenantBranches.map((branch) => (
+                {availableBranches.map((branch) => (
                   <TableRow key={branch.id}>
                     <TableCell className="font-medium">{branch.name}</TableCell>
                     <TableCell>{branch.location}</TableCell>
@@ -127,7 +117,7 @@ export default function BranchesPage() {
                     </TableCell>
                   </TableRow>
                 ))}
-                 {tenantBranches.length === 0 && (
+                 {availableBranches.length === 0 && (
                     <TableRow>
                         <TableCell colSpan={3} className="text-center h-24">
                             No branches found.
@@ -141,3 +131,5 @@ export default function BranchesPage() {
       </div>
   );
 }
+
+    

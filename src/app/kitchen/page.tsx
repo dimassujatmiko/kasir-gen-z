@@ -24,10 +24,6 @@ import { useAuth } from "@/contexts/auth-context";
 import { useRouter } from "next/navigation";
 import { useBranch } from "@/contexts/branch-context";
 
-// Mock data is removed, we'll use empty arrays as placeholders
-const mockOrders: Order[] = [];
-const mockTables: Table[] = [];
-const mockMenuItems: MenuItem[] = [];
 
 const statusStyles: Record<OrderStatus, { variant: "secondary" | "outline"; className: string, icon: React.ReactNode }> = {
   pending: {
@@ -52,7 +48,7 @@ const statusStyles: Record<OrderStatus, { variant: "secondary" | "outline"; clas
   },
 };
 
-function OrderCard({ order, onStatusChange }: { order: Order, onStatusChange: (id: string, status: OrderStatus) => void }) {
+function OrderCard({ order, onStatusChange, tables, menuItems }: { order: Order, onStatusChange: (id: string, status: OrderStatus) => void, tables: Table[], menuItems: MenuItem[] }) {
   const [timeAgo, setTimeAgo] = React.useState("");
 
   React.useEffect(() => {
@@ -63,7 +59,7 @@ function OrderCard({ order, onStatusChange }: { order: Order, onStatusChange: (i
     return () => clearInterval(interval);
   }, [order.createdAt]);
   
-  const tableName = order.tableId ? mockTables.find(t => t.id === order.tableId)?.name : 'Takeaway';
+  const tableName = order.tableId ? tables.find(t => t.id === order.tableId)?.name : 'Takeaway';
   
   const handleStartCooking = () => {
     onStatusChange(order.id, 'in-progress');
@@ -90,7 +86,7 @@ function OrderCard({ order, onStatusChange }: { order: Order, onStatusChange: (i
       </CardHeader>
       <CardContent className="flex-1 space-y-3">
         {order.items.map((item, index) => {
-            const menuItem = mockMenuItems.find(mi => mi.id === item.menuItemId);
+            const menuItem = menuItems.find(mi => mi.id === item.menuItemId);
             return (
                 <div key={item.id}>
                     <div className="flex justify-between items-center text-lg">
@@ -125,6 +121,8 @@ export default function KitchenDisplayPage() {
     const { activeBranch } = useBranch();
     const router = useRouter();
     const [orders, setOrders] = React.useState<Order[]>([]);
+    const [tables, setTables] = React.useState<Table[]>([]);
+    const [menuItems, setMenuItems] = React.useState<MenuItem[]>([]);
     const [filter, setFilter] = React.useState<OrderStatus | 'all'>('all');
     const { setTheme, theme } = useTheme();
     
@@ -136,26 +134,24 @@ export default function KitchenDisplayPage() {
 
         if (activeBranch) {
             // Placeholder: Fetch active orders for the branch
-            const activeOrders = mockOrders.filter(o => o.branch_id === activeBranch.id && (o.status === 'pending' || o.status === 'in-progress'));
-            setOrders(activeOrders);
+            // In a real app, this would be a Firestore listener
+            setOrders([]);
+            setTables([]);
+            setMenuItems([]);
         }
     }, [user, router, activeBranch]);
 
     const handleStatusChange = (orderId: string, newStatus: OrderStatus) => {
-        const orderIndex = mockOrders.findIndex(o => o.id === orderId);
-        if (orderIndex !== -1) {
-            mockOrders[orderIndex].status = newStatus;
-            
-            if (activeBranch) {
-                const updatedOrders = mockOrders.filter(o => o.branch_id === activeBranch.id && (o.status === 'pending' || o.status === 'in-progress'));
-                setOrders(updatedOrders);
-            }
-            
-            toast({
-                title: "Order Status Updated",
-                description: `Order ${orderId.split('-')[0]} is now ${newStatus}.`,
-            })
-        }
+        // In a real app, this would update the order status in Firestore.
+        // The real-time listener would then automatically update the local state.
+        console.log(`Updating order ${orderId} to ${newStatus}`);
+
+        setOrders(prevOrders => prevOrders.filter(o => o.id !== orderId));
+        
+        toast({
+            title: "Order Status Updated",
+            description: `Order ${orderId.split('-')[0]} is now ${newStatus}.`,
+        })
     };
 
     const filteredOrders = React.useMemo(() => {
@@ -206,7 +202,7 @@ export default function KitchenDisplayPage() {
       {filteredOrders.length > 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
             {filteredOrders.map(order => (
-                <OrderCard key={order.id} order={order} onStatusChange={handleStatusChange} />
+                <OrderCard key={order.id} order={order} onStatusChange={handleStatusChange} tables={tables} menuItems={menuItems} />
             ))}
         </div>
       ) : (
@@ -219,3 +215,5 @@ export default function KitchenDisplayPage() {
     </main>
   );
 }
+
+    

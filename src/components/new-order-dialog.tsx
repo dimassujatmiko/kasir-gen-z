@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -36,9 +37,6 @@ import { useToast } from "@/hooks/use-toast";
 import { useNotification } from "@/contexts/notification-context";
 import { Table } from "@/lib/types";
 
-// Mock data is removed, we'll use empty arrays as placeholders
-const mockTables: Table[] = [];
-
 const newOrderSchema = z.object({
   customerName: z.string().min(1, { message: "Customer name is required." }),
   tableId: z.string().optional(),
@@ -55,6 +53,7 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
   const { toast } = useToast();
   const { addNotification } = useNotification();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [tables, setTables] = React.useState<Table[]>([]);
   
   const form = useForm<NewOrderFormValues>({
     resolver: zodResolver(newOrderSchema),
@@ -74,7 +73,7 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
       description: `New order for ${data.customerName} has been started.`,
     });
 
-    const selectedTable = mockTables.find(t => t.id === data.tableId);
+    const selectedTable = tables.find(t => t.id === data.tableId);
     
     // Add a notification
     addNotification({
@@ -132,7 +131,7 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {mockTables.map((table) => (
+                      {tables.map((table) => (
                         <SelectItem key={table.id} value={table.id}>
                           {table.name} ({table.capacity} seats)
                         </SelectItem>
@@ -154,3 +153,5 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
     </Dialog>
   );
 }
+
+    

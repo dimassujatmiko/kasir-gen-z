@@ -21,10 +21,6 @@ import { Badge } from "@/components/ui/badge";
 import type { Order, OrderStatus, MenuItem, Table } from "@/lib/types";
 import { formatCurrency } from "@/lib/utils";
 
-// Mock data is removed, we'll use empty arrays as placeholders
-const mockMenuItems: MenuItem[] = [];
-const mockTables: Table[] = [];
-
 interface OrderDetailsDialogProps {
   order: Order | null;
   open: boolean;
@@ -46,15 +42,18 @@ export function OrderDetailsDialog({
   open,
   onOpenChange,
 }: OrderDetailsDialogProps) {
+  const [menuItems, setMenuItems] = React.useState<MenuItem[]>([]);
+  const [tables, setTables] = React.useState<Table[]>([]);
+  
   if (!order) return null;
 
   const getMenuItem = (itemId: string): MenuItem | undefined => {
-    return mockMenuItems.find((item) => item.id === itemId);
+    return menuItems.find((item) => item.id === itemId);
   };
   
   const getTableName = (tableId: string | undefined) => {
     if (!tableId) return "Takeaway";
-    return mockTables.find((t) => t.id === tableId)?.name || "Unknown Table";
+    return tables.find((t) => t.id === tableId)?.name || "Unknown Table";
   };
 
   return (
@@ -117,3 +116,5 @@ export function OrderDetailsDialog({
     </Dialog>
   );
 }
+
+    

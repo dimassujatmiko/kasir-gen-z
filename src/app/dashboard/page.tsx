@@ -2,9 +2,8 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
-import { DollarSign, Users, ClipboardList, TrendingUp, PlusCircle } from "lucide-react";
+import { DollarSign, Users, ClipboardList, TrendingUp } from "lucide-react";
 import {
   Card,
   CardContent,
@@ -17,16 +16,11 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
-import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/auth-context";
 import { cn, formatCurrency } from "@/lib/utils";
 import { OrderStatus, type Table, type Order } from "@/lib/types";
 import { TableOrdersDialog } from "@/components/table-orders-dialog";
 import { useBranch } from "@/contexts/branch-context";
-
-// Mock data is removed, we'll use empty arrays as placeholders
-const mockTables: Table[] = [];
-const mockOrders: Order[] = [];
 
 const initialChartData = [
   { day: "Mon", sales: 0 },
@@ -59,13 +53,16 @@ export default function DashboardPage() {
   const [chartData, setChartData] = React.useState(initialChartData);
   const [selectedTable, setSelectedTable] = React.useState<Table | null>(null);
 
+  const [mockTables, setMockTables] = React.useState<Table[]>([]);
+  const [mockOrders, setMockOrders] = React.useState<Order[]>([]);
+
   const branchOrders = React.useMemo(() => {
     return mockOrders.filter(o => o.branch_id === activeBranch?.id);
-  }, [activeBranch]);
+  }, [activeBranch, mockOrders]);
 
   const branchTables = React.useMemo(() => {
     return mockTables.filter(t => t.branch_id === activeBranch?.id);
-  }, [activeBranch]);
+  }, [activeBranch, mockTables]);
 
   const getTableOrders = (tableId: string) => {
     return branchOrders.filter(
@@ -134,9 +131,9 @@ export default function DashboardPage() {
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{formatCurrency(1234567)}</div>
+            <div className="text-2xl font-bold">{formatCurrency(0)}</div>
             <p className="text-xs text-muted-foreground">
-              +15.2% from yesterday
+              +0% from yesterday
             </p>
           </CardContent>
         </Card>
@@ -146,9 +143,9 @@ export default function DashboardPage() {
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">+25</div>
+            <div className="text-2xl font-bold">+0</div>
             <p className="text-xs text-muted-foreground">
-              +8.1% from last week
+              +0% from last week
             </p>
           </CardContent>
         </Card>
@@ -170,9 +167,9 @@ export default function DashboardPage() {
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{formatCurrency(147500)}</div>
+            <div className="text-2xl font-bold">{formatCurrency(0)}</div>
             <p className="text-xs text-muted-foreground">
-              -1.5% from yesterday
+              -0% from yesterday
             </p>
           </CardContent>
         </Card>
@@ -223,7 +220,7 @@ export default function DashboardPage() {
           </CardHeader>
           <CardContent>
             <ChartContainer config={chartConfig} className="h-[250px] w-full">
-              <BarChart data={chartData} accessibilityLayer>
+              <BarChart data={initialChartData} accessibilityLayer>
                 <CartesianGrid vertical={false} />
                 <XAxis
                   dataKey="day"
@@ -252,3 +249,5 @@ export default function DashboardPage() {
     </>
   );
 }
+
+    

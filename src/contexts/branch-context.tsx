@@ -1,12 +1,12 @@
+
 "use client";
 
 import * as React from "react";
 import { useAuth } from "./auth-context";
 import type { Branch } from "@/lib/types";
 
-// Mock data is removed, we'll use empty arrays as placeholders
+// This will be replaced by data from Firestore
 const mockBranches: Branch[] = [
-    // We need branches to be available for the app to function
     { id: 'branch-1', tenant_id: 'tenant-1', name: 'Kafe Sentral', location: 'Jakarta Pusat' },
     { id: 'branch-2', tenant_id: 'tenant-1', name: 'Kafe Selatan', location: 'Jakarta Selatan' },
 ];
@@ -32,6 +32,7 @@ export function BranchProvider({ children }: { children: React.ReactNode }) {
     if (isAuthLoading) return;
 
     if (user && user.branch_ids) {
+      // In a real app, this would be a Firestore query.
       const userBranches = mockBranches.filter(b => user.branch_ids.includes(b.id));
       setAvailableBranches(userBranches);
 
@@ -90,3 +91,5 @@ export const useBranch = () => {
   }
   return context;
 };
+
+    

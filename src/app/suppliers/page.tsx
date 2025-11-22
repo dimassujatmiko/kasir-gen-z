@@ -1,3 +1,4 @@
+
 "use client";
 
 import React from "react";
@@ -29,12 +30,10 @@ import { useAuth } from "@/contexts/auth-context";
 import { useRouter } from "next/navigation";
 import { Supplier } from "@/lib/types";
 
-// Mock data is removed, we'll use empty arrays as placeholders
-const mockSuppliers: Supplier[] = [];
-
 export default function SuppliersPage() {
   const { user } = useAuth();
   const router = useRouter();
+  const [suppliers, setSuppliers] = React.useState<Supplier[]>([]);
 
   React.useEffect(() => {
     if (user && user.role !== 'owner' && user.role !== 'admin') {
@@ -83,7 +82,7 @@ export default function SuppliersPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {mockSuppliers.map((supplier) => (
+              {suppliers.map((supplier) => (
                 <TableRow key={supplier.id}>
                   <TableCell className="font-medium">{supplier.name}</TableCell>
                   <TableCell>{supplier.contactPerson}</TableCell>
@@ -111,7 +110,7 @@ export default function SuppliersPage() {
                   </TableCell>
                 </TableRow>
               ))}
-               {mockSuppliers.length === 0 && (
+               {suppliers.length === 0 && (
                   <TableRow>
                       <TableCell colSpan={4} className="text-center h-24">
                           No suppliers found.
@@ -125,3 +124,5 @@ export default function SuppliersPage() {
     </div>
   );
 }
+
+    

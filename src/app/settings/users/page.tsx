@@ -26,16 +26,6 @@ import { Button } from "@/components/ui/button";
 import { MoreHorizontal, PlusCircle } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
-// Mock data is removed, we'll use empty arrays as placeholders
-const mockUsers: User[] = [
-    // We need at least one user to be able to log in.
-    { id: 'user-1', name: 'Alex Doe', email: 'owner@coffeeshop.com', role: 'owner', tenant_id: 'tenant-1', branch_ids: ['branch-1', 'branch-2'], avatarUrl: 'https://picsum.photos/seed/avatar1/100/100' },
-    { id: 'user-2', name: 'Brenda Smith', email: 'admin@coffeeshop.com', role: 'admin', tenant_id: 'tenant-1', branch_ids: ['branch-1'], avatarUrl: 'https://picsum.photos/seed/avatar2/100/100' },
-    { id: 'user-3', name: 'Charlie Brown', email: 'kasir.jakarta@coffeeshop.com', role: 'kasir', tenant_id: 'tenant-1', branch_ids: ['branch-1'], avatarUrl: 'https://picsum.photos/seed/avatar3/100/100' },
-    { id: 'user-4', name: 'Diana Prince', email: 'barista.bandung@coffeeshop.com', role: 'barista', tenant_id: 'tenant-1', branch_ids: ['branch-2'], avatarUrl: 'https://picsum.photos/seed/avatar4/100/100' },
-];
-
-
 const roleVariant: Record<UserRole, "default" | "secondary" | "outline"> = {
     owner: "default",
     admin: "default",
@@ -48,6 +38,7 @@ const roleVariant: Record<UserRole, "default" | "secondary" | "outline"> = {
 export default function UsersPage() {
     const { user } = useAuth();
     const router = useRouter();
+    const [users, setUsers] = React.useState<User[]>([]);
 
     React.useEffect(() => {
         if (user && user.role !== 'owner') {
@@ -96,7 +87,7 @@ export default function UsersPage() {
                 </TableRow>
                 </TableHeader>
                 <TableBody>
-                {mockUsers.map((u) => (
+                {users.map((u) => (
                     <TableRow key={u.id}>
                     <TableCell>
                         <div className="flex items-center gap-3">
@@ -141,6 +132,13 @@ export default function UsersPage() {
                     </TableCell>
                     </TableRow>
                 ))}
+                {users.length === 0 && (
+                    <TableRow>
+                        <TableCell colSpan={4} className="h-24 text-center">
+                            No users found.
+                        </TableCell>
+                    </TableRow>
+                )}
                 </TableBody>
             </Table>
             </CardContent>
@@ -149,3 +147,4 @@ export default function UsersPage() {
   );
 }
 
+    

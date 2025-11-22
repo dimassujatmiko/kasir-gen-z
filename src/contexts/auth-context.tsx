@@ -5,15 +5,14 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import type { User } from "@/lib/types";
 
-// Mock data is removed, we'll use empty arrays as placeholders
+// This is a placeholder for the actual user data that will come from Firebase
 const mockUsers: User[] = [
-    // We need at least one user to be able to log in.
-    // This will be replaced by Firebase Auth.
     { id: 'user-1', name: 'Alex Doe', email: 'owner@coffeeshop.com', role: 'owner', tenant_id: 'tenant-1', branch_ids: ['branch-1', 'branch-2'], avatarUrl: 'https://picsum.photos/seed/avatar1/100/100' },
     { id: 'user-2', name: 'Brenda Smith', email: 'admin@coffeeshop.com', role: 'admin', tenant_id: 'tenant-1', branch_ids: ['branch-1'], avatarUrl: 'https://picsum.photos/seed/avatar2/100/100' },
     { id: 'user-3', name: 'Charlie Brown', email: 'kasir.jakarta@coffeeshop.com', role: 'kasir', tenant_id: 'tenant-1', branch_ids: ['branch-1'], avatarUrl: 'https://picsum.photos/seed/avatar3/100/100' },
     { id: 'user-4', name: 'Diana Prince', email: 'barista.bandung@coffeeshop.com', role: 'barista', tenant_id: 'tenant-1', branch_ids: ['branch-2'], avatarUrl: 'https://picsum.photos/seed/avatar4/100/100' },
 ];
+
 
 interface AuthContextType {
   user: User | null;
@@ -79,3 +78,5 @@ export const useAuth = () => {
   }
   return context;
 };
+
+    

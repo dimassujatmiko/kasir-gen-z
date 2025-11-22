@@ -1,3 +1,4 @@
+
 "use client";
 
 import React from "react";
@@ -28,15 +29,13 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { MenuCategory } from "@/lib/types";
 
-// Mock data is removed, we'll use empty arrays as placeholders
-const mockMenuCategories: MenuCategory[] = [];
-
 interface ManageCategoriesDialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
 }
 
 export function ManageCategoriesDialog({ open, onOpenChange }: ManageCategoriesDialogProps) {
+  const [categories, setCategories] = React.useState<MenuCategory[]>([]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -71,7 +70,7 @@ export function ManageCategoriesDialog({ open, onOpenChange }: ManageCategoriesD
                         </TableRow>
                         </TableHeader>
                         <TableBody>
-                        {mockMenuCategories.map((category) => (
+                        {categories.map((category) => (
                             <TableRow key={category.id}>
                             <TableCell className="font-medium">{category.name}</TableCell>
                             <TableCell className="text-right">
@@ -97,7 +96,7 @@ export function ManageCategoriesDialog({ open, onOpenChange }: ManageCategoriesD
                             </TableCell>
                             </TableRow>
                         ))}
-                         {mockMenuCategories.length === 0 && (
+                         {categories.length === 0 && (
                             <TableRow>
                                 <TableCell colSpan={2} className="text-center h-24">
                                     No categories found.
@@ -112,3 +111,5 @@ export function ManageCategoriesDialog({ open, onOpenChange }: ManageCategoriesD
     </Dialog>
   );
 }
+
+    

@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -30,12 +31,6 @@ import {
 } from "@/components/ui/table";
 import type { Order, MenuItem, Recipe, Ingredient } from "@/lib/types";
 
-// Mock data is removed, we'll use empty arrays as placeholders
-const mockOrders: Order[] = [];
-const mockMenuItems: MenuItem[] = [];
-const mockRecipes: Recipe[] = [];
-const mockIngredients: Ingredient[] = [];
-
 interface ProfitabilityDetails {
     menuItemId: string;
     name: string;
@@ -50,6 +45,11 @@ export default function ProfitLossPage() {
     from: addDays(new Date(), -30),
     to: new Date(),
   });
+  
+  const [mockOrders, setMockOrders] = React.useState<Order[]>([]);
+  const [mockMenuItems, setMockMenuItems] = React.useState<MenuItem[]>([]);
+  const [mockRecipes, setMockRecipes] = React.useState<Recipe[]>([]);
+  const [mockIngredients, setMockIngredients] = React.useState<Ingredient[]>([]);
 
   const getMenuItem = (id: string): MenuItem | undefined => mockMenuItems.find(i => i.id === id);
   const getRecipe = (id: string): Recipe | undefined => mockRecipes.find(r => r.id === id);
@@ -128,7 +128,7 @@ export default function ProfitLossPage() {
       grossProfit: totalRevenue - totalCogs,
       profitabilityDetails,
     };
-  }, [date]);
+  }, [date, mockOrders, mockMenuItems, mockRecipes, mockIngredients]);
   
   const grossProfitMargin = reportData.totalRevenue > 0 ? (reportData.grossProfit / reportData.totalRevenue) * 100 : 0;
 
@@ -266,3 +266,5 @@ export default function ProfitLossPage() {
     </div>
   );
 }
+
+    

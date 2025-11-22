@@ -33,19 +33,17 @@ import type { Table as TableType } from "@/lib/types";
 import { AddTableDialog } from "@/components/add-table-dialog";
 import { useBranch } from "@/contexts/branch-context";
 
-// Mock data is removed, we'll use empty arrays as placeholders
-const mockTables: TableType[] = [];
-
 export default function TablesPage() {
   const { user } = useAuth();
   const { activeBranch } = useBranch();
   const router = useRouter();
   const [selectedTable, setSelectedTable] = React.useState<TableType | null>(null);
   const [isAddTableDialogOpen, setAddTableDialogOpen] = React.useState(false);
+  const [tables, setTables] = React.useState<TableType[]>([]);
 
   const branchTables = React.useMemo(() => {
-    return mockTables.filter(t => t.branch_id === activeBranch?.id);
-  }, [activeBranch]);
+    return tables.filter(t => t.branch_id === activeBranch?.id);
+  }, [activeBranch, tables]);
 
   React.useEffect(() => {
     if (user && user.role !== 'owner' && user.role !== 'admin') {

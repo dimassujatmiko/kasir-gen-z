@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -22,9 +23,6 @@ import { Separator } from "./ui/separator";
 import { formatDistanceToNow } from "date-fns";
 import { formatCurrency } from "@/lib/utils";
 
-// Mock data is removed, we'll use empty arrays as placeholders
-const mockMenuItems: MenuItem[] = [];
-
 interface TableOrdersDialogProps {
   table: Table | null;
   orders: Order[];
@@ -42,7 +40,7 @@ const statusVariant: Record<
   cancelled: "destructive",
 };
 
-function OrderCard({ order }: { order: Order }) {
+function OrderCard({ order, menuItems }: { order: Order, menuItems: MenuItem[] }) {
   const [timeAgo, setTimeAgo] = React.useState(() =>
     formatDistanceToNow(order.createdAt, { addSuffix: true })
   );
@@ -56,7 +54,7 @@ function OrderCard({ order }: { order: Order }) {
   }, [order.createdAt]);
   
   const getMenuItem = (itemId: string): MenuItem | undefined => {
-    return mockMenuItems.find((item) => item.id === itemId);
+    return menuItems.find((item) => item.id === itemId);
   };
 
   return (
@@ -112,6 +110,7 @@ export function TableOrdersDialog({
   open,
   onOpenChange,
 }: TableOrdersDialogProps) {
+  const [menuItems, setMenuItems] = React.useState<MenuItem[]>([]);
   if (!table) return null;
   
   const sortedOrders = [...orders].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
@@ -128,7 +127,7 @@ export function TableOrdersDialog({
         <div className="flex flex-col gap-4 py-4 max-h-[60vh] overflow-y-auto">
           {sortedOrders.length > 0 ? sortedOrders.map((order, index) => (
             <div key={order.id}>
-              <OrderCard order={order} />
+              <OrderCard order={order} menuItems={menuItems} />
               {index < orders.length - 1 && <Separator className="mt-4" />}
             </div>
           )) : (
@@ -139,3 +138,5 @@ export function TableOrdersDialog({
     </Dialog>
   );
 }
+
+    

@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -31,12 +32,6 @@ import {
 import type { MenuItem, Recipe, Ingredient, Order } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 
-// Mock data is removed, we'll use empty arrays as placeholders
-const mockOrders: Order[] = [];
-const mockMenuItems: MenuItem[] = [];
-const mockRecipes: Recipe[] = [];
-const mockIngredients: Ingredient[] = [];
-
 interface CogsDetail {
     menuItem: MenuItem;
     unitCogs: number;
@@ -52,6 +47,11 @@ export default function CogsPage() {
         from: addDays(new Date(), -30),
         to: new Date(),
     });
+    
+    const [mockOrders, setMockOrders] = React.useState<Order[]>([]);
+    const [mockMenuItems, setMockMenuItems] = React.useState<MenuItem[]>([]);
+    const [mockRecipes, setMockRecipes] = React.useState<Recipe[]>([]);
+    const [mockIngredients, setMockIngredients] = React.useState<Ingredient[]>([]);
 
     const getRecipe = (id: string): Recipe | undefined => mockRecipes.find(r => r.id === id);
     const getIngredient = (id: string): Ingredient | undefined => mockIngredients.find(i => i.id === id);
@@ -104,7 +104,7 @@ export default function CogsPage() {
             };
         }).sort((a, b) => b.totalCogs - a.totalCogs);
 
-    }, [date]);
+    }, [date, mockIngredients, mockMenuItems, mockOrders, mockRecipes]);
 
     return (
       <div className="space-y-8">
@@ -203,3 +203,5 @@ export default function CogsPage() {
       </div>
     );
   }
+
+    

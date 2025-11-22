@@ -31,15 +31,6 @@ import { useAuth } from "@/contexts/auth-context";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useBranch } from "@/contexts/branch-context";
 
-// Mock data is removed, we'll use empty arrays as placeholders
-const mockMenuItems: MenuItem[] = [];
-const mockMenuCategories: MenuCategory[] = [];
-const mockTables: Table[] = [];
-const mockIngredients: Ingredient[] = [];
-const mockStockMovements: StockMovement[] = [];
-const mockOrders: Order[] = [];
-const mockRecipes: Recipe[] = [];
-
 type OrderItem = MenuItem & { quantity: number };
 
 export default function CashierPage() {
@@ -55,11 +46,20 @@ export default function CashierPage() {
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [searchTerm, setSearchTerm] = React.useState("");
   const [selectedCategory, setSelectedCategory] = React.useState<string | null>(null);
+  
+  const [mockMenuItems, setMockMenuItems] = React.useState<MenuItem[]>([]);
+  const [mockMenuCategories, setMockMenuCategories] = React.useState<MenuCategory[]>([]);
+  const [mockTables, setMockTables] = React.useState<Table[]>([]);
+  const [mockIngredients, setMockIngredients] = React.useState<Ingredient[]>([]);
+  const [mockStockMovements, setMockStockMovements] = React.useState<StockMovement[]>([]);
+  const [mockOrders, setMockOrders] = React.useState<Order[]>([]);
+  const [mockRecipes, setMockRecipes] = React.useState<Recipe[]>([]);
+
 
   const branchTables = React.useMemo(() => {
     if (!activeBranch) return [];
     return mockTables.filter(t => t.branch_id === activeBranch.id);
-  }, [activeBranch]);
+  }, [activeBranch, mockTables]);
 
   React.useEffect(() => {
     if (user && user.role !== 'owner' && user.role !== 'admin' && user.role !== 'kasir') {
@@ -146,33 +146,9 @@ export default function CashierPage() {
         tableId: tableId === 'takeaway' ? undefined : tableId,
     };
     
-    newOrder.items.forEach(orderItem => {
-        const menuItem = mockMenuItems.find(mi => mi.id === orderItem.menuItemId);
-        const recipe = mockRecipes.find(r => r.id === menuItem?.recipeId);
-
-        if (recipe) {
-            recipe.ingredients.forEach(recipeIngredient => {
-                const ingredientIndex = mockIngredients.findIndex(ing => ing.id === recipeIngredient.ingredientId && ing.branch_id === activeBranch.id);
-                if (ingredientIndex !== -1) {
-                    const quantityToDeduct = recipeIngredient.quantity * orderItem.quantity;
-                    mockIngredients[ingredientIndex].stock -= quantityToDeduct;
-
-                    mockStockMovements.unshift({
-                        id: `sm-${Date.now()}-${recipeIngredient.ingredientId}`,
-                        ingredientId: recipeIngredient.ingredientId,
-                        userId: user!.id,
-                        type: 'sale',
-                        quantity: -quantityToDeduct,
-                        createdAt: new Date(),
-                        orderId: newOrderId,
-                        branch_id: activeBranch.id,
-                    });
-                }
-            });
-        }
-    });
-    
-    mockOrders.unshift(newOrder);
+    // In a real app, this logic would be handled by a backend service or serverless function
+    // For now, we are just logging it and not persisting the changes
+    console.log("New Order Payload:", newOrder);
 
     console.log(`Submitting order with ${paymentMethod} payment:`, newOrder);
     
@@ -208,12 +184,12 @@ export default function CashierPage() {
       }
       return item.category !== 'Juice' && categoryMatch && searchMatch;
     });
-  }, [selectedCategory, searchTerm, activeBranch]);
+  }, [selectedCategory, searchTerm, activeBranch, mockMenuItems]);
 
   const displayedCategories = React.useMemo(() => {
     const categoryNames = new Set(filteredMenuItems.map(item => item.category));
     return mockMenuCategories.filter(cat => categoryNames.has(cat.name));
-  }, [filteredMenuItems]);
+  }, [filteredMenuItems, mockMenuCategories]);
 
   if (!user || (user.role !== 'owner' && user.role !== 'admin' && user.role !== 'kasir')) {
     return <div className="flex h-full items-center justify-center"><p>Access Denied</p></div>;
@@ -373,3 +349,5 @@ export default function CashierPage() {
     </div>
   );
 }
+
+    

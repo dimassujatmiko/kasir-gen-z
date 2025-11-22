@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -36,9 +37,6 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { IngredientCategory } from "@/lib/types";
 
-// Mock data is removed, we'll use empty arrays as placeholders
-const mockIngredientCategories: IngredientCategory[] = [];
-
 const addIngredientSchema = z.object({
   name: z.string().min(1, "Name is required"),
   category: z.string().min(1, "Category is required"),
@@ -59,6 +57,7 @@ interface AddIngredientDialogProps {
 export function AddIngredientDialog({ open, onOpenChange }: AddIngredientDialogProps) {
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [categories, setCategories] = React.useState<IngredientCategory[]>([]);
   
   const form = useForm<AddIngredientFormValues>({
     resolver: zodResolver(addIngredientSchema),
@@ -128,7 +127,7 @@ export function AddIngredientDialog({ open, onOpenChange }: AddIngredientDialogP
                       </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                      {mockIngredientCategories.map((cat) => (
+                      {categories.map((cat) => (
                           <SelectItem key={cat.id} value={cat.name}>
                           {cat.name}
                           </SelectItem>
@@ -237,3 +236,5 @@ export function AddIngredientDialog({ open, onOpenChange }: AddIngredientDialogP
     </Dialog>
   );
 }
+
+    

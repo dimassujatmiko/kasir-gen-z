@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -27,10 +28,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { useBranch } from "@/contexts/branch-context";
-import { Table } from "@/lib/types";
-
-// Mock data is removed, we'll use empty arrays as placeholders
-const mockTables: Table[] = [];
 
 const addTableSchema = z.object({
   name: z.string().min(1, { message: "Table name is required." }),
@@ -70,7 +67,6 @@ export function AddTableDialog({ open, onOpenChange }: AddTableDialogProps) {
         branch_id: activeBranch.id,
     };
 
-    // mockTables.push(newTable);
     console.log("Adding table:", newTable);
     
     // Simulate API call
@@ -140,3 +136,5 @@ export function AddTableDialog({ open, onOpenChange }: AddTableDialogProps) {
     </Dialog>
   );
 }
+
+    

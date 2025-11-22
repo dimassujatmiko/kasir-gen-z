@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -40,11 +41,6 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Order, OrderStatus, MenuItem } from "@/lib/types";
 
-// Mock data is removed, we'll use empty arrays as placeholders
-const mockOrders: Order[] = [];
-const mockMenuItems: MenuItem[] = [];
-
-
 const statusVariant: Record<
   OrderStatus,
   "default" | "secondary" | "destructive" | "outline"
@@ -60,6 +56,10 @@ export default function SalesReportPage() {
     from: addDays(new Date(), -7),
     to: new Date(),
   });
+  
+  const [mockOrders, setMockOrders] = React.useState<Order[]>([]);
+  const [mockMenuItems, setMockMenuItems] = React.useState<MenuItem[]>([]);
+
 
   const filteredOrders = React.useMemo(() => {
     if (!date?.from || !date?.to) return [];
@@ -68,7 +68,7 @@ export default function SalesReportPage() {
         isWithinInterval(order.createdAt, { start: date.from!, end: date.to! }) &&
         order.status === "completed"
     );
-  }, [date]);
+  }, [date, mockOrders]);
 
   const salesData = React.useMemo(() => {
     const salesByDay: { [key: string]: number } = {};
@@ -104,7 +104,7 @@ export default function SalesReportPage() {
     return Object.values(itemCounts)
       .sort((a, b) => b.quantity - a.quantity)
       .slice(0, 5);
-  }, [filteredOrders]);
+  }, [filteredOrders, mockMenuItems]);
 
   const totalRevenue = React.useMemo(
     () => filteredOrders.reduce((acc, order) => acc + order.total, 0),
@@ -320,3 +320,5 @@ export default function SalesReportPage() {
     </div>
   );
 }
+
+    

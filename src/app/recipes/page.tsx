@@ -1,3 +1,4 @@
+
 "use client";
 
 import React from "react";
@@ -31,14 +32,13 @@ import { Badge } from "@/components/ui/badge";
 import { AddRecipeDialog } from "@/components/add-recipe-dialog";
 import type { Recipe, Ingredient } from "@/lib/types";
 
-// Mock data is removed, we'll use empty arrays as placeholders
-const mockRecipes: Recipe[] = [];
-const mockIngredients: Ingredient[] = [];
-
 export default function RecipesPage() {
   const { user } = useAuth();
   const router = useRouter();
   const [isAddRecipeDialogOpen, setAddRecipeDialogOpen] = React.useState(false);
+  const [recipes, setRecipes] = React.useState<Recipe[]>([]);
+  const [ingredients, setIngredients] = React.useState<Ingredient[]>([]);
+
 
   React.useEffect(() => {
     if (user && user.role !== 'owner' && user.role !== 'admin') {
@@ -47,7 +47,7 @@ export default function RecipesPage() {
   }, [user, router]);
   
   const getIngredientName = (ingredientId: string) => {
-    return mockIngredients.find(i => i.id === ingredientId)?.name || "Unknown Ingredient";
+    return ingredients.find(i => i.id === ingredientId)?.name || "Unknown Ingredient";
   }
 
   if (!user || (user.role !== 'owner' && user.role !== 'admin')) {
@@ -87,7 +87,7 @@ export default function RecipesPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {mockRecipes.map((recipe) => (
+              {recipes.map((recipe) => (
                 <TableRow key={recipe.id}>
                   <TableCell className="font-medium">{recipe.name}</TableCell>
                   <TableCell>
@@ -125,7 +125,7 @@ export default function RecipesPage() {
                   </TableCell>
                 </TableRow>
               ))}
-               {mockRecipes.length === 0 && (
+               {recipes.length === 0 && (
                 <TableRow>
                     <TableCell colSpan={3} className="text-center h-24">
                         No recipes found.
@@ -139,3 +139,5 @@ export default function RecipesPage() {
     </div>
   );
 }
+
+    

@@ -2,7 +2,6 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useFieldArray } from "react-hook-form";
 import * as z from "zod";
@@ -35,11 +34,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { PlusCircle, Trash2 } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
-import { Ingredient, Recipe } from "@/lib/types";
-
-// Mock data is removed, we'll use empty arrays as placeholders
-const mockIngredients: Ingredient[] = [];
-const mockRecipes: Recipe[] = [];
+import { Ingredient } from "@/lib/types";
 
 const recipeSchema = z.object({
   name: z.string().min(1, "Recipe name is required"),
@@ -59,6 +54,7 @@ interface AddRecipeDialogProps {
 export function AddRecipeDialog({ open, onOpenChange }: AddRecipeDialogProps) {
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [ingredients, setIngredients] = React.useState<Ingredient[]>([]);
 
   const form = useForm<RecipeFormValues>({
     resolver: zodResolver(recipeSchema),
@@ -82,7 +78,6 @@ export function AddRecipeDialog({ open, onOpenChange }: AddRecipeDialogProps) {
         tenant_id: 'tenant-1' // This should come from user session
     };
 
-    // mockRecipes.push(newRecipe);
     console.log("New recipe added:", newRecipe);
 
     toast({
@@ -98,7 +93,7 @@ export function AddRecipeDialog({ open, onOpenChange }: AddRecipeDialogProps) {
   };
   
   const getIngredientUnit = (id: string) => {
-    const ingredient = mockIngredients.find(ing => ing.id === id);
+    const ingredient = ingredients.find(ing => ing.id === id);
     return ingredient?.usage_unit || "";
   }
 
@@ -153,7 +148,7 @@ export function AddRecipeDialog({ open, onOpenChange }: AddRecipeDialogProps) {
                                         </SelectTrigger>
                                     </FormControl>
                                     <SelectContent>
-                                        {mockIngredients.map((ing) => (
+                                        {ingredients.map((ing) => (
                                         <SelectItem key={ing.id} value={ing.id}>
                                             {ing.name}
                                         </SelectItem>
@@ -221,3 +216,5 @@ export function AddRecipeDialog({ open, onOpenChange }: AddRecipeDialogProps) {
     </Dialog>
   );
 }
+
+    

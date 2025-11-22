@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -36,10 +37,6 @@ import { useToast } from "@/hooks/use-toast";
 import { Textarea } from "./ui/textarea";
 import { MenuCategory, Recipe } from "@/lib/types";
 
-// Mock data is removed, we'll use empty arrays as placeholders
-const mockMenuCategories: MenuCategory[] = [];
-const mockRecipes: Recipe[] = [];
-
 const addMenuItemSchema = z.object({
   name: z.string().min(1, { message: "Item name is required." }),
   description: z.string().min(1, { message: "Description is required." }),
@@ -61,6 +58,8 @@ interface AddMenuItemDialogProps {
 export function AddMenuItemDialog({ open, onOpenChange }: AddMenuItemDialogProps) {
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [categories, setCategories] = React.useState<MenuCategory[]>([]);
+  const [recipes, setRecipes] = React.useState<Recipe[]>([]);
   
   const form = useForm<AddMenuItemFormValues>({
     resolver: zodResolver(addMenuItemSchema),
@@ -162,7 +161,7 @@ export function AddMenuItemDialog({ open, onOpenChange }: AddMenuItemDialogProps
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {mockMenuCategories.map((cat) => (
+                      {categories.map((cat) => (
                         <SelectItem key={cat.id} value={cat.name}>
                           {cat.name}
                         </SelectItem>
@@ -187,7 +186,7 @@ export function AddMenuItemDialog({ open, onOpenChange }: AddMenuItemDialogProps
                     </FormControl>
                     <SelectContent>
                       <SelectItem value="none">No Recipe (don't track stock)</SelectItem>
-                      {mockRecipes.map((recipe) => (
+                      {recipes.map((recipe) => (
                         <SelectItem key={recipe.id} value={recipe.id}>
                           {recipe.name}
                         </SelectItem>
@@ -211,3 +210,5 @@ export function AddMenuItemDialog({ open, onOpenChange }: AddMenuItemDialogProps
     </Dialog>
   );
 }
+
+    

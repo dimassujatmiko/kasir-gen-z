@@ -1,3 +1,4 @@
+
 "use client";
 
 import React from "react";
@@ -31,9 +32,6 @@ import { UserRole, User } from "@/lib/types";
 import { InviteUserDialog } from "@/components/invite-user-dialog";
 import { useBranch } from "@/contexts/branch-context";
 
-// Mock data is removed, we'll use empty arrays as placeholders
-const mockUsers: User[] = [];
-
 const roleVariant: Record<UserRole, "default" | "secondary" | "outline"> = {
     owner: "default",
     admin: "default",
@@ -46,11 +44,12 @@ const roleVariant: Record<UserRole, "default" | "secondary" | "outline"> = {
 export default function TeamPage() {
   const { activeBranch } = useBranch();
   const [isInviteDialogOpen, setInviteDialogOpen] = React.useState(false);
+  const [users, setUsers] = React.useState<User[]>([]);
 
   const branchUsers = React.useMemo(() => {
     if (!activeBranch) return [];
-    return mockUsers.filter(u => u.branch_ids.includes(activeBranch.id));
-  }, [activeBranch]);
+    return users.filter(u => u.branch_ids.includes(activeBranch.id));
+  }, [activeBranch, users]);
 
   return (
     <>
@@ -140,3 +139,5 @@ export default function TeamPage() {
     </>
   );
 }
+
+    

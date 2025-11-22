@@ -1,8 +1,8 @@
+
 "use client";
 
 import React from "react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -23,10 +23,6 @@ import { cn, formatCurrency } from "@/lib/utils";
 import { TableOrdersDialog } from "@/components/table-orders-dialog";
 import { OrderDetailsDialog } from "@/components/order-details-dialog";
 import { useBranch } from "@/contexts/branch-context";
-
-// Mock data is removed, we'll use empty arrays as placeholders
-const mockOrders: Order[] = [];
-const mockTables: TableType[] = [];
 
 const statusVariant: Record<
   OrderStatus,
@@ -51,14 +47,17 @@ export default function OrdersPage() {
   const { activeBranch } = useBranch();
   const [selectedTable, setSelectedTable] = React.useState<TableType | null>(null);
   const [selectedOrder, setSelectedOrder] = React.useState<Order | null>(null);
+  
+  const [mockOrders, setMockOrders] = React.useState<Order[]>([]);
+  const [mockTables, setMockTables] = React.useState<TableType[]>([]);
 
   const branchOrders = React.useMemo(() => {
     return mockOrders.filter((o) => o.branch_id === activeBranch?.id).sort((a,b) => b.createdAt.getTime() - a.createdAt.getTime());
-  }, [activeBranch]);
+  }, [activeBranch, mockOrders]);
 
   const branchTables = React.useMemo(() => {
     return mockTables.filter((t) => t.branch_id === activeBranch?.id);
-  }, [activeBranch]);
+  }, [activeBranch, mockTables]);
 
   const getTableName = (tableId: string | undefined) => {
     if (!tableId) return "Takeaway";
@@ -208,3 +207,5 @@ export default function OrdersPage() {
     </>
   );
 }
+
+    
