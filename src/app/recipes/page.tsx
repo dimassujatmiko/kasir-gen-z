@@ -25,11 +25,15 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { mockRecipes, mockIngredients } from "@/lib/mock-data";
 import { useAuth } from "@/contexts/auth-context";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { AddRecipeDialog } from "@/components/add-recipe-dialog";
+import type { Recipe, Ingredient } from "@/lib/types";
+
+// Mock data is removed, we'll use empty arrays as placeholders
+const mockRecipes: Recipe[] = [];
+const mockIngredients: Ingredient[] = [];
 
 export default function RecipesPage() {
   const { user } = useAuth();
@@ -121,6 +125,13 @@ export default function RecipesPage() {
                   </TableCell>
                 </TableRow>
               ))}
+               {mockRecipes.length === 0 && (
+                <TableRow>
+                    <TableCell colSpan={3} className="text-center h-24">
+                        No recipes found.
+                    </TableCell>
+                </TableRow>
+               )}
             </TableBody>
           </Table>
         </CardContent>

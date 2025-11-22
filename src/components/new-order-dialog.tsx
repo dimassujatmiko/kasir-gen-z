@@ -33,8 +33,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { mockTables } from "@/lib/mock-data";
 import { useNotification } from "@/contexts/notification-context";
+import { Table } from "@/lib/types";
+
+// Mock data is removed, we'll use empty arrays as placeholders
+const mockTables: Table[] = [];
 
 const newOrderSchema = z.object({
   customerName: z.string().min(1, { message: "Customer name is required." }),

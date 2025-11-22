@@ -26,13 +26,15 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { mockTables } from "@/lib/mock-data";
 import { useAuth } from "@/contexts/auth-context";
 import { useRouter } from "next/navigation";
 import { QrCodeDialog } from "@/components/qr-code-dialog";
 import type { Table as TableType } from "@/lib/types";
 import { AddTableDialog } from "@/components/add-table-dialog";
 import { useBranch } from "@/contexts/branch-context";
+
+// Mock data is removed, we'll use empty arrays as placeholders
+const mockTables: TableType[] = [];
 
 export default function TablesPage() {
   const { user } = useAuth();

@@ -34,7 +34,11 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { Textarea } from "./ui/textarea";
-import { mockMenuCategories, mockRecipes } from "@/lib/mock-data";
+import { MenuCategory, Recipe } from "@/lib/types";
+
+// Mock data is removed, we'll use empty arrays as placeholders
+const mockMenuCategories: MenuCategory[] = [];
+const mockRecipes: Recipe[] = [];
 
 const addMenuItemSchema = z.object({
   name: z.string().min(1, { message: "Item name is required." }),

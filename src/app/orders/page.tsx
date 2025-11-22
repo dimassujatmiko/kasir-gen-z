@@ -18,12 +18,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { mockOrders, mockTables } from "@/lib/mock-data";
 import type { OrderStatus, Order, Table as TableType } from "@/lib/types";
 import { cn, formatCurrency } from "@/lib/utils";
 import { TableOrdersDialog } from "@/components/table-orders-dialog";
 import { OrderDetailsDialog } from "@/components/order-details-dialog";
 import { useBranch } from "@/contexts/branch-context";
+
+// Mock data is removed, we'll use empty arrays as placeholders
+const mockOrders: Order[] = [];
+const mockTables: TableType[] = [];
 
 const statusVariant: Record<
   OrderStatus,

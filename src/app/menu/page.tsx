@@ -11,7 +11,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { mockMenuItems } from "@/lib/mock-data";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/contexts/auth-context";
 import { useRouter } from "next/navigation";
@@ -19,6 +18,10 @@ import React from "react";
 import { AddMenuItemDialog } from "@/components/add-menu-item-dialog";
 import { formatCurrency } from "@/lib/utils";
 import { ManageCategoriesDialog } from "@/components/manage-categories-dialog";
+import { MenuItem } from "@/lib/types";
+
+// Mock data is removed, we'll use empty arrays as placeholders
+const mockMenuItems: MenuItem[] = [];
 
 export default function MenuPage() {
   const { user } = useAuth();
@@ -88,6 +91,11 @@ export default function MenuPage() {
             </CardFooter>
           </Card>
         ))}
+         {mockMenuItems.length === 0 && (
+          <div className="md:col-span-4 text-center py-10">
+              <p className="text-muted-foreground">No menu items found.</p>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -3,7 +3,14 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import type { User } from "@/lib/types";
-import { mockUsers } from "@/lib/mock-data";
+
+// Mock data is removed, we'll use empty arrays as placeholders
+const mockUsers: User[] = [
+    // We need at least one user to be able to log in.
+    // This will be replaced by Firebase Auth.
+    { id: 'user-1', name: 'Alex Doe', email: 'owner@coffeeshop.com', role: 'owner', tenant_id: 'tenant-1', branch_ids: ['branch-1', 'branch-2'], avatarUrl: 'https://picsum.photos/seed/avatar1/100/100' },
+    { id: 'user-2', name: 'Brenda Smith', email: 'admin@coffeeshop.com', role: 'admin', tenant_id: 'tenant-1', branch_ids: ['branch-1'], avatarUrl: 'https://picsum.photos/seed/avatar2/100/100' },
+];
 
 interface AuthContextType {
   user: User | null;
@@ -36,7 +43,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const login = async (email: string, pass: string): Promise<void> => {
-    // This is a mock login. In a real app, you'd call Firebase Auth.
     return new Promise((resolve, reject) => {
       setTimeout(() => {
         const foundUser = mockUsers.find((u) => u.email === email);

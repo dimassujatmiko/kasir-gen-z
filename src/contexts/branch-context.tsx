@@ -3,7 +3,13 @@
 import * as React from "react";
 import { useAuth } from "./auth-context";
 import type { Branch } from "@/lib/types";
-import { mockBranches } from "@/lib/mock-data";
+
+// Mock data is removed, we'll use empty arrays as placeholders
+const mockBranches: Branch[] = [
+    // We need branches to be available for the app to function
+    { id: 'branch-1', tenant_id: 'tenant-1', name: 'Kafe Sentral', location: 'Jakarta Pusat' },
+    { id: 'branch-2', tenant_id: 'tenant-1', name: 'Kafe Selatan', location: 'Jakarta Selatan' },
+];
 
 interface BranchContextType {
   availableBranches: Branch[];
@@ -45,12 +51,10 @@ export function BranchProvider({ children }: { children: React.ReactNode }) {
         setActiveBranchState(initialBranch);
         localStorage.setItem(BRANCH_STORAGE_KEY, initialBranch.id);
       } else {
-        // Handle case where stored branch is invalid or user has no branches
         setActiveBranchState(null);
         localStorage.removeItem(BRANCH_STORAGE_KEY);
       }
     } else {
-      // No user or no branch_ids, clear branch info
       setAvailableBranches([]);
       setActiveBranchState(null);
       localStorage.removeItem(BRANCH_STORAGE_KEY);
@@ -63,7 +67,6 @@ export function BranchProvider({ children }: { children: React.ReactNode }) {
     if (newActiveBranch) {
       setActiveBranchState(newActiveBranch);
       localStorage.setItem(BRANCH_STORAGE_KEY, newActiveBranch.id);
-      // We might want to reload or refetch data globally here
       window.location.reload(); 
     } else {
       console.error(`Branch with id ${branchId} not found or not accessible by user.`);

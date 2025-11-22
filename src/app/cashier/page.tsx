@@ -23,14 +23,22 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
-import { mockMenuItems, mockMenuCategories, mockTables, mockIngredients, mockStockMovements, mockOrders, mockRecipes } from "@/lib/mock-data";
 import { useToast } from "@/hooks/use-toast";
 import { useNotification } from "@/contexts/notification-context";
-import { type MenuItem, type MenuCategory, type Order } from "@/lib/types";
+import { type MenuItem, type MenuCategory, type Order, type Table, type Ingredient, type Recipe, type StockMovement } from "@/lib/types";
 import { formatCurrency } from "@/lib/utils";
 import { useAuth } from "@/contexts/auth-context";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useBranch } from "@/contexts/branch-context";
+
+// Mock data is removed, we'll use empty arrays as placeholders
+const mockMenuItems: MenuItem[] = [];
+const mockMenuCategories: MenuCategory[] = [];
+const mockTables: Table[] = [];
+const mockIngredients: Ingredient[] = [];
+const mockStockMovements: StockMovement[] = [];
+const mockOrders: Order[] = [];
+const mockRecipes: Recipe[] = [];
 
 type OrderItem = MenuItem & { quantity: number };
 
@@ -195,12 +203,9 @@ export default function CashierPage() {
     return mockMenuItems.filter(item => {
       const categoryMatch = !selectedCategory || item.category === selectedCategory;
       const searchMatch = item.name.toLowerCase().includes(searchTerm.toLowerCase());
-      // A simple way to manage menu per branch could be by category, recipe availability, or a dedicated field.
-      // For now, let's assume branch 2 has a special menu category 'Juice' and some items are branch-specific.
       if (activeBranch?.id === 'branch-2') {
          return categoryMatch && searchMatch;
       }
-      // Branch 1 doesn't have Juice
       return item.category !== 'Juice' && categoryMatch && searchMatch;
     });
   }, [selectedCategory, searchTerm, activeBranch]);

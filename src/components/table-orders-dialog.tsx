@@ -18,10 +18,12 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import type { Order, Table, OrderStatus, MenuItem } from "@/lib/types";
-import { mockMenuItems } from "@/lib/mock-data";
 import { Separator } from "./ui/separator";
 import { formatDistanceToNow } from "date-fns";
 import { formatCurrency } from "@/lib/utils";
+
+// Mock data is removed, we'll use empty arrays as placeholders
+const mockMenuItems: MenuItem[] = [];
 
 interface TableOrdersDialogProps {
   table: Table | null;
@@ -124,12 +126,14 @@ export function TableOrdersDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-4 py-4 max-h-[60vh] overflow-y-auto">
-          {sortedOrders.map((order, index) => (
+          {sortedOrders.length > 0 ? sortedOrders.map((order, index) => (
             <div key={order.id}>
               <OrderCard order={order} />
               {index < orders.length - 1 && <Separator className="mt-4" />}
             </div>
-          ))}
+          )) : (
+            <p className="text-center text-muted-foreground py-8">No active orders for this table.</p>
+          )}
         </div>
       </DialogContent>
     </Dialog>

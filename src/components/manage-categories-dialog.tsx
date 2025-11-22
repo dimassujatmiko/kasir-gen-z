@@ -26,7 +26,10 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { mockMenuCategories } from "@/lib/mock-data";
+import { MenuCategory } from "@/lib/types";
+
+// Mock data is removed, we'll use empty arrays as placeholders
+const mockMenuCategories: MenuCategory[] = [];
 
 interface ManageCategoriesDialogProps {
     open: boolean;
@@ -94,6 +97,13 @@ export function ManageCategoriesDialog({ open, onOpenChange }: ManageCategoriesD
                             </TableCell>
                             </TableRow>
                         ))}
+                         {mockMenuCategories.length === 0 && (
+                            <TableRow>
+                                <TableCell colSpan={2} className="text-center h-24">
+                                    No categories found.
+                                </TableCell>
+                            </TableRow>
+                        )}
                         </TableBody>
                     </Table>
                 </div>

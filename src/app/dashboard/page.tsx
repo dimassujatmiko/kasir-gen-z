@@ -19,11 +19,14 @@ import {
 } from "@/components/ui/chart";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/auth-context";
-import { mockTables, mockOrders } from "@/lib/mock-data";
 import { cn, formatCurrency } from "@/lib/utils";
 import { OrderStatus, type Table, type Order } from "@/lib/types";
 import { TableOrdersDialog } from "@/components/table-orders-dialog";
 import { useBranch } from "@/contexts/branch-context";
+
+// Mock data is removed, we'll use empty arrays as placeholders
+const mockTables: Table[] = [];
+const mockOrders: Order[] = [];
 
 const initialChartData = [
   { day: "Mon", sales: 0 },
@@ -249,5 +252,3 @@ export default function DashboardPage() {
     </>
   );
 }
-
-    

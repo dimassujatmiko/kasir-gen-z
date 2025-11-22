@@ -28,10 +28,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { mockOrders, mockMenuItems, mockRecipes, mockIngredients } from "@/lib/mock-data";
-import type { MenuItem, Recipe, Ingredient } from "@/lib/types";
+import type { MenuItem, Recipe, Ingredient, Order } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 
+// Mock data is removed, we'll use empty arrays as placeholders
+const mockOrders: Order[] = [];
+const mockMenuItems: MenuItem[] = [];
+const mockRecipes: Recipe[] = [];
+const mockIngredients: Ingredient[] = [];
 
 interface CogsDetail {
     menuItem: MenuItem;
@@ -199,4 +203,3 @@ export default function CogsPage() {
       </div>
     );
   }
-  

@@ -18,9 +18,12 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import type { Order, OrderStatus, MenuItem } from "@/lib/types";
-import { mockMenuItems, mockTables } from "@/lib/mock-data";
+import type { Order, OrderStatus, MenuItem, Table } from "@/lib/types";
 import { formatCurrency } from "@/lib/utils";
+
+// Mock data is removed, we'll use empty arrays as placeholders
+const mockMenuItems: MenuItem[] = [];
+const mockTables: Table[] = [];
 
 interface OrderDetailsDialogProps {
   order: Order | null;

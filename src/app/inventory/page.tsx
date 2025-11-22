@@ -32,18 +32,23 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs";
-import { mockIngredients, mockSuppliers, mockIngredientCategories, mockStockMovements, mockUsers } from "@/lib/mock-data";
 import { useAuth } from "@/contexts/auth-context";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { ManageIngredientCategoriesDialog } from "@/components/manage-ingredient-categories-dialog";
 import { Input } from "@/components/ui/input";
 import { formatCurrency } from "@/lib/utils";
-import type { Ingredient, StockMovement, StockMovementType } from "@/lib/types";
+import type { Ingredient, StockMovement, StockMovementType, Supplier, IngredientCategory, User } from "@/lib/types";
 import { RestockIngredientDialog } from "@/components/restock-ingredient-dialog";
 import { AddIngredientDialog } from "@/components/add-ingredient-dialog";
 import { useBranch } from "@/contexts/branch-context";
 
+// Mock data is removed, we'll use empty arrays as placeholders
+const mockIngredients: Ingredient[] = [];
+const mockSuppliers: Supplier[] = [];
+const mockIngredientCategories: IngredientCategory[] = [];
+const mockStockMovements: StockMovement[] = [];
+const mockUsers: User[] = [];
 
 const movementTypeVariant: Record<StockMovementType, "default" | "secondary" | "destructive" | "outline"> = {
     'stock-in': "default",

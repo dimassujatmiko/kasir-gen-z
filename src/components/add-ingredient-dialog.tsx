@@ -34,7 +34,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { mockIngredientCategories, mockSuppliers } from "@/lib/mock-data";
+import { IngredientCategory } from "@/lib/types";
+
+// Mock data is removed, we'll use empty arrays as placeholders
+const mockIngredientCategories: IngredientCategory[] = [];
 
 const addIngredientSchema = z.object({
   name: z.string().min(1, "Name is required"),

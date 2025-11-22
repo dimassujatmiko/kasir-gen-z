@@ -27,10 +27,12 @@ import {
     DropdownMenuLabel,
     DropdownMenuTrigger,
   } from "@/components/ui/dropdown-menu"
-import { mockUsers } from "@/lib/mock-data";
-import { UserRole } from "@/lib/types";
+import { UserRole, User } from "@/lib/types";
 import { InviteUserDialog } from "@/components/invite-user-dialog";
 import { useBranch } from "@/contexts/branch-context";
+
+// Mock data is removed, we'll use empty arrays as placeholders
+const mockUsers: User[] = [];
 
 const roleVariant: Record<UserRole, "default" | "secondary" | "outline"> = {
     owner: "default",
@@ -123,6 +125,13 @@ export default function TeamPage() {
                     </TableCell>
                   </TableRow>
                 ))}
+                {branchUsers.length === 0 && (
+                    <TableRow>
+                        <TableCell colSpan={3} className="text-center h-24">
+                            No team members found for this branch.
+                        </TableCell>
+                    </TableRow>
+                )}
               </TableBody>
             </Table>
           </CardContent>

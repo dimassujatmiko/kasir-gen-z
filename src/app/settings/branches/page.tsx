@@ -26,11 +26,13 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { mockBranches, mockUsers } from "@/lib/mock-data";
 import { useAuth } from "@/contexts/auth-context";
 import { useRouter } from "next/navigation";
 import { AddBranchDialog } from "@/components/add-branch-dialog";
 import type { Branch } from "@/lib/types";
+
+// Mock data is removed, we'll use empty arrays as placeholders
+const mockBranches: Branch[] = [];
 
 export default function BranchesPage() {
   const { user } = useAuth();
@@ -53,9 +55,7 @@ export default function BranchesPage() {
   }
 
   const handleSuccess = () => {
-    // In a real app, you'd refetch the data. Here we can just force a re-render if needed,
-    // but our mock data is a global object, so changes should reflect automatically.
-    // For this example, a window reload will suffice to update the branch switcher.
+    // In a real app, you'd refetch the data. Here we can just force a re-render if needed.
     window.location.reload();
   }
 

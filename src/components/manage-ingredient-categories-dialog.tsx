@@ -26,7 +26,10 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { mockIngredientCategories } from "@/lib/mock-data";
+import { IngredientCategory } from "@/lib/types";
+
+// Mock data is removed, we'll use empty arrays as placeholders
+const mockIngredientCategories: IngredientCategory[] = [];
 
 interface ManageIngredientCategoriesDialogProps {
     open: boolean;
@@ -99,6 +102,13 @@ export function ManageIngredientCategoriesDialog({ open, onOpenChange, children 
                             </TableCell>
                             </TableRow>
                         ))}
+                         {mockIngredientCategories.length === 0 && (
+                            <TableRow>
+                                <TableCell colSpan={2} className="text-center h-24">
+                                    No categories found.
+                                </TableCell>
+                            </TableRow>
+                         )}
                         </TableBody>
                     </Table>
                 </div>

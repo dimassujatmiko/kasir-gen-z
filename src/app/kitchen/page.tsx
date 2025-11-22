@@ -14,8 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { mockOrders, mockTables, mockMenuItems } from "@/lib/mock-data";
-import type { Order, OrderStatus } from "@/lib/types";
+import type { Order, OrderStatus, Table, MenuItem } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { ChefHat, Check, CheckCheck, Moon, Sun } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -24,6 +23,11 @@ import { useTheme } from "next-themes";
 import { useAuth } from "@/contexts/auth-context";
 import { useRouter } from "next/navigation";
 import { useBranch } from "@/contexts/branch-context";
+
+// Mock data is removed, we'll use empty arrays as placeholders
+const mockOrders: Order[] = [];
+const mockTables: Table[] = [];
+const mockMenuItems: MenuItem[] = [];
 
 const statusStyles: Record<OrderStatus, { variant: "secondary" | "outline"; className: string, icon: React.ReactNode }> = {
   pending: {

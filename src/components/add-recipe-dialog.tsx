@@ -32,10 +32,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { mockIngredients, mockRecipes } from "@/lib/mock-data";
 import { useToast } from "@/hooks/use-toast";
 import { PlusCircle, Trash2 } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
+import { Ingredient, Recipe } from "@/lib/types";
+
+// Mock data is removed, we'll use empty arrays as placeholders
+const mockIngredients: Ingredient[] = [];
+const mockRecipes: Recipe[] = [];
 
 const recipeSchema = z.object({
   name: z.string().min(1, "Recipe name is required"),
@@ -75,10 +79,10 @@ export function AddRecipeDialog({ open, onOpenChange }: AddRecipeDialogProps) {
     const newRecipe = {
         id: `recipe-${Date.now()}`,
         ...data,
+        tenant_id: 'tenant-1' // This should come from user session
     };
 
-    mockRecipes.push(newRecipe);
-
+    // mockRecipes.push(newRecipe);
     console.log("New recipe added:", newRecipe);
 
     toast({
@@ -86,7 +90,6 @@ export function AddRecipeDialog({ open, onOpenChange }: AddRecipeDialogProps) {
       description: `The recipe "${data.name}" has been successfully created.`,
     });
 
-    // Simulate API call latency
     setTimeout(() => {
         setIsSubmitting(false);
         onOpenChange(false);
@@ -218,5 +221,3 @@ export function AddRecipeDialog({ open, onOpenChange }: AddRecipeDialogProps) {
     </Dialog>
   );
 }
-
-    

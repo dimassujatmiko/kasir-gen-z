@@ -38,8 +38,12 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { mockOrders, mockMenuItems } from "@/lib/mock-data";
-import { Order, OrderStatus } from "@/lib/types";
+import { Order, OrderStatus, MenuItem } from "@/lib/types";
+
+// Mock data is removed, we'll use empty arrays as placeholders
+const mockOrders: Order[] = [];
+const mockMenuItems: MenuItem[] = [];
+
 
 const statusVariant: Record<
   OrderStatus,
@@ -259,6 +263,13 @@ export default function SalesReportPage() {
                     <TableCell className="text-right">{item.quantity}</TableCell>
                   </TableRow>
                 ))}
+                 {topSellingItems.length === 0 && (
+                    <TableRow>
+                        <TableCell colSpan={2} className="text-center h-24">
+                            Tidak ada item terlaris.
+                        </TableCell>
+                    </TableRow>
+                 )}
               </TableBody>
             </Table>
           </CardContent>
@@ -295,6 +306,13 @@ export default function SalesReportPage() {
                   <TableCell className="text-right">{formatCurrency(order.total)}</TableCell>
                 </TableRow>
               ))}
+               {filteredOrders.length === 0 && (
+                    <TableRow>
+                        <TableCell colSpan={5} className="text-center h-24">
+                            Tidak ada pesanan.
+                        </TableCell>
+                    </TableRow>
+                )}
             </TableBody>
           </Table>
         </CardContent>

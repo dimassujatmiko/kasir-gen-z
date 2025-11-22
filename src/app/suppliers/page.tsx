@@ -25,9 +25,12 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { mockSuppliers } from "@/lib/mock-data";
 import { useAuth } from "@/contexts/auth-context";
 import { useRouter } from "next/navigation";
+import { Supplier } from "@/lib/types";
+
+// Mock data is removed, we'll use empty arrays as placeholders
+const mockSuppliers: Supplier[] = [];
 
 export default function SuppliersPage() {
   const { user } = useAuth();
@@ -108,6 +111,13 @@ export default function SuppliersPage() {
                   </TableCell>
                 </TableRow>
               ))}
+               {mockSuppliers.length === 0 && (
+                  <TableRow>
+                      <TableCell colSpan={4} className="text-center h-24">
+                          No suppliers found.
+                      </TableCell>
+                  </TableRow>
+              )}
             </TableBody>
           </Table>
         </CardContent>

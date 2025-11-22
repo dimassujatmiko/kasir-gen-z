@@ -27,8 +27,12 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { mockBranches, mockUsers } from "@/lib/mock-data";
 import { useAuth } from "@/contexts/auth-context";
+import { Branch, User } from "@/lib/types";
+
+// Mock data is removed, we'll use empty arrays as placeholders
+const mockBranches: Branch[] = [];
+const mockUsers: User[] = [];
 
 const addBranchSchema = z.object({
   name: z.string().min(1, { message: "Branch name is required." }),
@@ -76,16 +80,14 @@ export function AddBranchDialog({ open, onOpenChange, children, onSuccess }: Add
         tenant_id: user.tenant_id,
     };
 
-    // Add to mock data
-    mockBranches.push(newBranch);
+    // This would be a database operation
+    // mockBranches.push(newBranch);
     
-    // Add branch_id to the owner's branch_ids
-    const ownerIndex = mockUsers.findIndex(u => u.id === user.id);
-    if(ownerIndex !== -1) {
-        mockUsers[ownerIndex].branch_ids.push(newBranch.id);
-        // Also update local storage for the current session
-        localStorage.setItem("multy_tenant_user", JSON.stringify(mockUsers[ownerIndex]));
-    }
+    // const ownerIndex = mockUsers.findIndex(u => u.id === user.id);
+    // if(ownerIndex !== -1) {
+    //     mockUsers[ownerIndex].branch_ids.push(newBranch.id);
+    //     localStorage.setItem("multy_tenant_user", JSON.stringify(mockUsers[ownerIndex]));
+    // }
     
     console.log("Adding branch:", newBranch);
     
