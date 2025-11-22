@@ -26,6 +26,7 @@ import { formatCurrency } from "@/lib/utils";
 interface TableOrdersDialogProps {
   table: Table | null;
   orders: Order[];
+  menuItems: MenuItem[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -107,10 +108,10 @@ function OrderCard({ order, menuItems }: { order: Order, menuItems: MenuItem[] }
 export function TableOrdersDialog({
   table,
   orders,
+  menuItems,
   open,
   onOpenChange,
 }: TableOrdersDialogProps) {
-  const [menuItems, setMenuItems] = React.useState<MenuItem[]>([]);
   if (!table) return null;
   
   const sortedOrders = [...orders].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());

@@ -18,9 +18,10 @@ import {
 } from "@/components/ui/chart";
 import { useAuth } from "@/contexts/auth-context";
 import { cn, formatCurrency } from "@/lib/utils";
-import { OrderStatus, type Table, type Order } from "@/lib/types";
+import { OrderStatus, type Table, type Order, type MenuItem } from "@/lib/types";
 import { TableOrdersDialog } from "@/components/table-orders-dialog";
 import { useBranch } from "@/contexts/branch-context";
+import { isToday, subDays, format, eachDayOfInterval } from "date-fns";
 
 const chartConfig = {
   sales: {
@@ -40,11 +41,12 @@ const statusColor: Record<OrderStatus | 'empty', string> = {
 export default function DashboardPage() {
   const { user } = useAuth();
   const { activeBranch } = useBranch();
-  const [chartData, setChartData] = React.useState([]);
   const [selectedTable, setSelectedTable] = React.useState<Table | null>(null);
 
   const [mockTables, setMockTables] = React.useState<Table[]>([]);
   const [mockOrders, setMockOrders] = React.useState<Order[]>([]);
+  const [mockMenuItems, setMockMenuItems] = React.useState<MenuItem[]>([]);
+
 
   const branchOrders = React.useMemo(() => {
     return mockOrders.filter(o => o.branch_id === activeBranch?.id);
@@ -53,6 +55,36 @@ export default function DashboardPage() {
   const branchTables = React.useMemo(() => {
     return mockTables.filter(t => t.branch_id === activeBranch?.id);
   }, [activeBranch, mockTables]);
+  
+  const dashboardStats = React.useMemo(() => {
+    const today = new Date();
+    const todaysOrders = branchOrders.filter(o => isToday(o.createdAt) && o.status === 'completed');
+    
+    const revenue = todaysOrders.reduce((acc, order) => acc + order.total, 0);
+    const customers = new Set(todaysOrders.map(o => o.customerName)).size;
+    const avgOrderValue = todaysOrders.length > 0 ? revenue / todaysOrders.length : 0;
+
+    return { revenue, customers, avgOrderValue };
+  }, [branchOrders]);
+
+  const chartData = React.useMemo(() => {
+    const today = new Date();
+    const last7Days = eachDayOfInterval({
+      start: subDays(today, 6),
+      end: today,
+    });
+    
+    const salesByDay = last7Days.map(day => {
+      const dayStr = format(day, 'EEE');
+      const total = branchOrders
+        .filter(order => format(order.createdAt, 'yyyy-MM-dd') === format(day, 'yyyy-MM-dd') && order.status === 'completed')
+        .reduce((sum, order) => sum + order.total, 0);
+      return { day: dayStr, sales: total };
+    });
+
+    return salesByDay;
+  }, [branchOrders]);
+
 
   const getTableOrders = (tableId: string) => {
     return branchOrders.filter(
@@ -79,6 +111,7 @@ export default function DashboardPage() {
     <TableOrdersDialog 
         table={selectedTable}
         orders={selectedTableOrders}
+        menuItems={mockMenuItems}
         open={!!selectedTable}
         onOpenChange={(open) => {
             if (!open) {
@@ -107,9 +140,9 @@ export default function DashboardPage() {
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{formatCurrency(0)}</div>
+            <div className="text-2xl font-bold">{formatCurrency(dashboardStats.revenue)}</div>
             <p className="text-xs text-muted-foreground">
-              +0% from yesterday
+              From {dashboardStats.customers} customers
             </p>
           </CardContent>
         </Card>
@@ -119,9 +152,9 @@ export default function DashboardPage() {
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">+0</div>
+            <div className="text-2xl font-bold">+{dashboardStats.customers}</div>
             <p className="text-xs text-muted-foreground">
-              +0% from last week
+              New today
             </p>
           </CardContent>
         </Card>
@@ -143,9 +176,9 @@ export default function DashboardPage() {
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{formatCurrency(0)}</div>
+            <div className="text-2xl font-bold">{formatCurrency(dashboardStats.avgOrderValue)}</div>
             <p className="text-xs text-muted-foreground">
-              -0% from yesterday
+              Based on today's sales
             </p>
           </CardContent>
         </Card>
