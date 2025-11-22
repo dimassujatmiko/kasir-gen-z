@@ -220,7 +220,7 @@ export default function CashierPage() {
             </Select>
         </div>
 
-        <div className="space-y-8 max-h-[calc(100vh-16rem)] overflow-y-auto pr-4">
+        <div className="space-y-8">
             {displayedCategories.map((category) => (
             <div key={category.id}>
                 <h2 className="text-2xl font-semibold font-headline mb-4">{category.name}</h2>
