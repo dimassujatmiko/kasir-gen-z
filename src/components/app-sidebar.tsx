@@ -95,9 +95,8 @@ const navGroups = {
       icon: Users,
       label: "HRD",
       subItems: [
-        { href: "/team", label: "Anggota Tim", icon: Users },
+        { href: "/team", label: "Anggota Tim", icon: UserIcon },
         { href: "/payroll", label: "Penggajian", icon: Wallet, roles: ["owner", "admin"] },
-        { href: "/settings/users", label: "Manajemen Pengguna", icon: UserIcon, roles: ["owner"] },
       ]
     },
   ],
