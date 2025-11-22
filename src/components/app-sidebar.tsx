@@ -151,16 +151,6 @@ export function AppSidebar() {
       </SidebarHeader>
       
       <SidebarContent className="p-2">
-        {canCreateOrder && (
-          <div className="p-2">
-             <Button asChild className="w-full justify-start group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:w-auto">
-               <Link href="/orders/new">
-                 <PlusCircle className="group-data-[collapsible=icon]:mr-0 mr-2"/>
-                 <span className="group-data-[collapsible=icon]:hidden">New Order</span>
-               </Link>
-             </Button>
-          </div>
-        )}
         <SidebarMenu>
           {navItems.map((item) =>
             !item.roles || item.roles.includes(user.role) ? (
