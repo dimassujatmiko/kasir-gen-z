@@ -3,13 +3,14 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import type { User, Branch } from "@/lib/types";
+import type { User, Branch, SubscriptionStatus } from "@/lib/types";
+import { useToast } from "@/hooks/use-toast";
 
 // This is a placeholder for the actual user data that will come from Firebase.
 // In a multi-tenant app, all these users would belong to the same tenant.
 let mockUsers: User[] = [
     // The 'owner' role is the "super admin" for a specific tenant (the coffeeshop business).
-    { id: 'user-1', name: 'Alex Doe', email: 'owner@coffeeshop.com', role: 'owner', tenant_id: 'tenant-1', branch_ids: ['branch-1', 'branch-2'], avatarUrl: 'https://picsum.photos/seed/avatar1/100/100', salary: 10000000 },
+    { id: 'user-1', name: 'Alex Doe', email: 'owner@coffeeshop.com', role: 'owner', tenant_id: 'tenant-1', branch_ids: ['branch-1', 'branch-2'], avatarUrl: 'https://picsum.photos/seed/avatar1/100/100', salary: 10000000, subscriptionStatus: 'active' },
     // An 'admin' might manage one or more specific branches but doesn't have tenant-wide settings access.
     { id: 'user-2', name: 'Brenda Smith', email: 'admin@coffeeshop.com', role: 'admin', tenant_id: 'tenant-1', branch_ids: ['branch-1'], avatarUrl: 'https://picsum.photos/seed/avatar2/100/100', salary: 7000000 },
     { id: 'user-3', name: 'Charlie Brown', email: 'kasir.jakarta@coffeeshop.com', role: 'kasir', tenant_id: 'tenant-1', branch_ids: ['branch-1'], avatarUrl: 'https://picsum.photos/seed/avatar3/100/100', salary: 4500000 },
@@ -43,12 +44,47 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = React.useState<User | null>(null);
   const [isLoading, setIsLoading] = React.useState(true);
   const router = useRouter();
+  const { toast } = useToast();
+
+  const checkSubscription = (userToCheck: User): User => {
+    if (userToCheck.role !== 'owner') {
+      return userToCheck;
+    }
+
+    const now = new Date().getTime();
+    let updatedUser = { ...userToCheck };
+    let statusChanged = false;
+
+    if (userToCheck.subscriptionStatus === 'trial' && userToCheck.trialEndsAt && now > userToCheck.trialEndsAt) {
+      updatedUser.subscriptionStatus = 'expired';
+      statusChanged = true;
+      toast({
+        variant: "destructive",
+        title: "Free Trial Expired",
+        description: "Your 7-day free trial has ended. Please subscribe to continue.",
+      });
+    }
+
+    if (statusChanged) {
+      localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(updatedUser));
+    }
+    
+    return updatedUser;
+  }
 
   React.useEffect(() => {
     try {
-      const storedUser = localStorage.getItem(USER_STORAGE_KEY);
-      if (storedUser) {
-        setUser(JSON.parse(storedUser));
+      const storedUserJson = localStorage.getItem(USER_STORAGE_KEY);
+      if (storedUserJson) {
+        const storedUser = JSON.parse(storedUserJson);
+        const checkedUser = checkSubscription(storedUser);
+        setUser(checkedUser);
+
+        if(checkedUser.subscriptionStatus === 'expired') {
+            // Here you could redirect to a dedicated billing page e.g. router.push('/billing');
+            console.log("Subscription expired. Access will be limited.");
+        }
+
       }
     } catch (e) {
       console.error("Failed to parse user from localStorage", e);
@@ -63,8 +99,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setTimeout(() => {
         const foundUser = mockUsers.find((u) => u.email === email);
         if (foundUser) { // In a real app, you'd also check the password
-          setUser(foundUser);
-          localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(foundUser));
+          const checkedUser = checkSubscription(foundUser);
+          setUser(checkedUser);
+          localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(checkedUser));
+
+          if (checkedUser.subscriptionStatus === 'expired') {
+            reject(new Error("Your subscription has expired. Please renew to continue."));
+            return;
+          }
+
           resolve();
         } else {
           reject(new Error("Invalid email or password."));
@@ -91,6 +134,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             location: 'Main Branch'
         };
 
+        const trialEndsAt = new Date();
+        trialEndsAt.setDate(trialEndsAt.getDate() + 7);
+
         const newUser: User = {
             id: `user-${Date.now()}`,
             name,
@@ -98,7 +144,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             role: 'owner',
             tenant_id: newTenantId,
             branch_ids: [newBranchId],
-            avatarUrl: `https://picsum.photos/seed/${name.split(' ')[0]}/100/100`
+            avatarUrl: `https://picsum.photos/seed/${name.split(' ')[0]}/100/100`,
+            subscriptionStatus: 'trial',
+            trialEndsAt: trialEndsAt.getTime(),
         };
 
         // In a real app, you'd save these to a database. Here we just update the mock data.

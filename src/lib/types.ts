@@ -3,6 +3,8 @@
 // As the application developer, you are above this role, managing all tenants.
 export type UserRole = 'owner' | 'admin' | 'hr' | 'kasir' | 'barista' | 'waiter';
 
+export type SubscriptionStatus = 'trial' | 'active' | 'expired';
+
 // A "tenant" is a single business entity (e.g., a specific coffeeshop brand) that subscribes to your application.
 export interface User {
   id: string;
@@ -15,6 +17,8 @@ export interface User {
   branch_ids: string[];
   avatarUrl: string;
   salary?: number;
+  subscriptionStatus?: SubscriptionStatus;
+  trialEndsAt?: number; // Unix timestamp
 }
 
 export interface Branch {
