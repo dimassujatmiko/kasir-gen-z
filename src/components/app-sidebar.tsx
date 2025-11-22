@@ -255,20 +255,8 @@ export function AppSidebar() {
 
       </SidebarContent>
 
-      <SidebarSeparator />
-
-      <SidebarFooter className="p-2">
-        <div className="flex items-center gap-3 p-2 rounded-md group-data-[collapsible=icon]:justify-center">
-            <Avatar className="h-9 w-9">
-              <AvatarImage src={user.avatarUrl} alt={user.name} data-ai-hint="person portrait" />
-              <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
-            </Avatar>
-            <div className="flex flex-col group-data-[collapsible=icon]:hidden overflow-hidden">
-                <p className="text-sm font-medium truncate">{user.name}</p>
-                <p className="text-xs text-sidebar-foreground/70 truncate">{user.email}</p>
-            </div>
-        </div>
-      </SidebarFooter>
     </Sidebar>
   );
 }
+
+    
