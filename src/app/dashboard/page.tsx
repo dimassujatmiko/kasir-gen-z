@@ -22,6 +22,8 @@ import { OrderStatus, type Table, type Order, type MenuItem } from "@/lib/types"
 import { TableOrdersDialog } from "@/components/table-orders-dialog";
 import { useBranch } from "@/contexts/branch-context";
 import { isToday, subDays, format, eachDayOfInterval } from "date-fns";
+import { collection, query, where, onSnapshot } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 
 const chartConfig = {
   sales: {
@@ -43,18 +45,37 @@ export default function DashboardPage() {
   const { activeBranch } = useBranch();
   const [selectedTable, setSelectedTable] = React.useState<Table | null>(null);
 
-  const [mockTables, setMockTables] = React.useState<Table[]>([]);
+  const [tables, setTables] = React.useState<Table[]>([]);
   const [mockOrders, setMockOrders] = React.useState<Order[]>([]);
   const [mockMenuItems, setMockMenuItems] = React.useState<MenuItem[]>([]);
+  const [isLoading, setIsLoading] = React.useState(true);
+
+
+  React.useEffect(() => {
+    if (!activeBranch) {
+        setIsLoading(false);
+        return;
+    };
+
+    setIsLoading(true);
+    const q = query(collection(db, "tables"), where("branch_id", "==", activeBranch.id));
+    
+    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+      const tablesData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Table));
+      setTables(tablesData);
+      setIsLoading(false);
+    }, (error) => {
+      console.error("Error fetching tables:", error);
+      setIsLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, [activeBranch]);
 
 
   const branchOrders = React.useMemo(() => {
     return mockOrders.filter(o => o.branch_id === activeBranch?.id);
   }, [activeBranch, mockOrders]);
-
-  const branchTables = React.useMemo(() => {
-    return mockTables.filter(t => t.branch_id === activeBranch?.id);
-  }, [activeBranch, mockTables]);
   
   const dashboardStats = React.useMemo(() => {
     const today = new Date();
@@ -194,7 +215,7 @@ export default function DashboardPage() {
             </CardHeader>
             <CardContent>
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-                {branchTables.map((table) => {
+                {tables.map((table) => {
                     const tableOrders = getTableOrders(table.id);
                     const status = getTableStatus(tableOrders);
                     return (
@@ -212,7 +233,7 @@ export default function DashboardPage() {
                     );
                 })}
                 </div>
-                 {branchTables.length === 0 && (
+                 {tables.length === 0 && (
                     <div className="text-center py-10">
                         <p className="text-muted-foreground">No tables found for this branch.</p>
                     </div>
