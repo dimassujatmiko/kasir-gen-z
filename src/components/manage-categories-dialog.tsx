@@ -2,6 +2,9 @@
 "use client";
 
 import React from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import * as z from "zod";
 import { PlusCircle, MoreHorizontal, Edit, Trash2, Tags } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,15 +30,63 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
 import { MenuCategory } from "@/lib/types";
+import { useAuth } from "@/contexts/auth-context";
+import { useToast } from "@/hooks/use-toast";
+import { addDoc, collection, serverTimestamp } from "firebase/firestore";
+import { db } from "@/lib/firebase";
+
+const addCategorySchema = z.object({
+  name: z.string().min(2, { message: "Category name must be at least 2 characters." }),
+});
+
+type AddCategoryFormValues = z.infer<typeof addCategorySchema>;
 
 interface ManageCategoriesDialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
+    categories: MenuCategory[];
 }
 
-export function ManageCategoriesDialog({ open, onOpenChange }: ManageCategoriesDialogProps) {
-  const [categories, setCategories] = React.useState<MenuCategory[]>([]);
+export function ManageCategoriesDialog({ open, onOpenChange, categories }: ManageCategoriesDialogProps) {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
+  
+  const form = useForm<AddCategoryFormValues>({
+    resolver: zodResolver(addCategorySchema),
+    defaultValues: { name: "" },
+  });
+
+  const onSubmit = async (data: AddCategoryFormValues) => {
+    if (!user?.tenant_id) {
+      toast({ variant: "destructive", title: "Error", description: "User not authenticated."});
+      return;
+    }
+    setIsSubmitting(true);
+
+    try {
+      await addDoc(collection(db, "menuCategories"), {
+        tenant_id: user.tenant_id,
+        name: data.name,
+        createdAt: serverTimestamp(),
+      });
+
+      toast({
+        title: "Category Added",
+        description: `Category "${data.name}" has been successfully added.`,
+      });
+      form.reset();
+    } catch (error) {
+      console.error("Error adding category: ", error);
+      toast({ variant: "destructive", title: "Error", description: "Could not add category." });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -53,13 +104,27 @@ export function ManageCategoriesDialog({ open, onOpenChange }: ManageCategoriesD
                 </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-4">
-                <div className="flex justify-end">
-                    <Button size="sm">
+                <Form {...form}>
+                  <form onSubmit={form.handleSubmit(onSubmit)} className="flex items-center gap-2">
+                    <FormField
+                      control={form.control}
+                      name="name"
+                      render={({ field }) => (
+                        <FormItem className="flex-grow">
+                          <FormControl>
+                            <Input placeholder="New category name..." {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <Button type="submit" size="sm" disabled={isSubmitting}>
                         <PlusCircle className="mr-2 h-4 w-4" />
-                        Add Category
+                        {isSubmitting ? "Adding..." : "Add"}
                     </Button>
-                </div>
-                <div className="rounded-md border">
+                  </form>
+                </Form>
+                <div className="rounded-md border max-h-64 overflow-y-auto">
                     <Table>
                         <TableHeader>
                         <TableRow>
@@ -83,11 +148,11 @@ export function ManageCategoriesDialog({ open, onOpenChange }: ManageCategoriesD
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end">
                                     <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                                    <DropdownMenuItem>
+                                    <DropdownMenuItem disabled>
                                         <Edit className="mr-2 h-4 w-4" />
                                         <span>Edit</span>
                                     </DropdownMenuItem>
-                                    <DropdownMenuItem className="text-destructive focus:text-destructive">
+                                    <DropdownMenuItem className="text-destructive focus:text-destructive" disabled>
                                         <Trash2 className="mr-2 h-4 w-4" />
                                         <span>Delete</span>
                                     </DropdownMenuItem>

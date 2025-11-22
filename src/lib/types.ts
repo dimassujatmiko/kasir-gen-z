@@ -61,6 +61,7 @@ export interface Table {
   name: string;
   capacity: number;
   branch_id: string;
+  tenant_id: string;
 }
 
 export interface Supplier {

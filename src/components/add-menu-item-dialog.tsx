@@ -6,6 +6,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { PlusCircle } from "lucide-react";
+import { collection, addDoc, serverTimestamp } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -36,6 +38,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { Textarea } from "./ui/textarea";
 import { MenuCategory, Recipe } from "@/lib/types";
+import { useAuth } from "@/contexts/auth-context";
 
 const addMenuItemSchema = z.object({
   name: z.string().min(1, { message: "Item name is required." }),
@@ -44,7 +47,7 @@ const addMenuItemSchema = z.object({
   category: z.string({
     required_error: "Please select a category.",
   }),
-  image: z.any().optional(),
+  image: z.any().optional(), // We are not handling file uploads yet
   recipeId: z.string().optional(),
 });
 
@@ -53,12 +56,13 @@ type AddMenuItemFormValues = z.infer<typeof addMenuItemSchema>;
 interface AddMenuItemDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  categories: MenuCategory[];
 }
 
-export function AddMenuItemDialog({ open, onOpenChange }: AddMenuItemDialogProps) {
+export function AddMenuItemDialog({ open, onOpenChange, categories }: AddMenuItemDialogProps) {
   const { toast } = useToast();
+  const { user } = useAuth();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
-  const [categories, setCategories] = React.useState<MenuCategory[]>([]);
   const [recipes, setRecipes] = React.useState<Recipe[]>([]);
   
   const form = useForm<AddMenuItemFormValues>({
@@ -66,23 +70,41 @@ export function AddMenuItemDialog({ open, onOpenChange }: AddMenuItemDialogProps
     defaultValues: {}
   });
   
-  const { register, control } = form;
+  const { register, control, reset } = form;
 
   const onSubmit = async (data: AddMenuItemFormValues) => {
+    if (!user?.tenant_id) {
+      toast({ variant: "destructive", title: "Error", description: "User not authenticated."});
+      return;
+    }
     setIsSubmitting(true);
-    // In a real app, you would save this to your database.
-    console.log("Adding menu item:", data);
     
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    toast({
-      title: "Menu Item Added",
-      description: `${data.name} has been added to the menu.`,
-    });
-    setIsSubmitting(false);
-    onOpenChange(false);
-    form.reset();
+    try {
+      await addDoc(collection(db, "menuItems"), {
+        tenant_id: user.tenant_id,
+        name: data.name,
+        description: data.description,
+        price: data.price,
+        category: data.category,
+        recipeId: data.recipeId || null,
+        // Placeholder for image. In a real app, you'd upload the image and get a URL.
+        imageUrl: `https://picsum.photos/seed/${data.name.replace(/\s/g, '')}/600/400`,
+        imageHint: data.name.toLowerCase().split(' ').slice(0,2).join(' '),
+        createdAt: serverTimestamp(),
+      });
+
+      toast({
+        title: "Menu Item Added",
+        description: `${data.name} has been added to the menu.`,
+      });
+      onOpenChange(false);
+      reset();
+    } catch (error) {
+      console.error("Error adding menu item: ", error);
+      toast({ variant: "destructive", title: "Error", description: "Could not add menu item." });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -129,9 +151,9 @@ export function AddMenuItemDialog({ open, onOpenChange }: AddMenuItemDialogProps
               )}
             />
             <FormItem>
-                <FormLabel>Item Image</FormLabel>
+                <FormLabel>Item Image (coming soon)</FormLabel>
                 <FormControl>
-                    <Input type="file" {...register("image")} />
+                    <Input type="file" {...register("image")} disabled />
                 </FormControl>
                 <FormMessage />
             </FormItem>
@@ -154,10 +176,10 @@ export function AddMenuItemDialog({ open, onOpenChange }: AddMenuItemDialogProps
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Category</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <Select onValueChange={field.onChange} defaultValue={field.value} disabled={categories.length === 0}>
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue placeholder="Select a category" />
+                        <SelectValue placeholder={categories.length === 0 ? "Please add a category first" : "Select a category"} />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
@@ -177,8 +199,8 @@ export function AddMenuItemDialog({ open, onOpenChange }: AddMenuItemDialogProps
               name="recipeId"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Recipe</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <FormLabel>Recipe (optional)</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value} disabled={recipes.length === 0}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select a recipe (optional)" />

@@ -19,7 +19,10 @@ import React from "react";
 import { AddMenuItemDialog } from "@/components/add-menu-item-dialog";
 import { formatCurrency } from "@/lib/utils";
 import { ManageCategoriesDialog } from "@/components/manage-categories-dialog";
-import { MenuItem } from "@/lib/types";
+import { MenuItem, MenuCategory } from "@/lib/types";
+import { collection, query, where, onSnapshot } from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function MenuPage() {
   const { user } = useAuth();
@@ -27,6 +30,8 @@ export default function MenuPage() {
   const [isAddDialogOpen, setAddDialogOpen] = React.useState(false);
   const [isCategoriesDialogOpen, setCategoriesDialogOpen] = React.useState(false);
   const [menuItems, setMenuItems] = React.useState<MenuItem[]>([]);
+  const [categories, setCategories] = React.useState<MenuCategory[]>([]);
+  const [isLoading, setIsLoading] = React.useState(true);
 
   React.useEffect(() => {
     if (user && user.role !== 'owner' && user.role !== 'admin') {
@@ -34,6 +39,36 @@ export default function MenuPage() {
     }
   }, [user, router]);
   
+  React.useEffect(() => {
+    if (!user?.tenant_id) return;
+    
+    setIsLoading(true);
+    const q = query(collection(db, "menuItems"), where("tenant_id", "==", user.tenant_id));
+    
+    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+      const itemsData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuItem));
+      setMenuItems(itemsData);
+      setIsLoading(false);
+    }, (error) => {
+      console.error("Error fetching menu items:", error);
+      setIsLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, [user?.tenant_id]);
+
+  React.useEffect(() => {
+    if (!user?.tenant_id) return;
+    
+    const catQuery = query(collection(db, "menuCategories"), where("tenant_id", "==", user.tenant_id));
+    const unsubscribeCats = onSnapshot(catQuery, (querySnapshot) => {
+      const catsData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuCategory));
+      setCategories(catsData);
+    });
+
+    return () => unsubscribeCats();
+  }, [user?.tenant_id]);
+
   if (!user || (user.role !== 'owner' && user.role !== 'admin')) {
     return <div className="flex h-full items-center justify-center"><p>Access Denied</p></div>;
   }
@@ -48,51 +83,80 @@ export default function MenuPage() {
           </p>
         </div>
         <div className="flex gap-2">
-            <ManageCategoriesDialog open={isCategoriesDialogOpen} onOpenChange={setCategoriesDialogOpen} />
-            <AddMenuItemDialog open={isAddDialogOpen} onOpenChange={setAddDialogOpen} />
+            <ManageCategoriesDialog 
+              open={isCategoriesDialogOpen} 
+              onOpenChange={setCategoriesDialogOpen}
+              categories={categories}
+            />
+            <AddMenuItemDialog 
+              open={isAddDialogOpen} 
+              onOpenChange={setAddDialogOpen} 
+              categories={categories}
+              />
         </div>
       </div>
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {menuItems.map((item) => (
-          <Card key={item.id} className="flex flex-col">
-            <CardHeader className="p-0">
-              <div className="relative h-48 w-full">
-                <Image
-                  src={item.imageUrl}
-                  alt={item.name}
-                  fill
-                  sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                  className="object-cover rounded-t-lg"
-                  data-ai-hint={item.imageHint}
-                />
-              </div>
-            </CardHeader>
-            <CardContent className="p-4 flex-1">
-              <div className="flex justify-between items-start">
-                <CardTitle className="text-lg">{item.name}</CardTitle>
-                <Badge variant="secondary">{item.category}</Badge>
-              </div>
-              <CardDescription className="mt-2">{item.description}</CardDescription>
-            </CardContent>
-            <CardFooter className="p-4 flex justify-between items-center">
-              <p className="text-lg font-semibold">{formatCurrency(item.price)}</p>
-              <div className="flex gap-2">
-                <Button variant="ghost" size="icon">
-                  <Edit className="h-4 w-4" />
-                  <span className="sr-only">Edit</span>
-                </Button>
-                <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive">
-                   <Trash2 className="h-4 w-4" />
-                   <span className="sr-only">Delete</span>
-                </Button>
-              </div>
-            </CardFooter>
-          </Card>
-        ))}
-         {menuItems.length === 0 && (
+        {isLoading ? (
+          Array.from({ length: 4 }).map((_, i) => (
+             <Card key={i} className="flex flex-col">
+                <CardHeader className="p-0">
+                  <Skeleton className="h-48 w-full rounded-t-lg" />
+                </CardHeader>
+                <CardContent className="p-4 flex-1">
+                  <Skeleton className="h-6 w-3/4 mb-2" />
+                  <Skeleton className="h-4 w-full" />
+                   <Skeleton className="h-4 w-1/2 mt-1" />
+                </CardContent>
+                <CardFooter className="p-4 flex justify-between items-center">
+                  <Skeleton className="h-8 w-1/3" />
+                  <div className="flex gap-2">
+                    <Skeleton className="h-8 w-8" />
+                    <Skeleton className="h-8 w-8" />
+                  </div>
+                </CardFooter>
+              </Card>
+          ))
+        ) : menuItems.length > 0 ? (
+          menuItems.map((item) => (
+            <Card key={item.id} className="flex flex-col">
+              <CardHeader className="p-0">
+                <div className="relative h-48 w-full">
+                  <Image
+                    src={item.imageUrl}
+                    alt={item.name}
+                    fill
+                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                    className="object-cover rounded-t-lg"
+                    data-ai-hint={item.imageHint}
+                  />
+                </div>
+              </CardHeader>
+              <CardContent className="p-4 flex-1">
+                <div className="flex justify-between items-start">
+                  <CardTitle className="text-lg">{item.name}</CardTitle>
+                  <Badge variant="secondary">{item.category}</Badge>
+                </div>
+                <CardDescription className="mt-2">{item.description}</CardDescription>
+              </CardContent>
+              <CardFooter className="p-4 flex justify-between items-center">
+                <p className="text-lg font-semibold">{formatCurrency(item.price)}</p>
+                <div className="flex gap-2">
+                  <Button variant="ghost" size="icon">
+                    <Edit className="h-4 w-4" />
+                    <span className="sr-only">Edit</span>
+                  </Button>
+                  <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive">
+                    <Trash2 className="h-4 w-4" />
+                    <span className="sr-only">Delete</span>
+                  </Button>
+                </div>
+              </CardFooter>
+            </Card>
+          ))
+        ) : (
           <div className="md:col-span-4 text-center py-10">
-              <p className="text-muted-foreground">No menu items found.</p>
+              <p className="text-muted-foreground">No menu items found. Click "Add Item" to get started.</p>
           </div>
         )}
       </div>
