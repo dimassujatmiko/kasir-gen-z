@@ -1,3 +1,3 @@
-import AppLayout from "../../dashboard/layout";
-
-export default AppLayout;
+export default function TablesLayout({ children }: { children: React.ReactNode }) {
+  return <>{children}</>;
+}
