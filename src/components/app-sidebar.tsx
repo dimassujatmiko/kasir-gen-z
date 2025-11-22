@@ -26,6 +26,7 @@ import {
   SidebarRail,
   SidebarMenuSub,
   SidebarMenuSubButton,
+  SidebarMenuSubItem,
 } from "./ui/sidebar";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { Button } from "./ui/button";
@@ -79,7 +80,7 @@ const settingsNavItems = [
         label: "Settings",
         roles: ["owner", "admin"],
         subItems: [
-            { href: "/settings/tables", label: "Tables & Layout" },
+            { href: "/tables", label: "Tables & Layout" },
         ]
     },
 ]
