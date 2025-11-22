@@ -7,10 +7,14 @@ import { SidebarProvider, Sidebar, SidebarInset } from "@/components/ui/sidebar"
 import { AppSidebar } from "@/components/app-sidebar";
 import { AppHeader } from "@/components/app-header";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useBranch } from "@/contexts/branch-context";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading: isAuthLoading } = useAuth();
+  const { activeBranch, isLoading: isBranchLoading } = useBranch();
   const router = useRouter();
+
+  const isLoading = isAuthLoading || isBranchLoading;
 
   React.useEffect(() => {
     if (!isLoading && !user) {
@@ -28,6 +32,18 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </div>
       </div>
     );
+  }
+  
+  if (!activeBranch) {
+    return (
+       <div className="flex h-screen w-screen items-center justify-center">
+        <div className="flex flex-col items-center gap-4 text-center">
+            <h2 className="text-2xl font-semibold">No Active Branch</h2>
+            <p className="text-muted-foreground">Please select a branch to continue or contact an administrator.</p>
+             <AppHeader />
+        </div>
+      </div>
+    )
   }
 
   return (

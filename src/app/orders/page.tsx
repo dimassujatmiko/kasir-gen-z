@@ -23,6 +23,7 @@ import type { OrderStatus, Order, Table as TableType } from "@/lib/types";
 import { cn, formatCurrency } from "@/lib/utils";
 import { TableOrdersDialog } from "@/components/table-orders-dialog";
 import { OrderDetailsDialog } from "@/components/order-details-dialog";
+import { useBranch } from "@/contexts/branch-context";
 
 const statusVariant: Record<
   OrderStatus,
@@ -44,16 +45,25 @@ const statusColor: Record<OrderStatus | "empty", string> = {
 };
 
 export default function OrdersPage() {
+  const { activeBranch } = useBranch();
   const [selectedTable, setSelectedTable] = React.useState<TableType | null>(null);
   const [selectedOrder, setSelectedOrder] = React.useState<Order | null>(null);
 
+  const branchOrders = React.useMemo(() => {
+    return mockOrders.filter((o) => o.branch_id === activeBranch?.id).sort((a,b) => b.createdAt.getTime() - a.createdAt.getTime());
+  }, [activeBranch]);
+
+  const branchTables = React.useMemo(() => {
+    return mockTables.filter((t) => t.branch_id === activeBranch?.id);
+  }, [activeBranch]);
+
   const getTableName = (tableId: string | undefined) => {
     if (!tableId) return "Takeaway";
-    return mockTables.find((t) => t.id === tableId)?.name || "Unknown Table";
+    return branchTables.find((t) => t.id === tableId)?.name || "Unknown Table";
   };
   
   const getTableOrders = (tableId: string) => {
-    return mockOrders.filter(
+    return branchOrders.filter(
       (order) => order.tableId === tableId && (order.status === "in-progress" || order.status === "pending")
     );
   }
@@ -104,12 +114,12 @@ export default function OrdersPage() {
             <CardHeader>
                 <CardTitle className="font-headline">Table Status</CardTitle>
                 <CardDescription>
-                Current status of all tables. Click an active table to see details.
+                Current status of all tables for {activeBranch?.name}.
                 </CardDescription>
             </CardHeader>
             <CardContent>
                 <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-4">
-                {mockTables.map((table) => {
+                {branchTables.map((table) => {
                     const tableOrders = getTableOrders(table.id);
                     const status = getTableStatus(tableOrders);
                     return (
@@ -127,6 +137,11 @@ export default function OrdersPage() {
                     );
                 })}
                 </div>
+                 {branchTables.length === 0 && (
+                    <div className="text-center py-10">
+                        <p className="text-muted-foreground">No tables found for this branch.</p>
+                    </div>
+                )}
             </CardContent>
         </Card>
 
@@ -136,7 +151,7 @@ export default function OrdersPage() {
               Recent Orders
             </CardTitle>
             <CardDescription>
-              A list of the most recent orders in your branch.
+              A list of the most recent orders in {activeBranch?.name}.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -152,10 +167,10 @@ export default function OrdersPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {mockOrders.map((order) => (
+                {branchOrders.map((order) => (
                   <TableRow key={order.id} onClick={() => handleOrderRowClick(order)} className="cursor-pointer">
                     <TableCell className="font-medium">
-                      {order.id.split("-")[0]}
+                      {order.id.split("-")[0]}...
                     </TableCell>
                     <TableCell>{order.customerName}</TableCell>
                     <TableCell>{getTableName(order.tableId)}</TableCell>
@@ -175,6 +190,13 @@ export default function OrdersPage() {
                     </TableCell>
                   </TableRow>
                 ))}
+                {branchOrders.length === 0 && (
+                    <TableRow>
+                        <TableCell colSpan={6} className="text-center h-24">
+                            No orders found for this branch.
+                        </TableCell>
+                    </TableRow>
+                )}
               </TableBody>
             </Table>
           </CardContent>

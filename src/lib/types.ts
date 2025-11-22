@@ -6,24 +6,35 @@ export interface User {
   email: string;
   role: UserRole;
   tenant_id: string;
-  branch_id: string;
+  // A user can belong to multiple branches
+  branch_ids: string[];
   avatarUrl: string;
+}
+
+export interface Branch {
+    id: string;
+    tenant_id: string;
+    name: string;
+    location: string;
 }
 
 export interface MenuCategory {
   id: string;
   name: string;
+  tenant_id: string;
 }
 
 export interface IngredientCategory {
   id: string;
   name: string;
+  tenant_id: string;
 }
 
 export interface Table {
   id: string;
   name: string;
   capacity: number;
+  branch_id: string;
 }
 
 export interface Supplier {
@@ -31,6 +42,7 @@ export interface Supplier {
   name: string;
   contactPerson: string;
   phone: string;
+  tenant_id: string;
 }
 
 export interface Ingredient {
@@ -45,6 +57,7 @@ export interface Ingredient {
   min_stock_alert: number;
   cost_per_unit?: number;
   last_purchase_price?: number;
+  branch_id: string;
 }
 
 export interface RecipeIngredient {
@@ -56,6 +69,7 @@ export interface Recipe {
   id: string;
   name: string;
   ingredients: RecipeIngredient[];
+  tenant_id: string;
 }
 
 export interface MenuItem {
@@ -103,4 +117,5 @@ export interface StockMovement {
     createdAt: Date;
     notes?: string;
     orderId?: string;
+    branch_id: string;
 }

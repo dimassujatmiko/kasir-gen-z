@@ -30,6 +30,7 @@ import {
 import { mockUsers } from "@/lib/mock-data";
 import { UserRole } from "@/lib/types";
 import { InviteUserDialog } from "@/components/invite-user-dialog";
+import { useBranch } from "@/contexts/branch-context";
 
 const roleVariant: Record<UserRole, "default" | "secondary" | "outline"> = {
     owner: "default",
@@ -41,7 +42,13 @@ const roleVariant: Record<UserRole, "default" | "secondary" | "outline"> = {
 
 
 export default function TeamPage() {
+  const { activeBranch } = useBranch();
   const [isInviteDialogOpen, setInviteDialogOpen] = React.useState(false);
+
+  const branchUsers = React.useMemo(() => {
+    if (!activeBranch) return [];
+    return mockUsers.filter(u => u.branch_ids.includes(activeBranch.id));
+  }, [activeBranch]);
 
   return (
     <>
@@ -50,7 +57,7 @@ export default function TeamPage() {
           <div>
             <h1 className="text-3xl font-bold tracking-tight font-headline">Team</h1>
             <p className="text-muted-foreground">
-              Manage your team members and their roles.
+              Manage your team members and their roles for {activeBranch?.name}.
             </p>
           </div>
           <InviteUserDialog 
@@ -78,7 +85,7 @@ export default function TeamPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {mockUsers.map((user) => (
+                {branchUsers.map((user) => (
                   <TableRow key={user.id}>
                     <TableCell className="font-medium">
                       <div className="flex items-center gap-3">

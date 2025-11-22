@@ -31,13 +31,18 @@ import { useRouter } from "next/navigation";
 import { QrCodeDialog } from "@/components/qr-code-dialog";
 import type { Table as TableType } from "@/lib/types";
 import { AddTableDialog } from "@/components/add-table-dialog";
+import { useBranch } from "@/contexts/branch-context";
 
 export default function TablesPage() {
   const { user } = useAuth();
+  const { activeBranch } = useBranch();
   const router = useRouter();
   const [selectedTable, setSelectedTable] = React.useState<TableType | null>(null);
   const [isAddTableDialogOpen, setAddTableDialogOpen] = React.useState(false);
 
+  const branchTables = React.useMemo(() => {
+    return mockTables.filter(t => t.branch_id === activeBranch?.id);
+  }, [activeBranch]);
 
   React.useEffect(() => {
     if (user && user.role !== 'owner' && user.role !== 'admin') {
@@ -63,7 +68,7 @@ export default function TablesPage() {
               Tables & Layout
             </h1>
             <p className="text-muted-foreground">
-              Manage your coffee shop's tables and customer seating.
+              Manage tables and customer seating for {activeBranch?.name}.
             </p>
           </div>
           <AddTableDialog open={isAddTableDialogOpen} onOpenChange={setAddTableDialogOpen} />
@@ -73,7 +78,7 @@ export default function TablesPage() {
           <CardHeader>
             <CardTitle className="font-headline text-2xl">Your Tables</CardTitle>
             <CardDescription>
-              A list of all tables in your branch. Generate QR codes for customer self-service.
+              A list of all tables in this branch. Generate QR codes for customer self-service.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -89,7 +94,7 @@ export default function TablesPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {mockTables.map((table) => (
+                {branchTables.map((table) => (
                   <TableRow key={table.id}>
                     <TableCell className="font-medium">{table.name}</TableCell>
                     <TableCell>{table.capacity} people</TableCell>
@@ -122,6 +127,13 @@ export default function TablesPage() {
                     </TableCell>
                   </TableRow>
                 ))}
+                {branchTables.length === 0 && (
+                    <TableRow>
+                        <TableCell colSpan={4} className="text-center h-24">
+                            No tables found for this branch.
+                        </TableCell>
+                    </TableRow>
+                )}
               </TableBody>
             </Table>
           </CardContent>

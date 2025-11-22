@@ -30,6 +30,7 @@ import { type MenuItem, type MenuCategory, type Order } from "@/lib/types";
 import { formatCurrency } from "@/lib/utils";
 import { useAuth } from "@/contexts/auth-context";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { useBranch } from "@/contexts/branch-context";
 
 type OrderItem = MenuItem & { quantity: number };
 
@@ -37,6 +38,7 @@ export default function CashierPage() {
   const router = useRouter();
   const { toast } = useToast();
   const { user } = useAuth();
+  const { activeBranch } = useBranch();
   const { addNotification } = useNotification();
   
   const [orderItems, setOrderItems] = React.useState<OrderItem[]>([]);
@@ -45,6 +47,11 @@ export default function CashierPage() {
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [searchTerm, setSearchTerm] = React.useState("");
   const [selectedCategory, setSelectedCategory] = React.useState<string | null>(null);
+
+  const branchTables = React.useMemo(() => {
+    if (!activeBranch) return [];
+    return mockTables.filter(t => t.branch_id === activeBranch.id);
+  }, [activeBranch]);
 
   React.useEffect(() => {
     if (user && user.role !== 'owner' && user.role !== 'admin' && user.role !== 'kasir') {
@@ -101,6 +108,14 @@ export default function CashierPage() {
         });
         return;
     }
+     if (!activeBranch) {
+        toast({
+            variant: "destructive",
+            title: "Branch Error",
+            description: "No active branch selected.",
+        });
+        return;
+    }
 
     setIsSubmitting(true);
     
@@ -108,7 +123,7 @@ export default function CashierPage() {
     const newOrder: Order = {
         id: newOrderId,
         tenant_id: 'tenant-1',
-        branch_id: 'branch-1',
+        branch_id: activeBranch.id,
         user_id: user!.id,
         customerName: customerName,
         status: 'pending',
@@ -129,7 +144,7 @@ export default function CashierPage() {
 
         if (recipe) {
             recipe.ingredients.forEach(recipeIngredient => {
-                const ingredientIndex = mockIngredients.findIndex(ing => ing.id === recipeIngredient.ingredientId);
+                const ingredientIndex = mockIngredients.findIndex(ing => ing.id === recipeIngredient.ingredientId && ing.branch_id === activeBranch.id);
                 if (ingredientIndex !== -1) {
                     const quantityToDeduct = recipeIngredient.quantity * orderItem.quantity;
                     mockIngredients[ingredientIndex].stock -= quantityToDeduct;
@@ -142,6 +157,7 @@ export default function CashierPage() {
                         quantity: -quantityToDeduct,
                         createdAt: new Date(),
                         orderId: newOrderId,
+                        branch_id: activeBranch.id,
                     });
                 }
             });
@@ -159,7 +175,7 @@ export default function CashierPage() {
       description: `New order for ${customerName} has been created successfully.`,
     });
 
-    const selectedTable = mockTables.find(t => t.id === tableId);
+    const selectedTable = branchTables.find(t => t.id === tableId);
     
     addNotification({
         id: `notif-${Date.now()}`,
@@ -179,9 +195,15 @@ export default function CashierPage() {
     return mockMenuItems.filter(item => {
       const categoryMatch = !selectedCategory || item.category === selectedCategory;
       const searchMatch = item.name.toLowerCase().includes(searchTerm.toLowerCase());
-      return categoryMatch && searchMatch;
+      // A simple way to manage menu per branch could be by category, recipe availability, or a dedicated field.
+      // For now, let's assume branch 2 has a special menu category 'Juice' and some items are branch-specific.
+      if (activeBranch?.id === 'branch-2') {
+         return categoryMatch && searchMatch;
+      }
+      // Branch 1 doesn't have Juice
+      return item.category !== 'Juice' && categoryMatch && searchMatch;
     });
-  }, [selectedCategory, searchTerm]);
+  }, [selectedCategory, searchTerm, activeBranch]);
 
   const displayedCategories = React.useMemo(() => {
     const categoryNames = new Set(filteredMenuItems.map(item => item.category));
@@ -266,7 +288,7 @@ export default function CashierPage() {
         <Card className="md:sticky md:top-6">
           <CardHeader>
             <CardTitle className="font-headline">Current Order</CardTitle>
-            <CardDescription>Manage items and complete the transaction.</CardDescription>
+            <CardDescription>Manage items for {activeBranch?.name}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
@@ -281,7 +303,7 @@ export default function CashierPage() {
                     </SelectTrigger>
                     <SelectContent>
                         <SelectItem value="takeaway">Takeaway</SelectItem>
-                        {mockTables.map((table) => (
+                        {branchTables.map((table) => (
                             <SelectItem key={table.id} value={table.id}>
                                 {table.name}
                             </SelectItem>

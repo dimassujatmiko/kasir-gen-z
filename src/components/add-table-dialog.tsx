@@ -27,6 +27,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { mockTables } from "@/lib/mock-data";
+import { useBranch } from "@/contexts/branch-context";
 
 const addTableSchema = z.object({
   name: z.string().min(1, { message: "Table name is required." }),
@@ -42,6 +43,7 @@ interface AddTableDialogProps {
 
 export function AddTableDialog({ open, onOpenChange }: AddTableDialogProps) {
   const { toast } = useToast();
+  const { activeBranch } = useBranch();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   
   const form = useForm<AddTableFormValues>({
@@ -52,12 +54,17 @@ export function AddTableDialog({ open, onOpenChange }: AddTableDialogProps) {
   });
 
   const onSubmit = async (data: AddTableFormValues) => {
+    if (!activeBranch) {
+        toast({ variant: "destructive", title: "No active branch selected."});
+        return;
+    }
     setIsSubmitting(true);
     
     const newTable = {
         id: `table-${Date.now()}`,
         name: data.name,
         capacity: data.capacity,
+        branch_id: activeBranch.id,
     };
 
     mockTables.push(newTable);
@@ -68,7 +75,7 @@ export function AddTableDialog({ open, onOpenChange }: AddTableDialogProps) {
     
     toast({
       title: "Table Added",
-      description: `${data.name} has been added to your layout.`,
+      description: `${data.name} has been added to your layout for ${activeBranch.name}.`,
     });
     setIsSubmitting(false);
     onOpenChange(false);

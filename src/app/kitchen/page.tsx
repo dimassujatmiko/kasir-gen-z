@@ -23,6 +23,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useTheme } from "next-themes";
 import { useAuth } from "@/contexts/auth-context";
 import { useRouter } from "next/navigation";
+import { useBranch } from "@/contexts/branch-context";
 
 const statusStyles: Record<OrderStatus, { variant: "secondary" | "outline"; className: string, icon: React.ReactNode }> = {
   pending: {
@@ -117,6 +118,7 @@ function OrderCard({ order, onStatusChange }: { order: Order, onStatusChange: (i
 export default function KitchenDisplayPage() {
     const { toast } = useToast();
     const { user } = useAuth();
+    const { activeBranch } = useBranch();
     const router = useRouter();
     const [orders, setOrders] = React.useState<Order[]>([]);
     const [filter, setFilter] = React.useState<OrderStatus | 'all'>('all');
@@ -128,28 +130,33 @@ export default function KitchenDisplayPage() {
             router.push('/dashboard');
         }
 
-        setOrders(mockOrders.filter(o => o.status === 'pending' || o.status === 'in-progress'));
+        if (activeBranch) {
+            setOrders(mockOrders.filter(o => o.branch_id === activeBranch.id && (o.status === 'pending' || o.status === 'in-progress')));
 
-        const interval = setInterval(() => {
-             const activeOrders = mockOrders.filter(o => o.status === 'pending' || o.status === 'in-progress');
-             setOrders(prevOrders => {
-                 // Basic check to see if orders have changed before updating state
-                 if (JSON.stringify(prevOrders) !== JSON.stringify(activeOrders)) {
-                    return activeOrders;
-                 }
-                 return prevOrders;
-             });
-        }, 5000);
+            const interval = setInterval(() => {
+                 const activeOrders = mockOrders.filter(o => o.branch_id === activeBranch.id && (o.status === 'pending' || o.status === 'in-progress'));
+                 setOrders(prevOrders => {
+                     if (JSON.stringify(prevOrders) !== JSON.stringify(activeOrders)) {
+                        return activeOrders;
+                     }
+                     return prevOrders;
+                 });
+            }, 5000);
 
-        return () => clearInterval(interval);
-    }, [user, router]);
+            return () => clearInterval(interval);
+        }
+    }, [user, router, activeBranch]);
 
     const handleStatusChange = (orderId: string, newStatus: OrderStatus) => {
         const orderIndex = mockOrders.findIndex(o => o.id === orderId);
         if (orderIndex !== -1) {
             mockOrders[orderIndex].status = newStatus;
-            const updatedOrders = mockOrders.filter(o => o.status === 'pending' || o.status === 'in-progress');
-            setOrders(updatedOrders);
+            
+            if (activeBranch) {
+                const updatedOrders = mockOrders.filter(o => o.branch_id === activeBranch.id && (o.status === 'pending' || o.status === 'in-progress'));
+                setOrders(updatedOrders);
+            }
+            
             toast({
                 title: "Order Status Updated",
                 description: `Order ${orderId.split('-')[0]} is now ${newStatus}.`,
@@ -188,7 +195,7 @@ export default function KitchenDisplayPage() {
           Kitchen Display
         </h1>
         <p className="text-muted-foreground">
-          Live orders that need preparation.
+          Live orders for {activeBranch?.name}.
         </p>
       </div>
 
@@ -212,7 +219,7 @@ export default function KitchenDisplayPage() {
         <div className="flex flex-col items-center justify-center h-[60vh] text-center">
             <Check className="h-16 w-16 text-green-500 mb-4" />
             <h2 className="text-2xl font-semibold">All Orders Prepared!</h2>
-            <p className="text-muted-foreground mt-2">No active orders for this filter. Great job!</p>
+            <p className="text-muted-foreground mt-2">No active orders for {activeBranch?.name}. Great job!</p>
         </div>
       )}
     </main>

@@ -8,15 +8,54 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuPortal,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { LogOut, User as UserIcon, Bell, Moon, Sun } from "lucide-react";
+import { LogOut, User as UserIcon, Bell, Moon, Sun, ChevronsUpDown, Store, Check } from "lucide-react";
 import { SidebarTrigger } from "./ui/sidebar";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { useNotification } from "@/contexts/notification-context";
 import { useTheme } from "next-themes";
 import React from "react";
 import { useAuth } from "@/contexts/auth-context";
+import { useBranch } from "@/contexts/branch-context";
+
+function BranchSwitcher() {
+    const { availableBranches, activeBranch, setActiveBranch, isLoading } = useBranch();
+
+    if (isLoading || availableBranches.length <= 1) {
+        return null;
+    }
+
+    return (
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="w-48 justify-between">
+                    <div className="flex items-center gap-2">
+                        <Store className="h-4 w-4" />
+                        <span className="truncate">{activeBranch?.name || "Select Branch"}</span>
+                    </div>
+                    <ChevronsUpDown className="h-4 w-4 opacity-50" />
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="w-48">
+                <DropdownMenuLabel>Switch Branch</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                {availableBranches.map((branch) => (
+                    <DropdownMenuItem key={branch.id} onSelect={() => setActiveBranch(branch.id)}>
+                        <div className="flex justify-between items-center w-full">
+                           <span>{branch.name}</span>
+                           {activeBranch?.id === branch.id && <Check className="h-4 w-4" />}
+                        </div>
+                    </DropdownMenuItem>
+                ))}
+            </DropdownMenuContent>
+        </DropdownMenu>
+    );
+}
 
 export function AppHeader() {
   const { notifications, markAsRead } = useNotification();
@@ -36,6 +75,8 @@ export function AppHeader() {
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 px-4 sm:px-6">
       <SidebarTrigger />
+
+      <BranchSwitcher />
 
       <div className="flex-1" />
 

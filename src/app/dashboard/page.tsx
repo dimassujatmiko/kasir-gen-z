@@ -23,6 +23,7 @@ import { mockTables, mockOrders } from "@/lib/mock-data";
 import { cn, formatCurrency } from "@/lib/utils";
 import { OrderStatus, type Table, type Order } from "@/lib/types";
 import { TableOrdersDialog } from "@/components/table-orders-dialog";
+import { useBranch } from "@/contexts/branch-context";
 
 const initialChartData = [
   { day: "Mon", sales: 0 },
@@ -51,11 +52,20 @@ const statusColor: Record<OrderStatus | 'empty', string> = {
 
 export default function DashboardPage() {
   const { user } = useAuth();
+  const { activeBranch } = useBranch();
   const [chartData, setChartData] = React.useState(initialChartData);
   const [selectedTable, setSelectedTable] = React.useState<Table | null>(null);
 
+  const branchOrders = React.useMemo(() => {
+    return mockOrders.filter(o => o.branch_id === activeBranch?.id);
+  }, [activeBranch]);
+
+  const branchTables = React.useMemo(() => {
+    return mockTables.filter(t => t.branch_id === activeBranch?.id);
+  }, [activeBranch]);
+
   const getTableOrders = (tableId: string) => {
-    return mockOrders.filter(
+    return branchOrders.filter(
       (order) => order.tableId === tableId && (order.status === "in-progress" || order.status === "pending")
     );
   }
@@ -145,9 +155,9 @@ export default function DashboardPage() {
             <ClipboardList className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">12</div>
+            <div className="text-2xl font-bold">{branchOrders.filter(o => o.status === 'pending').length}</div>
             <p className="text-xs text-muted-foreground">
-              3 new orders in the last hour
+              For {activeBranch?.name}
             </p>
           </CardContent>
         </Card>
@@ -170,12 +180,12 @@ export default function DashboardPage() {
             <CardHeader>
                 <CardTitle className="font-headline">Table Layout</CardTitle>
                 <CardDescription>
-                Current status of all tables. Click a table to see details.
+                Current status of all tables for {activeBranch?.name}.
                 </CardDescription>
             </CardHeader>
             <CardContent>
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-                {mockTables.map((table) => {
+                {branchTables.map((table) => {
                     const tableOrders = getTableOrders(table.id);
                     const status = getTableStatus(tableOrders);
                     return (
@@ -193,6 +203,11 @@ export default function DashboardPage() {
                     );
                 })}
                 </div>
+                 {branchTables.length === 0 && (
+                    <div className="text-center py-10">
+                        <p className="text-muted-foreground">No tables found for this branch.</p>
+                    </div>
+                )}
             </CardContent>
         </Card>
 
@@ -200,7 +215,7 @@ export default function DashboardPage() {
           <CardHeader>
             <CardTitle className="font-headline">Weekly Sales</CardTitle>
             <CardDescription>
-              A summary of your sales over the last 7 days.
+              A summary of sales for {activeBranch?.name} over the last 7 days.
             </CardDescription>
           </CardHeader>
           <CardContent>

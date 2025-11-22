@@ -5,6 +5,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { NotificationProvider } from '@/contexts/notification-context';
 import { Inter } from 'next/font/google';
 import { ThemeProvider } from '@/components/theme-provider';
+import { BranchProvider } from '@/contexts/branch-context';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 
@@ -28,10 +29,12 @@ export default function RootLayout({
             disableTransitionOnChange
         >
           <AuthProvider>
-            <NotificationProvider>
-              {children}
-              <Toaster />
-            </NotificationProvider>
+            <BranchProvider>
+              <NotificationProvider>
+                {children}
+                <Toaster />
+              </NotificationProvider>
+            </BranchProvider>
           </AuthProvider>
         </ThemeProvider>
       </body>

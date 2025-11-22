@@ -42,6 +42,7 @@ import { formatCurrency } from "@/lib/utils";
 import type { Ingredient, StockMovement, StockMovementType } from "@/lib/types";
 import { RestockIngredientDialog } from "@/components/restock-ingredient-dialog";
 import { AddIngredientDialog } from "@/components/add-ingredient-dialog";
+import { useBranch } from "@/contexts/branch-context";
 
 
 const movementTypeVariant: Record<StockMovementType, "default" | "secondary" | "destructive" | "outline"> = {
@@ -53,12 +54,21 @@ const movementTypeVariant: Record<StockMovementType, "default" | "secondary" | "
 
 export default function InventoryPage() {
   const { user } = useAuth();
+  const { activeBranch } = useBranch();
   const router = useRouter();
   const [isCategoriesDialogOpen, setCategoriesDialogOpen] = React.useState(false);
   const [isAddIngredientDialogOpen, setAddIngredientDialogOpen] = React.useState(false);
   const [searchTerm, setSearchTerm] = React.useState("");
   const [selectedCategory, setSelectedCategory] = React.useState<string | null>(null);
   const [restockIngredient, setRestockIngredient] = React.useState<Ingredient | null>(null);
+
+  const branchIngredients = React.useMemo(() => {
+    return mockIngredients.filter(i => i.branch_id === activeBranch?.id);
+  }, [activeBranch]);
+
+  const branchStockMovements = React.useMemo(() => {
+    return mockStockMovements.filter(sm => sm.branch_id === activeBranch?.id);
+  }, [activeBranch]);
 
 
   React.useEffect(() => {
@@ -80,12 +90,12 @@ export default function InventoryPage() {
   }
 
   const filteredIngredients = React.useMemo(() => {
-    return mockIngredients.filter(ingredient => {
+    return branchIngredients.filter(ingredient => {
       const categoryMatch = !selectedCategory || ingredient.category === selectedCategory;
       const searchMatch = ingredient.name.toLowerCase().includes(searchTerm.toLowerCase());
       return categoryMatch && searchMatch;
     });
-  }, [selectedCategory, searchTerm]);
+  }, [selectedCategory, searchTerm, branchIngredients]);
 
   if (!user || (user.role !== 'owner' && user.role !== 'admin')) {
     return <div className="flex h-full items-center justify-center"><p>Access Denied</p></div>;
@@ -113,7 +123,7 @@ export default function InventoryPage() {
             Inventory
           </h1>
           <p className="text-muted-foreground">
-            Manage your ingredient stock and suppliers.
+            Manage ingredient stock for {activeBranch?.name}.
           </p>
         </div>
         <div className="flex gap-2">
@@ -166,7 +176,7 @@ export default function InventoryPage() {
                 <CardHeader>
                 <CardTitle>Ingredient Stock</CardTitle>
                 <CardDescription>
-                    A list of all ingredients in your branch.
+                    A list of all ingredients in {activeBranch?.name}.
                 </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -251,7 +261,7 @@ export default function InventoryPage() {
                     {filteredIngredients.length === 0 && (
                         <TableRow>
                             <TableCell colSpan={8} className="text-center h-24">
-                                No ingredients found.
+                                No ingredients found for this branch.
                             </TableCell>
                         </TableRow>
                     )}
@@ -265,7 +275,7 @@ export default function InventoryPage() {
                 <CardHeader>
                     <CardTitle>Stock Movement History</CardTitle>
                     <CardDescription>
-                        A log of all stock adjustments, purchases, and usage.
+                        A log of all stock adjustments, purchases, and usage for {activeBranch?.name}.
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -281,7 +291,7 @@ export default function InventoryPage() {
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {mockStockMovements.map((movement) => (
+                        {branchStockMovements.map((movement) => (
                             <TableRow key={movement.id}>
                                 <TableCell>{movement.createdAt.toLocaleString()}</TableCell>
                                 <TableCell className="font-medium">{getIngredientName(movement.ingredientId)}</TableCell>
@@ -297,6 +307,13 @@ export default function InventoryPage() {
                                 <TableCell className="text-sm text-muted-foreground">{movement.notes || (movement.orderId ? `Order: ${movement.orderId.split('-')[0]}`: '-')}</TableCell>
                             </TableRow>
                         ))}
+                         {branchStockMovements.length === 0 && (
+                            <TableRow>
+                                <TableCell colSpan={6} className="text-center h-24">
+                                    No stock movements found for this branch.
+                                </TableCell>
+                            </TableRow>
+                        )}
                     </TableBody>
                 </Table>
                 </CardContent>
@@ -307,5 +324,3 @@ export default function InventoryPage() {
     </>
   );
 }
-
-    
