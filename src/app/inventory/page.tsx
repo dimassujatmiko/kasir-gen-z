@@ -38,7 +38,7 @@ import { Badge } from "@/components/ui/badge";
 import { ManageIngredientCategoriesDialog } from "@/components/manage-ingredient-categories-dialog";
 import { Input } from "@/components/ui/input";
 import { formatCurrency } from "@/lib/utils";
-import type { Ingredient, StockMovement, StockMovementType, Supplier, IngredientCategory, User } from "@/lib/types";
+import type { Ingredient, StockMovement, StockMovementType, Supplier, IngredientCategory, User, Expense } from "@/lib/types";
 import { RestockIngredientDialog } from "@/components/restock-ingredient-dialog";
 import { AddIngredientDialog } from "@/components/add-ingredient-dialog";
 import { useBranch } from "@/contexts/branch-context";
@@ -100,6 +100,13 @@ export default function InventoryPage() {
       return categoryMatch && searchMatch;
     });
   }, [selectedCategory, searchTerm, branchIngredients]);
+  
+  const handleRestockSuccess = (newExpense: Expense) => {
+    // In a real app, this would trigger a refetch of both ingredients and expenses.
+    // For now, we are just logging it.
+    console.log("Restock successful, new expense created:", newExpense);
+    console.log("Refetching data would happen here.");
+  };
 
   if (!user || (user.role !== 'owner' && user.role !== 'admin')) {
     return <div className="flex h-full items-center justify-center"><p>Access Denied</p></div>;
@@ -115,10 +122,7 @@ export default function InventoryPage() {
           setRestockIngredient(null);
         }
       }}
-      onSuccess={() => {
-        // Here you would typically refetch your ingredients data
-        console.log("Restock successful, refetching data would happen here.");
-      }}
+      onSuccess={handleRestockSuccess}
     />
     <div className="space-y-8">
       <div className="flex items-center justify-between">
@@ -328,5 +332,3 @@ export default function InventoryPage() {
     </>
   );
 }
-
-    

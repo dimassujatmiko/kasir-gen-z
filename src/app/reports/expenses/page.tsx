@@ -72,7 +72,7 @@ export default function ExpensesPage() {
         <CardHeader>
           <CardTitle>Daftar Pengeluaran</CardTitle>
           <CardDescription>
-            Berikut adalah daftar pengeluaran operasional yang telah dicatat.
+            Berikut adalah daftar pengeluaran operasional yang telah dicatat, termasuk pembelian bahan baku.
           </CardDescription>
         </CardHeader>
         <CardContent>

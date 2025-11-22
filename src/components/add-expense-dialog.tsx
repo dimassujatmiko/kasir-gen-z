@@ -49,6 +49,7 @@ const mockExpenseCategories: ExpenseCategory[] = [
     { id: 'ec-3', name: 'Listrik & Air', tenant_id: 'tenant-1' },
     { id: 'ec-4', name: 'Pemasaran', tenant_id: 'tenant-1' },
     { id: 'ec-5', name: 'Bahan Habis Pakai', tenant_id: 'tenant-1' },
+    { id: 'ec-6', name: 'Pembelian Bahan Baku', tenant_id: 'tenant-1' },
 ];
 
 

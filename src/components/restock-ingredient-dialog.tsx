@@ -27,8 +27,9 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import type { Ingredient } from "@/lib/types";
-import { formatCurrency } from "@/lib/utils";
+import type { Ingredient, Expense } from "@/lib/types";
+import { useAuth } from "@/contexts/auth-context";
+import { useBranch } from "@/contexts/branch-context";
 
 const restockSchema = z.object({
   quantityAdded: z.coerce.number().positive({ message: "Quantity must be greater than 0." }),
@@ -41,11 +42,13 @@ interface RestockIngredientDialogProps {
   ingredient: Ingredient | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSuccess: () => void;
+  onSuccess: (newExpense: Expense) => void;
 }
 
 export function RestockIngredientDialog({ ingredient, open, onOpenChange, onSuccess }: RestockIngredientDialogProps) {
   const { toast } = useToast();
+  const { user } = useAuth();
+  const { activeBranch } = useBranch();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
 
   const form = useForm<RestockFormValues>({
@@ -67,26 +70,45 @@ export function RestockIngredientDialog({ ingredient, open, onOpenChange, onSucc
   if (!ingredient) return null;
 
   const onSubmit = async (data: RestockFormValues) => {
+    if (!user || !activeBranch) {
+      toast({ variant: "destructive", title: "Error", description: "You must be logged in and have an active branch." });
+      return;
+    }
     setIsSubmitting(true);
+    
     // In a real app, you would save this to your database.
     console.log("Restocking ingredient:", {
         ingredientId: ingredient.id,
         ...data
     });
     
+    // Create an associated expense
+    const newExpense: Expense = {
+      id: `exp-${Date.now()}`,
+      date: new Date(),
+      category: 'Pembelian Bahan Baku',
+      description: `Restock: ${data.quantityAdded} ${ingredient.purchase_unit || ingredient.usage_unit} of ${ingredient.name}`,
+      amount: data.newPurchasePrice,
+      tenant_id: user.tenant_id,
+      branch_id: activeBranch.id,
+    };
+    
+    console.log("Creating expense from restock:", newExpense);
+
     // Simulate API call
     await new Promise(resolve => setTimeout(resolve, 1000));
     
     toast({
       title: "Stock Updated",
-      description: `Stock for ${ingredient.name} has been updated.`,
+      description: `Stock for ${ingredient.name} has been updated and an expense has been recorded.`,
     });
     setIsSubmitting(false);
-    onSuccess();
+    onSuccess(newExpense);
     onOpenChange(false);
   };
 
-  const newTotalStock = ingredient.stock + (quantityAdded || 0);
+  const newTotalStock = (ingredient.stock || 0) + ((quantityAdded || 0) * (ingredient.conversion_factor || 1));
+
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -102,7 +124,7 @@ export function RestockIngredientDialog({ ingredient, open, onOpenChange, onSucc
             <div className="grid grid-cols-2 gap-4 rounded-lg border p-4">
                 <div className="flex flex-col space-y-1.5">
                     <FormLabel>Current Stock</FormLabel>
-                    <p className="font-semibold">{ingredient.stock.toLocaleString()} <span className="text-muted-foreground">{ingredient.usage_unit}</span></p>
+                    <p className="font-semibold">{(ingredient.stock || 0).toLocaleString()} <span className="text-muted-foreground">{ingredient.usage_unit}</span></p>
                 </div>
                  <div className="flex flex-col space-y-1.5">
                     <FormLabel>New Total Stock</FormLabel>
@@ -133,12 +155,12 @@ export function RestockIngredientDialog({ ingredient, open, onOpenChange, onSucc
               name="newPurchasePrice"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>New Total Purchase Price</FormLabel>
+                  <FormLabel>New Total Purchase Price (for the quantity above)</FormLabel>
                   <FormControl>
                     <Input type="number" placeholder="e.g. 200000" {...field} />
                   </FormControl>
                   <FormDescription>
-                    Total price for the quantity you just added.
+                    Total price for the quantity you just added. This will create an expense record.
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
@@ -148,7 +170,7 @@ export function RestockIngredientDialog({ ingredient, open, onOpenChange, onSucc
             <DialogFooter>
                 <Button type="submit" disabled={isSubmitting}>
                     <PackagePlus className="mr-2 h-4 w-4" />
-                    {isSubmitting ? "Updating Stock..." : "Update Stock"}
+                    {isSubmitting ? "Updating Stock..." : "Update Stock & Record Expense"}
                 </Button>
             </DialogFooter>
           </form>
