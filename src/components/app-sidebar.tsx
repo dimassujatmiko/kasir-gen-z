@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import Link from "next/link";
@@ -16,7 +17,7 @@ import {
   ChefHat,
   Contact,
   Building,
-  Table,
+  Table as TableIcon,
   ShoppingBasket,
 } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
@@ -99,7 +100,7 @@ const navGroups = {
     },
     {
       href: "/tables",
-      icon: Table,
+      icon: TableIcon,
       label: "Tables",
       roles: ["owner", "admin"],
     },
@@ -189,7 +190,7 @@ export function AppSidebar() {
                             {item.subItems?.map(subItem => 
                             userHasAccess(subItem) ? (
                                 <SidebarMenuSubItem key={subItem.href}>
-                                    <SidebarMenuSubButton href={`/settings${subItem.href}`} isActive={isActive(`/settings${subItem.href}`)}>
+                                    <SidebarMenuSubButton size="lg" href={`/settings${subItem.href}`} isActive={isActive(`/settings${subItem.href}`)}>
                                         <subItem.icon/>
                                         <span>{subItem.label}</span>
                                     </SidebarMenuSubButton>
@@ -281,3 +282,4 @@ export function AppSidebar() {
     </Sidebar>
   );
 }
+

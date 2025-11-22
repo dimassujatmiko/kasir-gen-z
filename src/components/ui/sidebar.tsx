@@ -1,4 +1,5 @@
 
+
 "use client"
 
 import * as React from "react"
@@ -693,7 +694,7 @@ const SidebarMenuSub = React.forwardRef<
     ref={ref}
     data-sidebar="menu-sub"
     className={cn(
-      "mx-3.5 flex min-w-0 translate-x-px flex-col gap-1 border-l border-sidebar-border px-2.5 py-0.5",
+      "mx-3.5 flex min-w-0 translate-x-px flex-col gap-1 border-l border-sidebar-border pl-4 py-1",
       "group-data-[collapsible=icon]:hidden",
       className
     )}
@@ -708,14 +709,29 @@ const SidebarMenuSubItem = React.forwardRef<
 >(({ ...props }, ref) => <li ref={ref} data-sidebar="menu-sub-item" {...props} />)
 SidebarMenuSubItem.displayName = "SidebarMenuSubItem"
 
+const sidebarMenuSubButtonVariants = cva(
+    "flex h-12 min-w-0 items-center gap-2 overflow-hidden rounded-md px-2 text-sidebar-foreground outline-none ring-sidebar-ring hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-sidebar-accent-foreground",
+    {
+        variants: {
+            size: {
+                default: "h-10 text-sm",
+                sm: "h-7 text-xs",
+                lg: "h-12 text-sm",
+            },
+        },
+        defaultVariants: {
+            size: "default",
+        },
+    }
+);
+
 const SidebarMenuSubButton = React.forwardRef<
   HTMLAnchorElement,
   Omit<React.ComponentProps<typeof Link>, "href"> & {
-    size?: "sm" | "md"
     isActive?: boolean
     href: string
-  }
->(({ size = "md", isActive, className, children, href, ...props }, ref) => {
+  } & VariantProps<typeof sidebarMenuSubButtonVariants>
+>(({ size, isActive, className, children, href, ...props }, ref) => {
   return (
     <Link
       ref={ref}
@@ -724,10 +740,8 @@ const SidebarMenuSubButton = React.forwardRef<
       data-size={size}
       data-active={isActive}
       className={cn(
-        "flex h-7 min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-md px-2 text-sidebar-foreground outline-none ring-sidebar-ring hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-sidebar-accent-foreground",
+        sidebarMenuSubButtonVariants({ size }),
         "data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-accent-foreground",
-        size === "sm" && "text-xs",
-        size === "md" && "text-sm",
         "group-data-[collapsible=icon]:hidden",
         className
       )}
@@ -765,3 +779,4 @@ export {
   SidebarTrigger,
   useSidebar,
 }
+
