@@ -128,26 +128,16 @@ export default function KitchenDisplayPage() {
     const [filter, setFilter] = React.useState<OrderStatus | 'all'>('all');
     const { setTheme, theme } = useTheme();
     
-    // Simulate real-time updates
+    // In a real application, this would be a real-time listener (e.g., from Firebase)
     React.useEffect(() => {
         if (user && !['owner', 'admin', 'barista', 'waiter'].includes(user.role)) {
             router.push('/dashboard');
         }
 
         if (activeBranch) {
-            setOrders(mockOrders.filter(o => o.branch_id === activeBranch.id && (o.status === 'pending' || o.status === 'in-progress')));
-
-            const interval = setInterval(() => {
-                 const activeOrders = mockOrders.filter(o => o.branch_id === activeBranch.id && (o.status === 'pending' || o.status === 'in-progress'));
-                 setOrders(prevOrders => {
-                     if (JSON.stringify(prevOrders) !== JSON.stringify(activeOrders)) {
-                        return activeOrders;
-                     }
-                     return prevOrders;
-                 });
-            }, 5000);
-
-            return () => clearInterval(interval);
+            // Placeholder: Fetch active orders for the branch
+            const activeOrders = mockOrders.filter(o => o.branch_id === activeBranch.id && (o.status === 'pending' || o.status === 'in-progress'));
+            setOrders(activeOrders);
         }
     }, [user, router, activeBranch]);
 
