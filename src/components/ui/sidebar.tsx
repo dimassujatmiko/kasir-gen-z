@@ -2,6 +2,7 @@
 "use client"
 
 import * as React from "react"
+import Link, { type LinkProps } from "next/link"
 import { Slot } from "@radix-ui/react-slot"
 import { VariantProps, cva } from "class-variance-authority"
 import { PanelLeft } from "lucide-react"
@@ -709,13 +710,13 @@ SidebarMenuSubItem.displayName = "SidebarMenuSubItem"
 
 const SidebarMenuSubButton = React.forwardRef<
   HTMLAnchorElement,
-  React.ComponentProps<"a"> & {
+  Omit<React.ComponentProps<"a">, "href"> & {
     size?: "sm" | "md"
     isActive?: boolean
-  }
->(({ size = "md", isActive, className, ...props }, ref) => {
+  } & LinkProps
+>(({ size = "md", isActive, className, children, ...props }, ref) => {
   return (
-    <a
+    <Link
       ref={ref}
       data-sidebar="menu-sub-button"
       data-size={size}
@@ -729,7 +730,9 @@ const SidebarMenuSubButton = React.forwardRef<
         className
       )}
       {...props}
-    />
+    >
+        {children}
+    </Link>
   )
 })
 SidebarMenuSubButton.displayName = "SidebarMenuSubButton"

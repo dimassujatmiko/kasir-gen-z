@@ -187,11 +187,11 @@ export function AppSidebar() {
                   <SidebarMenuSub>
                     {item.subItems.map((subItem) => (
                       <SidebarMenuSubItem key={subItem.href}>
-                        <Link href={'/settings' + subItem.href} passHref legacyBehavior>
-                          <SidebarMenuSubButton isActive={isSubItemActive('/settings' + subItem.href)}>
+                          <SidebarMenuSubButton 
+                            href={'/settings' + subItem.href}
+                            isActive={isSubItemActive('/settings' + subItem.href)}>
                             <span>{subItem.label}</span>
                           </SidebarMenuSubButton>
-                        </Link>
                       </SidebarMenuSubItem>
                     ))}
                   </SidebarMenuSub>
