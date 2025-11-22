@@ -10,7 +10,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { PlusCircle } from "lucide-react";
+import { PlusCircle, Tags } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/table";
 import { formatCurrency } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
+import { ManageExpenseCategoriesDialog } from "@/components/manage-expense-categories-dialog";
 
 // This is a placeholder. In a real app, this would come from a database.
 const mockExpenses = [
@@ -31,6 +32,8 @@ const mockExpenses = [
 ];
 
 export default function ExpensesPage() {
+  const [isCategoriesDialogOpen, setCategoriesDialogOpen] = React.useState(false);
+
   return (
     <div className="space-y-8">
       <div className="flex items-center justify-between">
@@ -42,10 +45,18 @@ export default function ExpensesPage() {
             Lacak semua biaya operasional di luar HPP.
           </p>
         </div>
-        <Button>
-          <PlusCircle className="mr-2 h-4 w-4" />
-          Tambah Pengeluaran
-        </Button>
+        <div className="flex gap-2">
+            <ManageExpenseCategoriesDialog open={isCategoriesDialogOpen} onOpenChange={setCategoriesDialogOpen}>
+                <Button variant="outline">
+                    <Tags className="mr-2 h-4 w-4" />
+                    Kelola Kategori
+                </Button>
+            </ManageExpenseCategoriesDialog>
+            <Button>
+              <PlusCircle className="mr-2 h-4 w-4" />
+              Tambah Pengeluaran
+            </Button>
+        </div>
       </div>
 
       <Card>

@@ -30,6 +30,12 @@ export interface IngredientCategory {
   tenant_id: string;
 }
 
+export interface ExpenseCategory {
+  id: string;
+  name: string;
+  tenant_id: string;
+}
+
 export interface Table {
   id: string;
   name: string;
