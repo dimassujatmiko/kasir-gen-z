@@ -14,6 +14,7 @@ export interface User {
   // A user can belong to multiple branches
   branch_ids: string[];
   avatarUrl: string;
+  salary?: number;
 }
 
 export interface Branch {

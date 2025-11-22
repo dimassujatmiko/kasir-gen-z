@@ -19,6 +19,7 @@ import {
   Building,
   Table as TableIcon,
   ShoppingBasket,
+  Wallet,
 } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 import {
@@ -87,6 +88,12 @@ const navGroups = {
       href: "/reports", 
       icon: TrendingUp, 
       label: "Keuangan", 
+      roles: ["owner", "admin"] 
+    },
+     { 
+      href: "/payroll", 
+      icon: Wallet, 
+      label: "Payroll", 
       roles: ["owner", "admin"] 
     },
   ],
