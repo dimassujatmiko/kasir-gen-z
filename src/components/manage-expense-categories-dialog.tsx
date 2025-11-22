@@ -28,6 +28,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ExpenseCategory } from "@/lib/types";
+import { AddExpenseCategoryDialog } from "./add-expense-category-dialog";
 
 // Mock data will be replaced by data from Firebase
 const mockExpenseCategories: ExpenseCategory[] = [
@@ -45,6 +46,12 @@ interface ManageExpenseCategoriesDialogProps {
 }
 
 export function ManageExpenseCategoriesDialog({ open, onOpenChange, children }: ManageExpenseCategoriesDialogProps) {
+    const [categories, setCategories] = React.useState<ExpenseCategory[]>(mockExpenseCategories);
+    const [isAddDialogOpen, setAddDialogOpen] = React.useState(false);
+
+    const handleAddCategory = (newCategory: ExpenseCategory) => {
+        setCategories(prev => [...prev, newCategory]);
+    }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -67,10 +74,11 @@ export function ManageExpenseCategoriesDialog({ open, onOpenChange, children }: 
             </DialogHeader>
             <div className="space-y-4 py-4">
                 <div className="flex justify-end">
-                    <Button size="sm">
-                        <PlusCircle className="mr-2 h-4 w-4" />
-                        Add Category
-                    </Button>
+                    <AddExpenseCategoryDialog 
+                        open={isAddDialogOpen} 
+                        onOpenChange={setAddDialogOpen} 
+                        onSuccess={handleAddCategory}
+                    />
                 </div>
                 <div className="rounded-md border">
                     <Table>
@@ -83,7 +91,7 @@ export function ManageExpenseCategoriesDialog({ open, onOpenChange, children }: 
                         </TableRow>
                         </TableHeader>
                         <TableBody>
-                        {mockExpenseCategories.map((category) => (
+                        {categories.map((category) => (
                             <TableRow key={category.id}>
                             <TableCell className="font-medium">{category.name}</TableCell>
                             <TableCell className="text-right">
@@ -109,7 +117,7 @@ export function ManageExpenseCategoriesDialog({ open, onOpenChange, children }: 
                             </TableCell>
                             </TableRow>
                         ))}
-                         {mockExpenseCategories.length === 0 && (
+                         {categories.length === 0 && (
                             <TableRow>
                                 <TableCell colSpan={2} className="text-center h-24">
                                     No categories found.
