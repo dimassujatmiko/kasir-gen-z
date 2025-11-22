@@ -194,13 +194,6 @@ export default function NewOrderPage() {
     <div className="grid md:grid-cols-3 gap-8">
       {/* Menu Items Column */}
       <div className="md:col-span-2 space-y-6">
-        <div>
-            <h1 className="text-3xl font-bold tracking-tight font-headline">New Order</h1>
-            <p className="text-muted-foreground">
-                Select items from the menu to build the order.
-            </p>
-        </div>
-
         <div className="space-y-4">
             <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
@@ -234,7 +227,7 @@ export default function NewOrderPage() {
             {displayedCategories.map((category) => (
             <div key={category.id}>
                 <h2 className="text-2xl font-semibold font-headline mb-4">{category.name}</h2>
-                <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                <div className="grid grid-cols-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
                 {filteredMenuItems
                     .filter((item) => item.category === category.name)
                     .map((item) => (
@@ -355,3 +348,5 @@ export default function NewOrderPage() {
     </div>
   );
 }
+
+    
