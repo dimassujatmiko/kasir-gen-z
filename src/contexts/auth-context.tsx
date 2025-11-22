@@ -14,7 +14,6 @@ import {
 import { doc, setDoc, getDoc, serverTimestamp } from "firebase/firestore";
 import type { User, Branch, SubscriptionStatus } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
-import { addMockBranch } from "./branch-context";
 
 interface AuthContextType {
   user: User | null;
@@ -125,10 +124,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       await setDoc(userDocRef, newUser);
       await setDoc(branchDocRef, newBranch);
-      
-      // We call this mock function temporarily to update the branch context
-      // until it also reads from Firestore.
-      addMockBranch(newBranch);
       
       setUser(newUser);
       localStorage.setItem("active_branch_id", newBranchId);
