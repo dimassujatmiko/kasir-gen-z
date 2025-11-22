@@ -44,11 +44,10 @@ const statusStyles: Record<OrderStatus, { variant: "secondary" | "outline"; clas
 };
 
 function OrderCard({ order, onStatusChange }: { order: Order, onStatusChange: (id: string, status: OrderStatus) => void }) {
-  const [timeAgo, setTimeAgo] = React.useState(() =>
-    formatDistanceToNow(order.createdAt, { addSuffix: true })
-  );
+  const [timeAgo, setTimeAgo] = React.useState("");
 
   React.useEffect(() => {
+    setTimeAgo(formatDistanceToNow(order.createdAt, { addSuffix: true }));
     const interval = setInterval(() => {
       setTimeAgo(formatDistanceToNow(order.createdAt, { addSuffix: true }));
     }, 10000); // Update every 10 seconds
@@ -113,11 +112,12 @@ function OrderCard({ order, onStatusChange }: { order: Order, onStatusChange: (i
 
 export default function KitchenDisplayPage() {
     const { toast } = useToast();
-    const [orders, setOrders] = React.useState<Order[]>(mockOrders);
+    const [orders, setOrders] = React.useState<Order[]>([]);
     const [filter, setFilter] = React.useState<OrderStatus | 'all'>('all');
     
     // Simulate real-time updates
     React.useEffect(() => {
+        setOrders([...mockOrders]);
         const interval = setInterval(() => {
             setOrders([...mockOrders]);
         }, 5000);
