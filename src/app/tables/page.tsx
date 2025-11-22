@@ -2,7 +2,7 @@
 "use client";
 
 import React from "react";
-import { collection, query, where, getDocs, onSnapshot } from "firebase/firestore";
+import { collection, query, where, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { MoreHorizontal, Edit, Trash2, QrCode } from "lucide-react";
 import { Button } from "@/components/ui/button";
