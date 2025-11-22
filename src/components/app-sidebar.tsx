@@ -120,6 +120,7 @@ const navGroups = {
         roles: ["owner"],
         subItems: [
             { href: "/settings/branches", label: "Branches", icon: Building, roles: ["owner"] },
+            { href: "/settings/users", label: "User Management", icon: Users, roles: ["owner"] },
         ]
     },
   ]
