@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { Toaster } from "@/components/ui/toaster";
+import { ThemeProvider } from "@/components/theme-provider";
+
 
 export const metadata: Metadata = {
   title: "Kitchen Display",
@@ -11,8 +14,16 @@ export default function KitchenLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-muted/40">
-      {children}
-    </div>
+    <ThemeProvider
+      attribute="class"
+      defaultTheme="system"
+      enableSystem
+      disableTransitionOnChange
+    >
+      <div className="min-h-screen bg-muted/40">
+        {children}
+        <Toaster />
+      </div>
+    </ThemeProvider>
   );
 }
