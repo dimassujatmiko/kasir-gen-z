@@ -29,6 +29,7 @@ import { useNotification } from "@/contexts/notification-context";
 import { type MenuItem, type MenuCategory, type Order } from "@/lib/types";
 import { formatCurrency } from "@/lib/utils";
 import { useAuth } from "@/contexts/auth-context";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 type OrderItem = MenuItem & { quantity: number };
 
@@ -220,47 +221,49 @@ export default function CashierPage() {
             </Select>
         </div>
 
-        <div className="space-y-8">
-            {displayedCategories.map((category) => (
-            <div key={category.id}>
-                <h2 className="text-2xl font-semibold font-headline mb-4">{category.name}</h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                {filteredMenuItems
-                    .filter((item) => item.category === category.name)
-                    .map((item) => (
-                    <div key={item.id} className="flex-shrink-0 w-full">
-                        <Card className="flex flex-col overflow-hidden h-full cursor-pointer hover:border-primary transition-colors" onClick={() => handleAddItem(item)}>
-                            <div className="relative h-32 w-full">
-                            <Image
-                                src={item.imageUrl}
-                                alt={item.name}
-                                fill
-                                className="object-cover"
-                                sizes="(max-width: 768px) 33vw, (max-width: 1024px) 25vw, 20vw"
-                                data-ai-hint={item.imageHint}
-                            />
-                            </div>
-                            <CardHeader className="p-3 flex-1">
-                            <CardTitle className="text-base">{item.name}</CardTitle>
-                            <p className="text-sm font-semibold">{formatCurrency(item.price)}</p>
-                            </CardHeader>
-                        </Card>
-                    </div>
-                    ))}
-                </div>
-            </div>
-            ))}
-             {filteredMenuItems.length === 0 && (
-                <div className="text-center py-10">
-                    <p className="text-muted-foreground">No menu items found.</p>
-                </div>
-            )}
-        </div>
+        <ScrollArea className="h-[calc(100vh-12rem)] pr-4">
+          <div className="space-y-8">
+              {displayedCategories.map((category) => (
+              <div key={category.id}>
+                  <h2 className="text-2xl font-semibold font-headline mb-4">{category.name}</h2>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                  {filteredMenuItems
+                      .filter((item) => item.category === category.name)
+                      .map((item) => (
+                      <div key={item.id} className="flex-shrink-0 w-full">
+                          <Card className="flex flex-col overflow-hidden h-full cursor-pointer hover:border-primary transition-colors" onClick={() => handleAddItem(item)}>
+                              <div className="relative h-32 w-full">
+                              <Image
+                                  src={item.imageUrl}
+                                  alt={item.name}
+                                  fill
+                                  className="object-cover"
+                                  sizes="(max-width: 768px) 33vw, (max-width: 1024px) 25vw, 20vw"
+                                  data-ai-hint={item.imageHint}
+                              />
+                              </div>
+                              <CardHeader className="p-3 flex-1">
+                              <CardTitle className="text-base">{item.name}</CardTitle>
+                              <p className="text-sm font-semibold">{formatCurrency(item.price)}</p>
+                              </CardHeader>
+                          </Card>
+                      </div>
+                      ))}
+                  </div>
+              </div>
+              ))}
+               {filteredMenuItems.length === 0 && (
+                  <div className="text-center py-10">
+                      <p className="text-muted-foreground">No menu items found.</p>
+                  </div>
+              )}
+          </div>
+        </ScrollArea>
       </div>
 
       {/* Current Order Column */}
       <div className="md:col-span-1">
-        <Card className="md:sticky md:top-20">
+        <Card className="md:sticky md:top-6">
           <CardHeader>
             <CardTitle className="font-headline">Current Order</CardTitle>
             <CardDescription>Manage items and complete the transaction.</CardDescription>
