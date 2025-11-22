@@ -1,5 +1,4 @@
 
-      
 "use client";
 
 import React from "react";
@@ -67,7 +66,7 @@ export default function TablesPage() {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-3xl font-bold tracking-tight font-headline">
-              Tables & Layout
+              Manage Tables
             </h1>
             <p className="text-muted-foreground">
               Manage your coffee shop's tables for {activeBranch?.name}.
@@ -144,5 +143,3 @@ export default function TablesPage() {
     </>
   );
 }
-
-    

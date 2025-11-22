@@ -15,6 +15,7 @@ import {
   BookCopy,
   ChefHat,
   Contact,
+  Building,
 } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 import {
@@ -32,7 +33,6 @@ import {
   SidebarMenuSubItem,
 } from "./ui/sidebar";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
-import { Button } from "./ui/button";
 import * as React from "react";
 import { useBranch } from "@/contexts/branch-context";
 
@@ -41,7 +41,7 @@ const MenuIcon = (props: React.SVGProps<SVGSVGElement>) => (
 );
 
 
-const navItems = [
+const mainNavItems = [
   { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
   { 
     href: "/cashier", 
@@ -86,12 +86,6 @@ const navItems = [
     label: "Suppliers",
     roles: ["owner", "admin"],
   },
-  { 
-    href: "/tables",
-    icon: Store,
-    label: "Tables",
-    roles: ["owner", "admin"],
-  },
   { href: "/team", icon: Users, label: "Team" },
 ];
 
@@ -101,6 +95,10 @@ const settingsNavItems = [
         icon: Settings, 
         label: "Settings",
         roles: ["owner", "admin"],
+        subItems: [
+            { href: "/branches", label: "Branches", roles: ["owner"] },
+            { href: "/tables", label: "Tables" },
+        ]
     },
 ]
 
@@ -121,11 +119,14 @@ export function AppSidebar() {
   if (!user) return null;
 
   const isActive = (href: string) => {
-    return pathname === href || (href !== '/dashboard' && pathname.startsWith(href));
+    return pathname === href;
+  }
+  const isParentActive = (href: string) => {
+    return pathname.startsWith(href);
   }
   
   React.useEffect(() => {
-    const activeParent = settingsNavItems.find(item => pathname.startsWith(item.href) && item.href !== pathname);
+    const activeParent = settingsNavItems.find(item => isParentActive(item.href) && !isActive(item.href));
     if (activeParent) {
         setOpenItems(prev => [...new Set([...prev, activeParent.href])]);
     }
@@ -161,7 +162,7 @@ export function AppSidebar() {
       
       <SidebarContent className="p-2">
         <SidebarMenu>
-          {navItems.map((item) =>
+          {mainNavItems.map((item) =>
             userHasAccess(item) ? (
               <SidebarMenuItem key={item.href}>
                 <SidebarMenuButton
@@ -187,7 +188,7 @@ export function AppSidebar() {
                  <SidebarMenuButton
                     asChild
                     size="lg"
-                    isActive={isActive(item.href)}
+                    isActive={isActive(item.href) || (isParentActive(item.href) && !isActive(item.href))}
                     tooltip={item.label}
                   >
                     <Link href={item.href}>
@@ -195,6 +196,19 @@ export function AppSidebar() {
                         <span>{item.label}</span>
                     </Link>
                   </SidebarMenuButton>
+                  {(isParentActive(item.href) || openItems.includes(item.href)) && (
+                    <SidebarMenuSub>
+                        {item.subItems?.map(subItem => 
+                          userHasAccess(subItem) ? (
+                            <SidebarMenuSubItem key={subItem.href}>
+                                <SidebarMenuSubButton href={`/settings${subItem.href}`} isActive={isActive(`/settings${subItem.href}`)}>
+                                    <span>{subItem.label}</span>
+                                </SidebarMenuSubButton>
+                            </SidebarMenuSubItem>
+                          ) : null
+                        )}
+                    </SidebarMenuSub>
+                  )}
               </SidebarMenuItem>
             ) : null
           )}
