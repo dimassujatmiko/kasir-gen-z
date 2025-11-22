@@ -11,10 +11,9 @@ import {
   signOut,
   type User as FirebaseUser,
 } from "firebase/auth";
-import { doc, setDoc, getDoc } from "firebase/firestore";
+import { doc, setDoc, getDoc, serverTimestamp } from "firebase/firestore";
 import type { User, Branch, SubscriptionStatus } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
-import { addMockBranch } from "./branch-context";
 
 interface AuthContextType {
   user: User | null;
@@ -121,8 +120,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const userDocRef = doc(db, "users", firebaseUser.uid);
       const branchDocRef = doc(db, "branches", newBranchId);
 
-      await setDoc(userDocRef, newUser);
-      await setDoc(branchDocRef, newBranch);
+      await setDoc(userDocRef, { ...newUser, createdAt: serverTimestamp() });
+      await setDoc(branchDocRef, { ...newBranch, createdAt: serverTimestamp() });
       
       setUser({ id: firebaseUser.uid, ...newUser });
       localStorage.setItem("active_branch_id", newBranchId);
