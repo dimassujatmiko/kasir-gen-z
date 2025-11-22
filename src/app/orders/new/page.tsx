@@ -4,7 +4,7 @@
 import * as React from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { PlusCircle, MinusCircle, X } from "lucide-react";
+import { PlusCircle, MinusCircle, X, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -29,7 +29,6 @@ import { useNotification } from "@/contexts/notification-context";
 import { type MenuItem, type MenuCategory, type Order } from "@/lib/types";
 import { formatCurrency } from "@/lib/utils";
 import { useAuth } from "@/contexts/auth-context";
-import { useNewOrder } from "@/contexts/new-order-context";
 
 type OrderItem = MenuItem & { quantity: number };
 
@@ -38,12 +37,13 @@ export default function NewOrderPage() {
   const { toast } = useToast();
   const { user } = useAuth();
   const { addNotification } = useNotification();
-  const { searchTerm, selectedCategory } = useNewOrder();
   
   const [orderItems, setOrderItems] = React.useState<OrderItem[]>([]);
   const [customerName, setCustomerName] = React.useState("");
   const [tableId, setTableId] = React.useState<string | undefined>();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [searchTerm, setSearchTerm] = React.useState("");
+  const [selectedCategory, setSelectedCategory] = React.useState<string | null>(null);
 
   const handleAddItem = (item: MenuItem) => {
     setOrderItems((prevItems) => {
@@ -189,6 +189,31 @@ export default function NewOrderPage() {
     <div className="grid md:grid-cols-3 gap-8">
       {/* Menu Items Column */}
       <div className="md:col-span-2 space-y-6">
+        <div className="flex items-center gap-4">
+            <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                <Input
+                    placeholder="Search menu items..."
+                    className="pl-10"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                />
+            </div>
+            <Select onValueChange={(value) => setSelectedCategory(value === 'all' ? null : value)} value={selectedCategory || 'all'}>
+                <SelectTrigger className="w-[180px]">
+                    <SelectValue placeholder="Select Category" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="all">All Categories</SelectItem>
+                    {mockMenuCategories.map((category) => (
+                        <SelectItem key={category.id} value={category.name}>
+                            {category.name}
+                        </SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
+        </div>
+
         <div className="space-y-8">
             {displayedCategories.map((category) => (
             <div key={category.id}>
