@@ -18,6 +18,7 @@ import type { Order, OrderStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { ChefHat, Check, CheckCheck } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const statusStyles: Record<OrderStatus, { variant: "secondary" | "outline"; className: string, icon: React.ReactNode }> = {
   pending: {
@@ -74,7 +75,7 @@ function OrderCard({ order, onStatusChange }: { order: Order, onStatusChange: (i
             </div>
              <Badge variant={statusStyles[order.status].variant} className="capitalize flex gap-2">
                 {statusStyles[order.status].icon}
-                {order.status}
+                {order.status.replace('-', ' ')}
             </Badge>
         </div>
         <p className="text-sm text-muted-foreground">{timeAgo}</p>
@@ -113,6 +114,7 @@ function OrderCard({ order, onStatusChange }: { order: Order, onStatusChange: (i
 export default function KitchenDisplayPage() {
     const { toast } = useToast();
     const [orders, setOrders] = React.useState<Order[]>(mockOrders);
+    const [filter, setFilter] = React.useState<OrderStatus | 'all'>('all');
     
     // Simulate real-time updates
     React.useEffect(() => {
@@ -134,24 +136,41 @@ export default function KitchenDisplayPage() {
         }
     };
 
-    const activeOrders = orders
-        .filter(o => o.status === 'pending' || o.status === 'in-progress')
-        .sort((a,b) => a.createdAt.getTime() - b.createdAt.getTime());
+    const filteredOrders = React.useMemo(() => {
+        return orders
+            .filter(o => {
+                const isActive = o.status === 'pending' || o.status === 'in-progress';
+                if (!isActive) return false;
+                if (filter === 'all') return true;
+                return o.status === filter;
+            })
+            .sort((a,b) => a.createdAt.getTime() - b.createdAt.getTime());
+    }, [orders, filter]);
 
   return (
     <main className="p-4 sm:p-6 lg:p-8">
-      <div className="mb-8">
-        <h1 className="text-4xl font-bold tracking-tight font-headline text-center">
+      <div className="mb-6 text-center">
+        <h1 className="text-4xl font-bold tracking-tight font-headline">
           Kitchen Display
         </h1>
-        <p className="text-muted-foreground text-center">
+        <p className="text-muted-foreground">
           Live orders that need preparation.
         </p>
       </div>
 
-      {activeOrders.length > 0 ? (
+       <div className="flex justify-center mb-6">
+        <Tabs value={filter} onValueChange={(value) => setFilter(value as OrderStatus | 'all')} className="w-auto">
+          <TabsList>
+            <TabsTrigger value="all">Semua</TabsTrigger>
+            <TabsTrigger value="pending">Menunggu</TabsTrigger>
+            <TabsTrigger value="in-progress">Dimasak</TabsTrigger>
+          </TabsList>
+        </Tabs>
+      </div>
+
+      {filteredOrders.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {activeOrders.map(order => (
+            {filteredOrders.map(order => (
                 <OrderCard key={order.id} order={order} onStatusChange={handleStatusChange} />
             ))}
         </div>
@@ -159,7 +178,7 @@ export default function KitchenDisplayPage() {
         <div className="flex flex-col items-center justify-center h-[60vh] text-center">
             <Check className="h-16 w-16 text-green-500 mb-4" />
             <h2 className="text-2xl font-semibold">All Orders Prepared!</h2>
-            <p className="text-muted-foreground mt-2">No pending or in-progress orders right now. Great job!</p>
+            <p className="text-muted-foreground mt-2">No active orders for this filter. Great job!</p>
         </div>
       )}
     </main>
