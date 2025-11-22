@@ -1,0 +1,167 @@
+"use client";
+
+import * as React from "react";
+import { formatDistanceToNow } from "date-fns";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { mockOrders, mockTables, mockMenuItems } from "@/lib/mock-data";
+import type { Order, OrderStatus } from "@/lib/types";
+import { cn } from "@/lib/utils";
+import { ChefHat, Check, CheckCheck } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+
+const statusStyles: Record<OrderStatus, { variant: "secondary" | "outline"; className: string, icon: React.ReactNode }> = {
+  pending: {
+    variant: "secondary",
+    className: "bg-yellow-100 border-yellow-300 dark:bg-yellow-900/50 dark:border-yellow-700",
+    icon: <div className="h-3 w-3 rounded-full bg-yellow-500 animate-pulse" />,
+  },
+  "in-progress": {
+    variant: "outline",
+    className: "bg-blue-100 border-blue-300 dark:bg-blue-900/50 dark:border-blue-700",
+    icon: <ChefHat className="h-4 w-4 text-blue-500 animate-bounce" />,
+  },
+  completed: {
+    variant: "default",
+    className: "",
+    icon: null,
+  },
+  cancelled: {
+    variant: "destructive",
+    className: "",
+    icon: null,
+  },
+};
+
+function OrderCard({ order, onStatusChange }: { order: Order, onStatusChange: (id: string, status: OrderStatus) => void }) {
+  const [timeAgo, setTimeAgo] = React.useState(() =>
+    formatDistanceToNow(order.createdAt, { addSuffix: true })
+  );
+
+  React.useEffect(() => {
+    const interval = setInterval(() => {
+      setTimeAgo(formatDistanceToNow(order.createdAt, { addSuffix: true }));
+    }, 10000); // Update every 10 seconds
+    return () => clearInterval(interval);
+  }, [order.createdAt]);
+  
+  const tableName = order.tableId ? mockTables.find(t => t.id === order.tableId)?.name : 'Takeaway';
+  
+  const handleStartCooking = () => {
+    onStatusChange(order.id, 'in-progress');
+  }
+
+  const handleCompleteOrder = () => {
+    onStatusChange(order.id, 'completed');
+  }
+
+  return (
+    <Card className={cn("flex flex-col h-full", statusStyles[order.status].className)}>
+      <CardHeader>
+        <div className="flex justify-between items-start">
+            <div>
+                <CardTitle className="text-2xl font-bold">{tableName}</CardTitle>
+                <CardDescription>by {order.customerName}</CardDescription>
+            </div>
+             <Badge variant={statusStyles[order.status].variant} className="capitalize flex gap-2">
+                {statusStyles[order.status].icon}
+                {order.status}
+            </Badge>
+        </div>
+        <p className="text-sm text-muted-foreground">{timeAgo}</p>
+      </CardHeader>
+      <CardContent className="flex-1 space-y-3">
+        {order.items.map((item, index) => {
+            const menuItem = mockMenuItems.find(mi => mi.id === item.menuItemId);
+            return (
+                <div key={item.id}>
+                    <div className="flex justify-between items-center text-lg">
+                        <p className="font-semibold">{menuItem?.name || "Unknown Item"}</p>
+                        <p className="font-bold">x{item.quantity}</p>
+                    </div>
+                    {index < order.items.length - 1 && <Separator className="mt-2" />}
+                </div>
+            )
+        })}
+      </CardContent>
+      <CardFooter>
+        {order.status === 'pending' && (
+            <Button className="w-full" onClick={handleStartCooking}>
+                <ChefHat className="mr-2 h-4 w-4"/> Start Cooking
+            </Button>
+        )}
+        {order.status === 'in-progress' && (
+            <Button className="w-full" variant="default" onClick={handleCompleteOrder}>
+                <CheckCheck className="mr-2 h-4 w-4"/> Mark as Completed
+            </Button>
+        )}
+      </CardFooter>
+    </Card>
+  );
+}
+
+
+export default function KitchenDisplayPage() {
+    const { toast } = useToast();
+    const [orders, setOrders] = React.useState<Order[]>(mockOrders);
+    
+    // Simulate real-time updates
+    React.useEffect(() => {
+        const interval = setInterval(() => {
+            setOrders([...mockOrders]);
+        }, 5000);
+        return () => clearInterval(interval);
+    }, []);
+
+    const handleStatusChange = (orderId: string, newStatus: OrderStatus) => {
+        const orderIndex = mockOrders.findIndex(o => o.id === orderId);
+        if (orderIndex !== -1) {
+            mockOrders[orderIndex].status = newStatus;
+            setOrders([...mockOrders]);
+            toast({
+                title: "Order Status Updated",
+                description: `Order ${orderId.split('-')[0]} is now ${newStatus}.`,
+            })
+        }
+    };
+
+    const activeOrders = orders
+        .filter(o => o.status === 'pending' || o.status === 'in-progress')
+        .sort((a,b) => a.createdAt.getTime() - b.createdAt.getTime());
+
+  return (
+    <main className="p-4 sm:p-6 lg:p-8">
+      <div className="mb-8">
+        <h1 className="text-4xl font-bold tracking-tight font-headline text-center">
+          Kitchen Display
+        </h1>
+        <p className="text-muted-foreground text-center">
+          Live orders that need preparation.
+        </p>
+      </div>
+
+      {activeOrders.length > 0 ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {activeOrders.map(order => (
+                <OrderCard key={order.id} order={order} onStatusChange={handleStatusChange} />
+            ))}
+        </div>
+      ) : (
+        <div className="flex flex-col items-center justify-center h-[60vh] text-center">
+            <Check className="h-16 w-16 text-green-500 mb-4" />
+            <h2 className="text-2xl font-semibold">All Orders Prepared!</h2>
+            <p className="text-muted-foreground mt-2">No pending or in-progress orders right now. Great job!</p>
+        </div>
+      )}
+    </main>
+  );
+}

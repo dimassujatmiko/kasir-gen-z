@@ -12,6 +12,7 @@ import {
   Package,
   TrendingUp,
   BookCopy,
+  ChefHat,
 } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 import {
@@ -40,6 +41,12 @@ const MenuIcon = (props: React.SVGProps<SVGSVGElement>) => (
 const navItems = [
   { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
   { href: "/orders", icon: ClipboardList, label: "Orders" },
+  {
+    href: "/kitchen",
+    icon: ChefHat,
+    label: "Kitchen Display",
+    roles: ["owner", "admin", "barista"],
+  },
   {
     href: "/menu",
     icon: MenuIcon,
@@ -182,8 +189,8 @@ export function AppSidebar() {
                   <SidebarMenuSub>
                     {item.subItems.map((subItem) => (
                       <SidebarMenuSubItem key={subItem.href}>
-                        <Link href={subItem.href}>
-                          <SidebarMenuSubButton as="a" isActive={isSubItemActive(subItem.href)}>
+                        <Link href={'/settings' + subItem.href}>
+                          <SidebarMenuSubButton as="a" isActive={isSubItemActive('/settings' + subItem.href)}>
                             <span>{subItem.label}</span>
                           </SidebarMenuSubButton>
                         </Link>
