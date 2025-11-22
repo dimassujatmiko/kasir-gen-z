@@ -2,7 +2,7 @@
 "use client";
 
 import * as React from "react";
-import { useAuth } from "./auth-context";
+import { useAuth, addMockBranch } from "./auth-context";
 import type { Branch } from "@/lib/types";
 
 // This will be replaced by data from Firestore
@@ -10,6 +10,13 @@ const mockBranches: Branch[] = [
     { id: 'branch-1', tenant_id: 'tenant-1', name: 'Kafe Sentral', location: 'Jakarta Pusat' },
     { id: 'branch-2', tenant_id: 'tenant-1', name: 'Kafe Selatan', location: 'Jakarta Selatan' },
 ];
+
+// Allow other modules to add to this mock data, e.g., the signup flow
+export function _addMockBranch(branch: Branch) {
+    if (!mockBranches.find(b => b.id === branch.id)) {
+        mockBranches.push(branch);
+    }
+}
 
 interface BranchContextType {
   availableBranches: Branch[];
@@ -63,6 +70,10 @@ export function BranchProvider({ children }: { children: React.ReactNode }) {
     setIsLoading(false);
   }, [user, isAuthLoading]);
 
+  React.useEffect(() => {
+    (window as any)._addMockBranch = _addMockBranch;
+  }, []);
+
   const setActiveBranch = (branchId: string) => {
     const newActiveBranch = availableBranches.find(b => b.id === branchId);
     if (newActiveBranch) {
@@ -91,5 +102,3 @@ export const useBranch = () => {
   }
   return context;
 };
-
-    

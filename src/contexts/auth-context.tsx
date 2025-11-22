@@ -3,11 +3,11 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import type { User } from "@/lib/types";
+import type { User, Branch } from "@/lib/types";
 
 // This is a placeholder for the actual user data that will come from Firebase.
 // In a multi-tenant app, all these users would belong to the same tenant.
-const mockUsers: User[] = [
+let mockUsers: User[] = [
     // The 'owner' role is the "super admin" for a specific tenant (the coffeeshop business).
     { id: 'user-1', name: 'Alex Doe', email: 'owner@coffeeshop.com', role: 'owner', tenant_id: 'tenant-1', branch_ids: ['branch-1', 'branch-2'], avatarUrl: 'https://picsum.photos/seed/avatar1/100/100', salary: 10000000 },
     // An 'admin' might manage one or more specific branches but doesn't have tenant-wide settings access.
@@ -17,12 +17,22 @@ const mockUsers: User[] = [
     { id: 'user-5', name: 'Ethan Hunt', email: 'hr@coffeeshop.com', role: 'hr', tenant_id: 'tenant-1', branch_ids: ['branch-1', 'branch-2'], avatarUrl: 'https://picsum.photos/seed/avatar5/100/100', salary: 6500000 },
 ];
 
+// This is a placeholder for the actual branch data that will come from Firebase.
+let mockBranches: Branch[] = [
+    { id: 'branch-1', tenant_id: 'tenant-1', name: 'Kafe Sentral', location: 'Jakarta Pusat' },
+    { id: 'branch-2', tenant_id: 'tenant-1', name: 'Kafe Selatan', location: 'Jakarta Selatan' },
+];
+
+export function addMockBranch(branch: Branch) {
+    mockBranches.push(branch);
+}
 
 interface AuthContextType {
   user: User | null;
   isLoading: boolean;
   login: (email: string, pass: string) => Promise<void>;
   logout: () => void;
+  signup?: (name: string, businessName: string, email: string, pass: string) => Promise<void>;
 }
 
 const AuthContext = React.createContext<AuthContextType | null>(null);
@@ -63,6 +73,47 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
+  const signup = async (name: string, businessName: string, email: string, pass: string): Promise<void> => {
+     return new Promise((resolve, reject) => {
+      setTimeout(() => {
+        const existingUser = mockUsers.find((u) => u.email === email);
+        if (existingUser) {
+            return reject(new Error("A user with this email already exists."));
+        }
+        
+        const newTenantId = `tenant-${Date.now()}`;
+        const newBranchId = `branch-${Date.now()}`;
+
+        const newBranch: Branch = {
+            id: newBranchId,
+            tenant_id: newTenantId,
+            name: businessName,
+            location: 'Main Branch'
+        };
+
+        const newUser: User = {
+            id: `user-${Date.now()}`,
+            name,
+            email,
+            role: 'owner',
+            tenant_id: newTenantId,
+            branch_ids: [newBranchId],
+            avatarUrl: `https://picsum.photos/seed/${name.split(' ')[0]}/100/100`
+        };
+
+        // In a real app, you'd save these to a database. Here we just update the mock data.
+        mockUsers.push(newUser);
+        addMockBranch(newBranch);
+        
+        setUser(newUser);
+        localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(newUser));
+        localStorage.setItem("active_branch_id", newBranchId);
+
+        resolve();
+      }, 1000);
+    });
+  };
+
   const logout = () => {
     setUser(null);
     localStorage.removeItem(USER_STORAGE_KEY);
@@ -70,7 +121,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     router.push("/");
   };
 
-  const value = { user, isLoading, login, logout };
+  const value = { user, isLoading, login, logout, signup };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
