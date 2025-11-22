@@ -110,6 +110,7 @@ const navGroups = {
         roles: ["owner"],
         subItems: [
             { href: "/branches", label: "Branches", icon: Building, roles: ["owner"] },
+            { href: "/users", label: "Users", icon: Users, roles: ["owner"] },
         ]
     },
   ]
@@ -172,33 +173,47 @@ export function AppSidebar() {
   const renderSettings = (items: typeof navGroups.setup) => {
     return items.map((item) =>
         userHasAccess(item) ? (
-            <SidebarMenuItem key={item.href}>
-                <SidebarMenuButton
-                asChild
-                size="lg"
-                isActive={isActive(item.href) || (item.href !== "/settings" && isParentActive(item.href))}
-                tooltip={item.label}
-                >
-                <Link href={item.href === "/settings" ? "/settings/branches" : item.href}>
-                    <item.icon />
-                    <span>{item.label}</span>
-                </Link>
-                </SidebarMenuButton>
-                {item.subItems && (isParentActive(item.href) || openItems.includes(item.href)) && (
-                    <SidebarMenuSub>
-                        {item.subItems?.map(subItem => 
-                        userHasAccess(subItem) ? (
-                            <SidebarMenuSubItem key={subItem.href}>
-                                <SidebarMenuSubButton href={`/settings${subItem.href}`} isActive={isActive(`/settings${subItem.href}`)}>
-                                    <subItem.icon/>
-                                    <span>{subItem.label}</span>
-                                </SidebarMenuSubButton>
-                            </SidebarMenuSubItem>
-                        ) : null
-                        )}
-                    </SidebarMenuSub>
-                )}
-            </SidebarMenuItem>
+            item.href === "/settings" ? (
+                 <SidebarMenuItem key={item.href}>
+                    <SidebarMenuButton
+                        size="lg"
+                        isActive={isParentActive(item.href)}
+                        tooltip={item.label}
+                        onClick={() => setOpenItems(prev => prev.includes(item.href) ? prev.filter(i => i !== item.href) : [...prev, item.href])}
+                    >
+                        <item.icon />
+                        <span>{item.label}</span>
+                    </SidebarMenuButton>
+                     {(isParentActive(item.href) || openItems.includes(item.href)) && (
+                        <SidebarMenuSub>
+                            {item.subItems?.map(subItem => 
+                            userHasAccess(subItem) ? (
+                                <SidebarMenuSubItem key={subItem.href}>
+                                    <SidebarMenuSubButton href={`/settings${subItem.href}`} isActive={isActive(`/settings${subItem.href}`)}>
+                                        <subItem.icon/>
+                                        <span>{subItem.label}</span>
+                                    </SidebarMenuSubButton>
+                                </SidebarMenuSubItem>
+                            ) : null
+                            )}
+                        </SidebarMenuSub>
+                    )}
+                </SidebarMenuItem>
+            ) : (
+                <SidebarMenuItem key={item.href}>
+                    <SidebarMenuButton
+                    asChild
+                    size="lg"
+                    isActive={isActive(item.href)}
+                    tooltip={item.label}
+                    >
+                    <Link href={item.href}>
+                        <item.icon />
+                        <span>{item.label}</span>
+                    </Link>
+                    </SidebarMenuButton>
+                </SidebarMenuItem>
+            )
         ) : null
     );
   }
@@ -266,5 +281,3 @@ export function AppSidebar() {
     </Sidebar>
   );
 }
-
-    
