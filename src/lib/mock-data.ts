@@ -170,50 +170,64 @@ export const mockMenuItems: MenuItem[] = [
   },
 ];
 
-const generateOrderItems = (count: number) => {
-    const items = [];
-    let total = 0;
-    const availableItems = mockMenuItems.filter(item => item.id !== 'menu-x'); // Exclude a specific item if needed
-    for (let i = 0; i < count; i++) {
-        const menuItem = availableItems[Math.floor(Math.random() * availableItems.length)];
-        const quantity = Math.floor(Math.random() * 2) + 1;
-        items.push({
-            id: `oi-${Date.now()}-${i}`,
-            menuItemId: menuItem.id,
-            quantity,
-            price: menuItem.price,
-        });
-        total += menuItem.price * quantity;
-    }
-    return {items, total};
-}
-
-const generateOrder = (id: string, status: OrderStatus, createdAt: Date, tableId?: string) => {
-    const { items, total } = generateOrderItems(Math.floor(Math.random() * 3) + 1);
-    const customer = mockUsers[Math.floor(Math.random() * mockUsers.length)];
-    return {
-        id,
-        tenant_id: 'tenant-1',
-        branch_id: 'branch-1',
-        user_id: customer.id,
-        customerName: customer.name,
-        status,
-        total,
-        createdAt,
-        items,
-        tableId,
-    };
-}
-
 
 export const mockOrders: Order[] = [
-    generateOrder('order-1', 'completed', new Date(Date.now() - 1 * 60 * 60 * 1000), 'table-1'),
-    generateOrder('order-2', 'in-progress', new Date(Date.now() - 2 * 60 * 60 * 1000), 'table-2'),
-    generateOrder('order-3', 'pending', new Date(Date.now() - 3 * 60 * 60 * 1000), 'table-3'),
-    generateOrder('order-4', 'completed', new Date(Date.now() - 25 * 60 * 60 * 1000), 'table-4'),
-    generateOrder('order-5', 'cancelled', new Date(Date.now() - 2 * 24 * 60 * 60 * 1000)),
-    generateOrder('order-6', 'completed', new Date(Date.now() - 3 * 24 * 60 * 60 * 1000)),
-    generateOrder('order-7', 'in-progress', new Date(), 'table-5'),
+    {
+        id: 'order-1', tenant_id: 'tenant-1', branch_id: 'branch-1', user_id: 'user-3',
+        customerName: 'Alex Doe', status: 'completed', total: 70000,
+        createdAt: new Date(Date.now() - 1 * 60 * 60 * 1000),
+        items: [
+            { id: 'oi-1-1', menuItemId: 'menu-2', quantity: 1, price: 40000 },
+            { id: 'oi-1-2', menuItemId: 'menu-4', quantity: 1, price: 30000 },
+        ],
+        tableId: 'table-1',
+    },
+    {
+        id: 'order-2', tenant_id: 'tenant-1', branch_id: 'branch-1', user_id: 'user-5',
+        customerName: 'Brenda Smith', status: 'in-progress', total: 37500,
+        createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000),
+        items: [{ id: 'oi-2-1', menuItemId: 'menu-3', quantity: 1, price: 37500 }],
+        tableId: 'table-2',
+    },
+    {
+        id: 'order-3', tenant_id: 'tenant-1', branch_id: 'branch-1', user_id: 'user-3',
+        customerName: 'Chris Garcia', status: 'pending', total: 85000,
+        createdAt: new Date(Date.now() - 3 * 60 * 60 * 1000),
+        items: [{ id: 'oi-3-1', menuItemId: 'menu-5', quantity: 1, price: 85000 }],
+        tableId: 'table-3',
+    },
+    {
+        id: 'order-4', tenant_id: 'tenant-1', branch_id: 'branch-1', user_id: 'user-5',
+        customerName: 'Diana Miller', status: 'completed', total: 35000,
+        createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000),
+        items: [{ id: 'oi-4-1', menuItemId: 'menu-6', quantity: 1, price: 35000 }],
+        tableId: 'table-4',
+    },
+    {
+        id: 'order-5', tenant_id: 'tenant-1', branch_id: 'branch-1', user_id: 'user-3',
+        customerName: 'Ethan Jones', status: 'cancelled', total: 65000,
+        createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
+        items: [
+            { id: 'oi-5-1', menuItemId: 'menu-1', quantity: 1, price: 25000 },
+            { id: 'oi-5-2', menuItemId: 'menu-2', quantity: 1, price: 40000 },
+        ],
+    },
+    {
+        id: 'order-6', tenant_id: 'tenant-1', branch_id: 'branch-1', user_id: 'user-5',
+        customerName: 'Alex Doe', status: 'completed', total: 60000,
+        createdAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
+        items: [{ id: 'oi-6-1', menuItemId: 'menu-4', quantity: 2, price: 30000 }],
+    },
+    {
+        id: 'order-7', tenant_id: 'tenant-1', branch_id: 'branch-1', user_id: 'user-3',
+        customerName: 'Fiona Green', status: 'in-progress', total: 62500,
+        createdAt: new Date(),
+        items: [
+            { id: 'oi-7-1', menuItemId: 'menu-1', quantity: 1, price: 25000 },
+            { id: 'oi-7-2', menuItemId: 'menu-3', quantity: 1, price: 37500 },
+        ],
+        tableId: 'table-5',
+    },
 ];
 
 
