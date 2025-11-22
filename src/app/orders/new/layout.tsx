@@ -9,10 +9,10 @@ export default function NewOrderLayout({
     children: React.ReactNode;
 }) {
     return (
-        <AppLayout>
-            <NewOrderProvider>
+        <NewOrderProvider>
+            <AppLayout>
                 {children}
-            </NewOrderProvider>
-        </AppLayout>
+            </AppLayout>
+        </NewOrderProvider>
     );
 }
