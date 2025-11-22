@@ -23,6 +23,7 @@ import { useTheme } from "next-themes";
 import React from "react";
 import { useAuth } from "@/contexts/auth-context";
 import { useBranch } from "@/contexts/branch-context";
+import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 
 function BranchSwitcher() {
     const { availableBranches, activeBranch, setActiveBranch, isLoading } = useBranch();
@@ -72,6 +73,10 @@ export function AppHeader() {
     }
     return name.substring(0, 2);
   };
+  
+  if (!user) {
+    return null; // Should not happen in a protected route, but good practice
+  }
 
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 px-4 sm:px-6">
@@ -135,8 +140,11 @@ export function AppHeader() {
       
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="icon" className="rounded-full w-9 h-9">
-            <UserIcon className="h-5 w-5" />
+          <Button variant="ghost" size="icon" className="rounded-full w-9 h-9">
+            <Avatar className="h-9 w-9">
+                <AvatarImage src={user.avatarUrl} alt={user.name} />
+                <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
+            </Avatar>
             <span className="sr-only">Toggle user menu</span>
           </Button>
         </DropdownMenuTrigger>
