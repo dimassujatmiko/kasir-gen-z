@@ -1,7 +1,7 @@
 
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   DropdownMenu,
   DropdownMenuItem,
@@ -9,10 +9,6 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
-  DropdownMenuPortal,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { LogOut, User as UserIcon, Bell, Moon, Sun, ChevronsUpDown, Store, Check } from "lucide-react";
@@ -63,7 +59,7 @@ export function AppHeader() {
   const { notifications, markAsRead } = useNotification();
   const { setTheme, theme } = useTheme();
   const { logout, user } = useAuth();
-  const pathname = usePathname();
+  const router = useRouter();
   const unreadCount = notifications.filter(n => !n.read).length;
 
   const getInitials = (name: string) => {
@@ -151,8 +147,11 @@ export function AppHeader() {
         <DropdownMenuContent align="end">
           <DropdownMenuLabel>My Account</DropdownMenuLabel>
           <DropdownMenuSeparator />
-          <DropdownMenuItem>Settings</DropdownMenuItem>
-          <DropdownMenuItem>Support</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => router.push('/settings/profile')}>
+            <UserIcon className="mr-2 h-4 w-4" />
+            <span>Profile</span>
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled>Support</DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={logout}>
             <LogOut className="mr-2 h-4 w-4" />

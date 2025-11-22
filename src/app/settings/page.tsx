@@ -7,7 +7,7 @@ import { useEffect } from "react";
 export default function SettingsRedirectPage() {
   const router = useRouter();
   useEffect(() => {
-    router.replace('/settings/users');
+    router.replace('/settings/profile');
   }, [router]);
 
   return null;

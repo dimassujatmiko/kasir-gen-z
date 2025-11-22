@@ -118,10 +118,11 @@ const navGroups = {
         href: "/settings", 
         icon: Settings, 
         label: "Settings",
-        roles: ["owner"],
+        roles: ["owner", "admin"],
         subItems: [
-            { href: "/settings/branches", label: "Branches", icon: Building },
-            { href: "/settings/users", label: "User Management", icon: UserIcon, roles: ["owner"] },
+            { href: "/settings/profile", label: "Profile", icon: UserIcon },
+            { href: "/settings/branches", label: "Branches", icon: Building, roles: ["owner"] },
+            { href: "/settings/users", label: "User Management", icon: Users, roles: ["owner"] },
         ]
     },
   ]
@@ -132,14 +133,6 @@ export function AppSidebar() {
   const { user } = useAuth();
   const { activeBranch } = useBranch();
   const [openItems, setOpenItems] = React.useState<string[]>([]);
-
-  const getInitials = (name: string) => {
-    const names = name.split(" ");
-    if (names.length > 1) {
-      return names[0][0] + names[names.length - 1][0];
-    }
-    return name.substring(0, 2);
-  };
   
   if (!user) return null;
 
