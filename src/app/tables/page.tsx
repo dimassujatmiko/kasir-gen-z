@@ -1,147 +1,235 @@
-
 "use client";
 
-import React from "react";
-import { MoreHorizontal, Edit, Trash2, QrCode } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
+  LayoutDashboard,
+  ClipboardList,
+  Users,
+  Settings,
+  Store,
+  PlusCircle,
+  Package,
+  TrendingUp,
+  BookCopy,
+  ChefHat,
+  Contact,
+  Building,
   Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
-import { useRouter } from "next/navigation";
-import { QrCodeDialog } from "@/components/qr-code-dialog";
-import type { Table as TableType } from "@/lib/types";
-import { AddTableDialog } from "@/components/add-table-dialog";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuItem,
+  SidebarMenuButton,
+  SidebarSeparator,
+  SidebarFooter,
+  SidebarRail,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
+} from "./ui/sidebar";
+import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
+import * as React from "react";
 import { useBranch } from "@/contexts/branch-context";
 
-// Mock data is removed, we'll use empty arrays as placeholders
-const mockTables: TableType[] = [];
+const MenuIcon = (props: React.SVGProps<SVGSVGElement>) => (
+    <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" xmlSpace="preserve" style={{fillRule:'evenodd',clipRule:'evenodd',strokeLinecap:'round',strokeLinejoin:'round',strokeMiterlimit:2}} {...props}><path style={{fill:'none'}} d="M0 0h64v64H0z"/><path d="M14.936 21.814v2.849M14.936 29.221v3.419M14.936 36.628v3.419M14.936 44.035v3.418M14.936 51.442v2.448a2.11 2.11 0 0 0 2.11 2.11h29.91a2.11 2.11 0 0 0 2.109-2.11V9.11A2.112 2.112 0 0 0 46.956 7h-29.91a2.11 2.11 0 0 0-2.11 2.11v8.716" style={{fill:'none',stroke:'currentColor',strokeWidth:'2px'}}/><path d="M14.936 14.407h-2.039c-.814 0-1.474.749-1.474 1.673v.002c0 .963.688 1.744 1.536 1.744h4.989c.848 0 1.536-.781 1.536-1.744v-.002c0-.444-.156-.869-.432-1.183a1.389 1.389 0 0 0-1.042-.49M14.936 21.814h-2.039c-.814 0-1.474.749-1.474 1.673v.002c0 .963.688 1.744 1.536 1.744h4.989c.848 0 1.536-.781 1.536-1.744v-.002c0-.444-.156-.869-.432-1.183a1.389 1.389 0 0 0-1.042-.49M14.936 29.221h-2.039c-.814 0-1.474.749-1.474 1.673v.002c0 .963.688 1.744 1.536 1.744h4.989c.848 0 1.536-.781 1.536-1.744v-.002c0-.444-.156-.869-.432-1.183a1.389 1.389 0 0 0-1.042-.49M14.936 36.628h-2.039c-.814 0-1.474.749-1.474 1.673v.002c0 .963.688 1.744 1.536 1.744h4.989c.848 0 1.536-.781 1.536-1.744v-.002c0-.444-.156-.869-.432-1.183a1.389 1.389 0 0 0-1.042-.49M14.936 44.035h-2.039c-.814 0-1.474.749-1.474 1.673v.002c0 .963.688 1.743 1.536 1.743h4.989c.848 0 1.536-.78 1.536-1.743v-.002c0-.444-.156-.869-.432-1.183a1.389 1.389 0 0 0-1.042-.49M36.331 17.819a9.142 9.142 0 0 0 .21-2.53 1.929 1.929 0 0 0-3.458-1.129c-2.342 2.937-5.743 7.348-7.889 10.132a3.823 3.823 0 0 0 .268 4.982l.002.001a3.877 3.877 0 0 0 5.289.288l9.572-8.022a1.992 1.992 0 0 0-1.093-3.509c-2.417-.196-5.528.268-8.188 3.041-.693.722-2.348 2.562-4.015 8.895" style={{fill:'none',strokeWidth:'2px'}}/><path d="M35.423 13.514a1.043 1.043 0 0 1 1.518 0c.112.116.195.253.247.398a1.042 1.042 0 0 1 1.446.069c.139.145.232.32.279.505.38-.146.824-.059 1.129.259.305.318.388.781.249 1.177.177.049.345.146.484.291.395.412.417 1.068.066 1.507.139.055.27.14.382.257a1.154 1.154 0 0 1 0 1.583M24.472 49.163h15.057M28.99 42.326h6.022M28.99 38.337h6.022M49.065 8.14h.894c1.17 0 2.118 1.076 2.118 2.404v41.912c0 1.328-.948 2.404-2.118 2.404h-.894" style={{fill:'none',strokeWidth:'2px'}}/></svg>
+);
 
-export default function TablesPage() {
+
+const mainNavItems = [
+  { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
+  { 
+    href: "/cashier", 
+    icon: Contact, 
+    label: "Cashier", 
+    roles: ["owner", "admin", "kasir"] 
+  },
+  { href: "/orders", icon: ClipboardList, label: "Orders" },
+  {
+    href: "/kitchen",
+    icon: ChefHat,
+    label: "Kitchen Display",
+    roles: ["owner", "admin", "barista", "waiter"],
+  },
+  {
+    href: "/menu",
+    icon: MenuIcon,
+    label: "Menu",
+    roles: ["owner", "admin"],
+  },
+  {
+    href: "/recipes",
+    icon: BookCopy,
+    label: "Recipes",
+    roles: ["owner", "admin"],
+  },
+  {
+    href: "/inventory",
+    icon: Package,
+    label: "Inventory",
+    roles: ["owner", "admin"],
+  },
+  {
+    href: "/reports", 
+    icon: TrendingUp, 
+    label: "Reports", 
+    roles: ["owner", "admin"] 
+  },
+  {
+    href: "/suppliers",
+    icon: Users,
+    label: "Suppliers",
+    roles: ["owner", "admin"],
+  },
+  { href: "/team", icon: Users, label: "Team" },
+];
+
+const settingsNavItems = [
+    { 
+        href: "/settings", 
+        icon: Settings, 
+        label: "Settings",
+        roles: ["owner", "admin"],
+        subItems: [
+            { href: "/branches", label: "Branches", icon: Building, roles: ["owner"] },
+            { href: "/tables", label: "Tables", icon: Table, roles: ["owner", "admin"] },
+        ]
+    },
+]
+
+export function AppSidebar() {
+  const pathname = usePathname();
   const { user } = useAuth();
   const { activeBranch } = useBranch();
-  const router = useRouter();
-  const [selectedTable, setSelectedTable] = React.useState<TableType | null>(null);
-  const [isAddTableDialogOpen, setAddTableDialogOpen] = React.useState(false);
+  const [openItems, setOpenItems] = React.useState<string[]>([]);
 
-  const branchTables = React.useMemo(() => {
-    return mockTables.filter(t => t.branch_id === activeBranch?.id);
-  }, [activeBranch]);
-
-  React.useEffect(() => {
-    if (user && user.role !== 'owner' && user.role !== 'admin') {
-      router.push('/dashboard');
+  const getInitials = (name: string) => {
+    const names = name.split(" ");
+    if (names.length > 1) {
+      return names[0][0] + names[names.length - 1][0];
     }
-  }, [user, router]);
+    return name.substring(0, 2);
+  };
+  
+  if (!user) return null;
 
-  if (!user || (user.role !== 'owner' && user.role !== 'admin')) {
-    return <div className="flex h-full items-center justify-center"><p>Access Denied</p></div>;
+  const isActive = (href: string) => {
+    return pathname === href;
   }
+  const isParentActive = (href: string) => {
+    return pathname.startsWith(href);
+  }
+  
+  React.useEffect(() => {
+    const activeParent = settingsNavItems.find(item => isParentActive(item.href) && !isActive(item.href));
+    if (activeParent) {
+        setOpenItems(prev => [...new Set([...prev, activeParent.href])]);
+    }
+  }, [pathname]);
+
+  const userHasAccess = (item: { roles?: string[] }) => {
+    return !item.roles || item.roles.includes(user.role);
+  };
+
 
   return (
-    <>
-      <QrCodeDialog 
-        table={selectedTable}
-        open={!!selectedTable}
-        onOpenChange={(open) => !open && setSelectedTable(null)}
-      />
-      <div className="space-y-8">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight font-headline">
-              Tables & Layout
-            </h1>
-            <p className="text-muted-foreground">
-              Manage tables and customer seating for {activeBranch?.name}.
-            </p>
+    <Sidebar
+      variant="sidebar"
+      collapsible="offcanvas"
+      className="group"
+    >
+      <SidebarRail />
+      <SidebarHeader>
+        <div className="flex items-center gap-3 p-2">
+          <div className="bg-primary p-2 rounded-lg">
+            <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" xmlSpace="preserve" style={{fillRule:'evenodd',clipRule:'evenodd',strokeLinecap:'round',strokeLinejoin:'round',strokeMiterlimit:2}} className="h-6 w-6 text-primary-foreground stroke-current"><path style={{fill:'none'}} d="M0 0h64v64H0z"/><path d="M14.936 21.814v2.849M14.936 29.221v3.419M14.936 36.628v3.419M14.936 44.035v3.418M14.936 51.442v2.448a2.11 2.11 0 0 0 2.11 2.11h29.91a2.11 2.11 0 0 0 2.109-2.11V9.11A2.112 2.112 0 0 0 46.956 7h-29.91a2.11 2.11 0 0 0-2.11 2.11v8.716" style={{fill:'none',strokeWidth:'2px'}}/><path d="M14.936 14.407h-2.039c-.814 0-1.474.749-1.474 1.673v.002c0 .963.688 1.744 1.536 1.744h4.989c.848 0 1.536-.781 1.536-1.744v-.002c0-.444-.156-.869-.432-1.183a1.389 1.389 0 0 0-1.042-.49M14.936 21.814h-2.039c-.814 0-1.474.749-1.474 1.673v.002c0 .963.688 1.744 1.536 1.744h4.989c.848 0 1.536-.781 1.536-1.744v-.002c0-.444-.156-.869-.432-1.183a1.389 1.389 0 0 0-1.042-.49M14.936 29.221h-2.039c-.814 0-1.474.749-1.474 1.673v.002c0 .963.688 1.744 1.536 1.744h4.989c.848 0 1.536-.781 1.536-1.744v-.002c0-.444-.156-.869-.432-1.183a1.389 1.389 0 0 0-1.042-.49M14.936 36.628h-2.039c-.814 0-1.474.749-1.474 1.673v.002c0 .963.688 1.744 1.536 1.744h4.989c.848 0 1.536-.781 1.536-1.744v-.002c0-.444-.156-.869-.432-1.183a1.389 1.389 0 0 0-1.042-.49M14.936 44.035h-2.039c-.814 0-1.474.749-1.474 1.673v.002c0 .963.688 1.743 1.536 1.743h4.989c.848 0 1.536-.78 1.536-1.743v-.002c0-.444-.156-.869-.432-1.183a1.389 1.389 0 0 0-1.042-.49M36.331 17.819a9.142 9.142 0 0 0 .21-2.53 1.929 1.929 0 0 0-3.458-1.129c-2.342 2.937-5.743 7.348-7.889 10.132a3.823 3.823 0 0 0 .268 4.982l.002.001a3.877 3.877 0 0 0 5.289.288l9.572-8.022a1.992 1.992 0 0 0-1.093-3.509c-2.417-.196-5.528.268-8.188 3.041-.693.722-2.348 2.562-4.015 8.895" style={{fill:'none',strokeWidth:'2px'}}/><path d="M35.423 13.514a1.043 1.043 0 0 1 1.518 0c.112.116.195.253.247.398a1.042 1.042 0 0 1 1.446.069c.139.145.232.32.279.505.38-.146.824-.059 1.129.259.305.318.388.781.249 1.177.177.049.345.146.484.291.395.412.417 1.068.066 1.507.139.055.27.14.382.257a1.154 1.154 0 0 1 0 1.583M24.472 49.163h15.057M28.99 42.326h6.022M28.99 38.337h6.022M49.065 8.14h.894c1.17 0 2.118 1.076 2.118 2.404v41.912c0 1.328-.948 2.404-2.118 2.404h-.894" style={{fill:'none',strokeWidth:'2px'}}/></svg>
           </div>
-          <AddTableDialog open={isAddTableDialogOpen} onOpenChange={setAddTableDialogOpen} />
+          <div className="flex flex-col group-data-[collapsible=icon]:hidden">
+            <span className="font-headline text-lg font-semibold">
+                {activeBranch?.name || "MultyTenant"}
+            </span>
+            <span className="text-xs text-muted-foreground">
+                {activeBranch?.location}
+            </span>
+          </div>
         </div>
+      </SidebarHeader>
+      
+      <SidebarContent className="p-2">
+        <SidebarMenu>
+          {mainNavItems.map((item) =>
+            userHasAccess(item) ? (
+              <SidebarMenuItem key={item.href}>
+                <SidebarMenuButton
+                    asChild
+                    size="lg"
+                    isActive={isActive(item.href)}
+                    tooltip={item.label}
+                >
+                  <Link href={item.href}>
+                    <item.icon />
+                    <span>{item.label}</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            ) : null
+          )}
+        </SidebarMenu>
+        <SidebarSeparator />
+         <SidebarMenu>
+          {settingsNavItems.map((item) =>
+            userHasAccess(item) ? (
+              <SidebarMenuItem key={item.href}>
+                 <SidebarMenuButton
+                    asChild
+                    size="lg"
+                    isActive={isActive(item.href) || (isParentActive(item.href) && !isActive(item.href))}
+                    tooltip={item.label}
+                  >
+                    <Link href={item.href}>
+                        <item.icon />
+                        <span>{item.label}</span>
+                    </Link>
+                  </SidebarMenuButton>
+                  {(isParentActive(item.href) || openItems.includes(item.href)) && (
+                    <SidebarMenuSub>
+                        {item.subItems?.map(subItem => 
+                          userHasAccess(subItem) ? (
+                            <SidebarMenuSubItem key={subItem.href}>
+                                <SidebarMenuSubButton href={`/settings${subItem.href}`} isActive={isActive(`/settings${subItem.href}`)}>
+                                    <subItem.icon/>
+                                    <span>{subItem.label}</span>
+                                </SidebarMenuSubButton>
+                            </SidebarMenuSubItem>
+                          ) : null
+                        )}
+                    </SidebarMenuSub>
+                  )}
+              </SidebarMenuItem>
+            ) : null
+          )}
+        </SidebarMenu>
+      </SidebarContent>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="font-headline text-2xl">Your Tables</CardTitle>
-            <CardDescription>
-              A list of all tables in this branch. Generate QR codes for customer self-service.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Table Name</TableHead>
-                  <TableHead>Capacity</TableHead>
-                  <TableHead>QR Code</TableHead>
-                  <TableHead>
-                    <span className="sr-only">Actions</span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {branchTables.map((table) => (
-                  <TableRow key={table.id}>
-                    <TableCell className="font-medium">{table.name}</TableCell>
-                    <TableCell>{table.capacity} people</TableCell>
-                    <TableCell>
-                      <Button variant="outline" size="sm" onClick={() => setSelectedTable(table)}>
-                        <QrCode className="mr-2 h-4 w-4" />
-                        Show QR
-                      </Button>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button aria-haspopup="true" size="icon" variant="ghost">
-                            <MoreHorizontal className="h-4 w-4" />
-                            <span className="sr-only">Toggle menu</span>
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                          <DropdownMenuItem>
-                              <Edit className="mr-2 h-4 w-4" />
-                              <span>Edit</span>
-                          </DropdownMenuItem>
-                          <DropdownMenuItem className="text-destructive focus:text-destructive">
-                              <Trash2 className="mr-2 h-4 w-4" />
-                              <span>Delete</span>
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {branchTables.length === 0 && (
-                    <TableRow>
-                        <TableCell colSpan={4} className="text-center h-24">
-                            No tables found for this branch.
-                        </TableCell>
-                    </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      </div>
-    </>
+      <SidebarSeparator />
+
+      <SidebarFooter className="p-2">
+        <div className="flex items-center gap-3 p-2 rounded-md group-data-[collapsible=icon]:justify-center">
+            <Avatar className="h-9 w-9">
+              <AvatarImage src={user.avatarUrl} alt={user.name} data-ai-hint="person portrait" />
+              <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
+            </Avatar>
+            <div className="flex flex-col group-data-[collapsible=icon]:hidden overflow-hidden">
+                <p className="text-sm font-medium truncate">{user.name}</p>
+                <p className="text-xs text-sidebar-foreground/70 truncate">{user.email}</p>
+            </div>
+        </div>
+      </SidebarFooter>
+    </Sidebar>
   );
 }

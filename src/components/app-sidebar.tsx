@@ -16,6 +16,7 @@ import {
   ChefHat,
   Contact,
   Building,
+  Table,
 } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 import {
@@ -96,8 +97,8 @@ const settingsNavItems = [
         label: "Settings",
         roles: ["owner", "admin"],
         subItems: [
-            { href: "/branches", label: "Branches", roles: ["owner"] },
-            { href: "/tables", label: "Tables" },
+            { href: "/branches", label: "Branches", icon: Building, roles: ["owner"] },
+            { href: "/tables", label: "Tables", icon: Table, roles: ["owner", "admin"] },
         ]
     },
 ]
@@ -202,6 +203,7 @@ export function AppSidebar() {
                           userHasAccess(subItem) ? (
                             <SidebarMenuSubItem key={subItem.href}>
                                 <SidebarMenuSubButton href={`/settings${subItem.href}`} isActive={isActive(`/settings${subItem.href}`)}>
+                                    <subItem.icon/>
                                     <span>{subItem.label}</span>
                                 </SidebarMenuSubButton>
                             </SidebarMenuSubItem>
