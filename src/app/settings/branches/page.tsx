@@ -60,12 +60,6 @@ export default function BranchesPage() {
   }
 
   return (
-    <>
-      <AddBranchDialog 
-        open={isAddBranchDialogOpen} 
-        onOpenChange={setAddBranchDialogOpen}
-        onSuccess={handleSuccess}
-      />
       <div className="space-y-8">
         <div className="flex items-center justify-between">
           <div>
@@ -145,6 +139,5 @@ export default function BranchesPage() {
           </CardContent>
         </Card>
       </div>
-    </>
   );
 }
