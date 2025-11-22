@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -33,18 +34,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       </div>
     );
   }
-  
-  if (!activeBranch) {
-    return (
-       <div className="flex h-screen w-screen items-center justify-center">
-        <div className="flex flex-col items-center gap-4 text-center">
-            <h2 className="text-2xl font-semibold">No Active Branch</h2>
-            <p className="text-muted-foreground">Please select a branch to continue or contact an administrator.</p>
-             <AppHeader />
-        </div>
-      </div>
-    )
-  }
 
   return (
     <SidebarProvider>
@@ -53,7 +42,16 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <AppHeader />
           <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto">
             <div className="max-w-screen-2xl mx-auto">
-              {children}
+              {!activeBranch ? (
+                 <div className="flex h-[calc(100vh-10rem)] w-full items-center justify-center">
+                    <div className="flex flex-col items-center gap-4 text-center">
+                        <h2 className="text-2xl font-semibold">No Active Branch</h2>
+                        <p className="text-muted-foreground">Please select a branch to continue or contact an administrator.</p>
+                    </div>
+                </div>
+              ) : (
+                children
+              )}
             </div>
           </main>
         </SidebarInset>
