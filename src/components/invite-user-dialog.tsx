@@ -34,6 +34,7 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { UserRole } from "@/lib/types";
+import { useBranch } from "@/contexts/branch-context";
 
 const inviteSchema = z.object({
   email: z.string().email({ message: "Please enter a valid email address." }),
@@ -57,6 +58,7 @@ interface InviteUserDialogProps {
 
 export function InviteUserDialog({ open, onOpenChange }: InviteUserDialogProps) {
   const { toast } = useToast();
+  const { activeBranch } = useBranch();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   
   const form = useForm<InviteFormValues>({
@@ -69,14 +71,14 @@ export function InviteUserDialog({ open, onOpenChange }: InviteUserDialogProps) 
   const onSubmit = async (data: InviteFormValues) => {
     setIsSubmitting(true);
     // In a real app, you would send an invitation email or add the user to a database.
-    console.log("Inviting user:", data);
+    console.log("Inviting user:", { ...data, branchId: activeBranch?.id });
     
     // Simulate API call
     await new Promise(resolve => setTimeout(resolve, 1000));
     
     toast({
       title: "Invitation Sent",
-      description: `An invitation has been sent to ${data.email}.`,
+      description: `An invitation for ${activeBranch?.name} has been sent to ${data.email}.`,
     });
     setIsSubmitting(false);
     onOpenChange(false);
@@ -95,7 +97,7 @@ export function InviteUserDialog({ open, onOpenChange }: InviteUserDialogProps) 
         <DialogHeader>
           <DialogTitle>Invite a new team member</DialogTitle>
           <DialogDescription>
-            Enter the email and assign a role for the new member. They will receive an email to set up their account.
+            Invite a new member to <span className="font-semibold text-foreground">{activeBranch?.name}</span>. They will receive an email to set up their account.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -138,6 +140,7 @@ export function InviteUserDialog({ open, onOpenChange }: InviteUserDialogProps) 
               )}
             />
              <DialogFooter>
+                <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
                 <Button type="submit" disabled={isSubmitting}>
                     {isSubmitting ? "Sending..." : "Send Invitation"}
                 </Button>
