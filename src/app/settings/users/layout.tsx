@@ -1,3 +1,4 @@
-import AppLayout from "../../dashboard/layout";
 
-export default AppLayout;
+export default function UsersLayout({ children }: { children: React.ReactNode }) {
+  return <>{children}</>;
+}
