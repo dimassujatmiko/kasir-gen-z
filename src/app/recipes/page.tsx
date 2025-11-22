@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { PlusCircle, MoreHorizontal, Edit, Trash2, BookCopy } from "lucide-react";
+import { MoreHorizontal, Edit, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -29,10 +29,12 @@ import { mockRecipes, mockIngredients } from "@/lib/mock-data";
 import { useAuth } from "@/contexts/auth-context";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
+import { AddRecipeDialog } from "@/components/add-recipe-dialog";
 
 export default function RecipesPage() {
   const { user } = useAuth();
   const router = useRouter();
+  const [isAddRecipeDialogOpen, setAddRecipeDialogOpen] = React.useState(false);
 
   React.useEffect(() => {
     if (user && user.role !== 'owner' && user.role !== 'admin') {
@@ -59,10 +61,7 @@ export default function RecipesPage() {
             Manage the recipes for your menu items.
           </p>
         </div>
-        <Button onClick={() => router.push('/recipes/add')}>
-          <PlusCircle className="mr-2 h-4 w-4" />
-          Add Recipe
-        </Button>
+        <AddRecipeDialog open={isAddRecipeDialogOpen} onOpenChange={setAddRecipeDialogOpen} />
       </div>
 
       <Card>
