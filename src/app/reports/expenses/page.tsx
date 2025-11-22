@@ -22,17 +22,25 @@ import {
 import { formatCurrency } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { ManageExpenseCategoriesDialog } from "@/components/manage-expense-categories-dialog";
+import { AddExpenseDialog } from "@/components/add-expense-dialog";
+import type { Expense } from "@/lib/types";
 
 // This is a placeholder. In a real app, this would come from a database.
-const mockExpenses = [
-    { id: 'exp-1', date: new Date('2024-07-20'), category: 'Gaji', description: 'Gaji Karyawan Juli', amount: 15000000 },
-    { id: 'exp-2', date: new Date('2024-07-15'), category: 'Sewa', description: 'Sewa Ruko Bulan Juli', amount: 5000000 },
-    { id: 'exp-3', date: new Date('2024-07-10'), category: 'Listrik & Air', description: 'Tagihan PLN & PDAM', amount: 1250000 },
-    { id: 'exp-4', date: new Date('2024-07-05'), category: 'Pemasaran', description: 'Iklan Media Sosial', amount: 750000 },
+const mockExpensesData: Expense[] = [
+    { id: 'exp-1', date: new Date('2024-07-20'), category: 'Gaji', description: 'Gaji Karyawan Juli', amount: 15000000, tenant_id: 'tenant-1', branch_id: 'branch-1' },
+    { id: 'exp-2', date: new Date('2024-07-15'), category: 'Sewa', description: 'Sewa Ruko Bulan Juli', amount: 5000000, tenant_id: 'tenant-1', branch_id: 'branch-1' },
+    { id: 'exp-3', date: new Date('2024-07-10'), category: 'Listrik & Air', description: 'Tagihan PLN & PDAM', amount: 1250000, tenant_id: 'tenant-1', branch_id: 'branch-1' },
+    { id: 'exp-4', date: new Date('2024-07-05'), category: 'Pemasaran', description: 'Iklan Media Sosial', amount: 750000, tenant_id: 'tenant-1', branch_id: 'branch-1' },
 ];
 
 export default function ExpensesPage() {
   const [isCategoriesDialogOpen, setCategoriesDialogOpen] = React.useState(false);
+  const [isAddExpenseDialogOpen, setAddExpenseDialogOpen] = React.useState(false);
+  const [expenses, setExpenses] = React.useState<Expense[]>(mockExpensesData);
+
+  const handleAddExpense = (newExpense: Expense) => {
+    setExpenses(prev => [newExpense, ...prev].sort((a, b) => b.date.getTime() - a.date.getTime()));
+  }
 
   return (
     <div className="space-y-8">
@@ -52,10 +60,11 @@ export default function ExpensesPage() {
                     Kelola Kategori
                 </Button>
             </ManageExpenseCategoriesDialog>
-            <Button>
-              <PlusCircle className="mr-2 h-4 w-4" />
-              Tambah Pengeluaran
-            </Button>
+            <AddExpenseDialog 
+              open={isAddExpenseDialogOpen}
+              onOpenChange={setAddExpenseDialogOpen}
+              onSuccess={handleAddExpense}
+            />
         </div>
       </div>
 
@@ -77,7 +86,7 @@ export default function ExpensesPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {mockExpenses.map((expense) => (
+              {expenses.map((expense) => (
                 <TableRow key={expense.id}>
                   <TableCell>{expense.date.toLocaleDateString()}</TableCell>
                   <TableCell>
@@ -87,7 +96,7 @@ export default function ExpensesPage() {
                   <TableCell className="text-right">{formatCurrency(expense.amount)}</TableCell>
                 </TableRow>
               ))}
-              {mockExpenses.length === 0 && (
+              {expenses.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={4} className="h-24 text-center">
                     Belum ada data pengeluaran.

@@ -39,6 +39,16 @@ export interface ExpenseCategory {
   tenant_id: string;
 }
 
+export interface Expense {
+  id: string;
+  date: Date;
+  category: string;
+  description: string;
+  amount: number;
+  tenant_id: string;
+  branch_id: string;
+}
+
 export interface Table {
   id: string;
   name: string;
