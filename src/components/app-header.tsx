@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import {
   DropdownMenu,
   DropdownMenuItem,
@@ -9,24 +10,82 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { useAuth } from "@/contexts/auth-context";
-import { LogOut, User as UserIcon, Bell, Moon, Sun } from "lucide-react";
+import { LogOut, User as UserIcon, Bell, Moon, Sun, Search, X } from "lucide-react";
 import { SidebarTrigger } from "./ui/sidebar";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { useNotification } from "@/contexts/notification-context";
 import { useTheme } from "next-themes";
+import { Input } from "./ui/input";
+import { useNewOrder } from "@/contexts/new-order-context";
+import React from "react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "./ui/select";
+import { mockMenuCategories } from "@/lib/mock-data";
+
+
+function NewOrderFilters() {
+  const { 
+    searchTerm, 
+    setSearchTerm, 
+    selectedCategory, 
+    setSelectedCategory 
+  } = useNewOrder();
+
+  return (
+    <div className="flex items-center gap-4 flex-1">
+       <div className="relative flex-1 md:grow-0">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+          <Input
+              placeholder="Search menu items..."
+              className="pl-10 w-full md:w-[200px] lg:w-[300px]"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+          />
+           {searchTerm && (
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7"
+              onClick={() => setSearchTerm('')}
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          )}
+      </div>
+      <Select onValueChange={(value) => setSelectedCategory(value === 'all' ? null : value)} value={selectedCategory || 'all'}>
+          <SelectTrigger className="w-[180px]">
+              <SelectValue placeholder="Select Category" />
+          </SelectTrigger>
+          <SelectContent>
+              <SelectItem value="all">All Categories</SelectItem>
+              {mockMenuCategories.map((category) => (
+                  <SelectItem key={category.id} value={category.name}>
+                      {category.name}
+                  </SelectItem>
+              ))}
+          </SelectContent>
+      </Select>
+    </div>
+  );
+}
 
 export function AppHeader() {
-  const { user, logout } = useAuth();
   const { notifications, markAsRead } = useNotification();
   const { setTheme, theme } = useTheme();
   const unreadCount = notifications.filter(n => !n.read).length;
+  const pathname = usePathname();
+  const isNewOrderPage = pathname === "/orders/new";
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 px-4 py-2 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
+    <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 px-4 sm:px-6">
       <SidebarTrigger />
-      <div className="flex-1" />
+
+      {isNewOrderPage ? <NewOrderFilters /> : <div className="flex-1" />}
 
       <Button
         variant="outline"
@@ -79,7 +138,6 @@ export function AppHeader() {
           </div>
         </PopoverContent>
       </Popover>
-
     </header>
   );
 }

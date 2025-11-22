@@ -29,6 +29,7 @@ import { useNotification } from "@/contexts/notification-context";
 import { type MenuItem, type MenuCategory, type Order } from "@/lib/types";
 import { formatCurrency } from "@/lib/utils";
 import { useAuth } from "@/contexts/auth-context";
+import { useNewOrder } from "@/contexts/new-order-context";
 
 type OrderItem = MenuItem & { quantity: number };
 
@@ -37,12 +38,12 @@ export default function NewOrderPage() {
   const { toast } = useToast();
   const { user } = useAuth();
   const { addNotification } = useNotification();
+  const { searchTerm, selectedCategory } = useNewOrder();
+
   const [orderItems, setOrderItems] = React.useState<OrderItem[]>([]);
   const [customerName, setCustomerName] = React.useState("");
   const [tableId, setTableId] = React.useState<string | undefined>();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
-  const [selectedCategory, setSelectedCategory] = React.useState<string | null>(null);
-  const [searchTerm, setSearchTerm] = React.useState("");
 
   const handleAddItem = (item: MenuItem) => {
     setOrderItems((prevItems) => {
@@ -179,50 +180,15 @@ export default function NewOrderPage() {
   }, [selectedCategory, searchTerm]);
 
   const displayedCategories = React.useMemo(() => {
-    if (searchTerm && filteredMenuItems.length > 0) {
-        const categoryNames = new Set(filteredMenuItems.map(item => item.category));
-        return mockMenuCategories.filter(cat => categoryNames.has(cat.name));
-    }
-    if (selectedCategory) {
-      return mockMenuCategories.filter(cat => cat.name === selectedCategory);
-    }
-    return mockMenuCategories;
-  }, [selectedCategory, searchTerm, filteredMenuItems]);
+    const categoryNames = new Set(filteredMenuItems.map(item => item.category));
+    return mockMenuCategories.filter(cat => categoryNames.has(cat.name));
+  }, [filteredMenuItems]);
 
 
   return (
     <div className="grid md:grid-cols-3 gap-8">
       {/* Menu Items Column */}
       <div className="md:col-span-2 space-y-6">
-        <div className="space-y-4">
-            <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                <Input
-                    placeholder="Search menu items..."
-                    className="pl-10"
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                />
-            </div>
-            <div className="flex flex-wrap gap-2">
-                <Button
-                    variant={!selectedCategory ? 'default' : 'outline'}
-                    onClick={() => setSelectedCategory(null)}
-                >
-                    All
-                </Button>
-                {mockMenuCategories.map((category) => (
-                    <Button
-                        key={category.id}
-                        variant={selectedCategory === category.name ? 'default' : 'outline'}
-                        onClick={() => setSelectedCategory(category.name)}
-                    >
-                        {category.name}
-                    </Button>
-                ))}
-            </div>
-        </div>
-
         <div className="space-y-8">
             {displayedCategories.map((category) => (
             <div key={category.id}>
