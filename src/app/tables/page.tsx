@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { PlusCircle, MoreHorizontal, Edit, Trash2, QrCode } from "lucide-react";
+import { MoreHorizontal, Edit, Trash2, QrCode } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -30,11 +30,14 @@ import { useAuth } from "@/contexts/auth-context";
 import { useRouter } from "next/navigation";
 import { QrCodeDialog } from "@/components/qr-code-dialog";
 import type { Table as TableType } from "@/lib/types";
+import { AddTableDialog } from "@/components/add-table-dialog";
 
 export default function TablesPage() {
   const { user } = useAuth();
   const router = useRouter();
   const [selectedTable, setSelectedTable] = React.useState<TableType | null>(null);
+  const [isAddTableDialogOpen, setAddTableDialogOpen] = React.useState(false);
+
 
   React.useEffect(() => {
     if (user && user.role !== 'owner' && user.role !== 'admin') {
@@ -63,10 +66,7 @@ export default function TablesPage() {
               Manage your coffee shop's tables and customer seating.
             </p>
           </div>
-          <Button>
-            <PlusCircle className="mr-2 h-4 w-4" />
-            Add Table
-          </Button>
+          <AddTableDialog open={isAddTableDialogOpen} onOpenChange={setAddTableDialogOpen} />
         </div>
 
         <Card>
