@@ -73,8 +73,8 @@ export function AddMenuItemDialog({ open, onOpenChange, categories }: AddMenuIte
   const { register, control, reset } = form;
 
   const onSubmit = async (data: AddMenuItemFormValues) => {
-    if (!user?.tenant_id) {
-      toast({ variant: "destructive", title: "Error", description: "User not authenticated."});
+    if (!user?.tenant_id) { // <-- GUARD CLAUSE
+      toast({ variant: "destructive", title: "Error", description: "User not authenticated or tenant ID is missing."});
       return;
     }
     setIsSubmitting(true);

@@ -40,7 +40,7 @@ export default function MenuPage() {
   }, [user, router]);
   
   React.useEffect(() => {
-    if (!user?.tenant_id) return;
+    if (!user?.tenant_id) return; // <-- GUARD CLAUSE
     
     setIsLoading(true);
     const q = query(collection(db, "menuItems"), where("tenant_id", "==", user.tenant_id));
@@ -58,12 +58,14 @@ export default function MenuPage() {
   }, [user?.tenant_id]);
 
   React.useEffect(() => {
-    if (!user?.tenant_id) return;
+    if (!user?.tenant_id) return; // <-- GUARD CLAUSE
     
     const catQuery = query(collection(db, "menuCategories"), where("tenant_id", "==", user.tenant_id));
     const unsubscribeCats = onSnapshot(catQuery, (querySnapshot) => {
       const catsData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuCategory));
       setCategories(catsData);
+    }, (error) => {
+      console.error("Error fetching menu categories:", error);
     });
 
     return () => unsubscribeCats();
