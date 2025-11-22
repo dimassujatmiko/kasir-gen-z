@@ -1,3 +1,4 @@
-import AppLayout from "../../dashboard/layout";
 
-export default AppLayout;
+export default function SalesLayout({ children }: { children: React.ReactNode }) {
+  return <>{children}</>;
+}
