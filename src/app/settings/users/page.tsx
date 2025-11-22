@@ -2,7 +2,7 @@
 "use client";
 
 import React from "react";
-import { MoreHorizontal, Edit, ShieldCheck } from "lucide-react";
+import { MoreHorizontal, Edit } from "lucide-react";
 import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -32,6 +32,7 @@ import { UserRole, User } from "@/lib/types";
 import { InviteUserDialog } from "@/components/invite-user-dialog";
 import { useAuth } from "@/contexts/auth-context";
 import { useRouter } from "next/navigation";
+import { EditUserDialog } from "@/components/edit-user-dialog";
 
 const roleVariant: Record<UserRole, "default" | "secondary" | "outline"> = {
     owner: "default",
@@ -47,6 +48,8 @@ export default function UsersPage() {
   const { user } = useAuth();
   const router = useRouter();
   const [isInviteDialogOpen, setInviteDialogOpen] = React.useState(false);
+  const [isEditDialogOpen, setEditDialogOpen] = React.useState(false);
+  const [selectedUser, setSelectedUser] = React.useState<User | null>(null);
   const [users, setUsers] = React.useState<User[]>([]);
 
   React.useEffect(() => {
@@ -55,12 +58,31 @@ export default function UsersPage() {
     }
   }, [user, router]);
   
+  const handleEditClick = (userToEdit: User) => {
+    setSelectedUser(userToEdit);
+    setEditDialogOpen(true);
+  }
+
+  const handleUpdateUser = (updatedUser: User) => {
+    setUsers(prevUsers => prevUsers.map(u => u.id === updatedUser.id ? updatedUser : u));
+  }
+
   if (!user || user.role !== 'owner') {
     return <div className="flex h-full items-center justify-center"><p>Access Denied. Only owners can manage all users.</p></div>;
   }
 
   return (
     <>
+      <InviteUserDialog 
+        open={isInviteDialogOpen}
+        onOpenChange={setInviteDialogOpen}
+      />
+      <EditUserDialog 
+        userToEdit={selectedUser}
+        open={isEditDialogOpen}
+        onOpenChange={setEditDialogOpen}
+        onUserUpdate={handleUpdateUser}
+      />
       <div className="space-y-8">
         <div className="flex items-center justify-between">
           <div>
@@ -124,18 +146,15 @@ export default function UsersPage() {
                     <TableCell className="text-right">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button aria-haspopup="true" size="icon" variant="ghost">
+                          <Button aria-haspopup="true" size="icon" variant="ghost" disabled={u.id === user.id}>
                             <MoreHorizontal className="h-4 w-4" />
                             <span className="sr-only">Toggle menu</span>
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                          <DropdownMenuItem>
-                            <Edit className="mr-2 h-4 w-4" /> Edit Role
-                          </DropdownMenuItem>
-                          <DropdownMenuItem>
-                            <ShieldCheck className="mr-2 h-4 w-4" /> Manage Branch Access
+                          <DropdownMenuItem onSelect={() => handleEditClick(u)}>
+                            <Edit className="mr-2 h-4 w-4" /> Edit User
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>

@@ -34,7 +34,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { UserRole, Branch } from "@/lib/types";
+import { UserRole } from "@/lib/types";
 import { useBranch } from "@/contexts/branch-context";
 import { useAuth } from "@/contexts/auth-context";
 import { Checkbox } from "./ui/checkbox";
@@ -49,7 +49,7 @@ const inviteSchema = z.object({
 
 type InviteFormValues = z.infer<typeof inviteSchema>;
 
-const roles: { value: Exclude<UserRole, "owner">; label: string }[] = [
+export const roles: { value: Exclude<UserRole, "owner">; label: string }[] = [
   { value: "admin", label: "Admin" },
   { value: "hr", label: "HR" },
   { value: "kasir", label: "Kasir" },
