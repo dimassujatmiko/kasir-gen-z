@@ -90,15 +90,18 @@ const navGroups = {
       label: "Keuangan", 
       roles: ["owner", "admin"] 
     },
-     { 
-      href: "/payroll", 
-      icon: Wallet, 
-      label: "Payroll", 
-      roles: ["owner", "admin"] 
+    {
+      href: "/hrd",
+      icon: Users,
+      label: "HRD",
+      subItems: [
+        { href: "/team", label: "Anggota Tim", icon: Users },
+        { href: "/payroll", label: "Penggajian", icon: Wallet, roles: ["owner", "admin"] },
+        { href: "/settings/users", label: "Manajemen Pengguna", icon: User, roles: ["owner"] },
+      ]
     },
   ],
   setup: [
-    { href: "/team", icon: Users, label: "Team" },
     {
       href: "/suppliers",
       icon: Contact,
@@ -118,7 +121,6 @@ const navGroups = {
         roles: ["owner"],
         subItems: [
             { href: "/branches", label: "Branches", icon: Building, roles: ["owner"] },
-            { href: "/users", label: "Users", icon: Users, roles: ["owner"] },
         ]
     },
   ]
@@ -148,7 +150,7 @@ export function AppSidebar() {
   }
   
   React.useEffect(() => {
-    const activeParent = navGroups.setup.find(item => item.href && isParentActive(item.href) && !isActive(item.href));
+    const activeParent = [...navGroups.management, ...navGroups.setup].find(item => item.href && isParentActive(item.href) && !isActive(item.href));
     if (activeParent) {
         setOpenItems(prev => [...new Set([...prev, activeParent.href])]);
     }
@@ -157,74 +159,54 @@ export function AppSidebar() {
   const userHasAccess = (item: { roles?: string[] }) => {
     return !item.roles || item.roles.includes(user.role);
   };
-
-  const renderNavItems = (items: typeof navGroups.main) => {
+  
+  const renderNavGroup = (items: (typeof navGroups.main | typeof navGroups.operations | typeof navGroups.management | typeof navGroups.setup)[number][]) => {
     return items.map((item) =>
-        userHasAccess(item) ? (
-        <SidebarMenuItem key={item.href}>
+      userHasAccess(item) ? (
+        item.subItems ? (
+          <SidebarMenuItem key={item.href}>
             <SidebarMenuButton
-            asChild
-            size="lg"
-            isActive={isActive(item.href)}
-            tooltip={item.label}
+              size="lg"
+              isActive={isParentActive(item.href)}
+              tooltip={item.label}
+              onClick={() => setOpenItems(prev => prev.includes(item.href) ? prev.filter(i => i !== item.href) : [...prev, item.href])}
             >
-            <Link href={item.href}>
+              <item.icon />
+              <span>{item.label}</span>
+            </SidebarMenuButton>
+            {(isParentActive(item.href) || openItems.includes(item.href)) && (
+              <SidebarMenuSub>
+                {item.subItems.map(subItem => 
+                  userHasAccess(subItem) ? (
+                    <SidebarMenuSubItem key={subItem.href}>
+                      <SidebarMenuSubButton size="lg" href={subItem.href} isActive={isActive(subItem.href)}>
+                        <subItem.icon/>
+                        <span>{subItem.label}</span>
+                      </SidebarMenuSubButton>
+                    </SidebarMenuSubItem>
+                  ) : null
+                )}
+              </SidebarMenuSub>
+            )}
+          </SidebarMenuItem>
+        ) : (
+          <SidebarMenuItem key={item.href}>
+            <SidebarMenuButton
+              asChild
+              size="lg"
+              isActive={isActive(item.href)}
+              tooltip={item.label}
+            >
+              <Link href={item.href}>
                 <item.icon />
                 <span>{item.label}</span>
-            </Link>
+              </Link>
             </SidebarMenuButton>
-        </SidebarMenuItem>
-        ) : null
+          </SidebarMenuItem>
+        )
+      ) : null
     );
-  }
-
-  const renderSettings = (items: typeof navGroups.setup) => {
-    return items.map((item) =>
-        userHasAccess(item) ? (
-            item.href === "/settings" ? (
-                 <SidebarMenuItem key={item.href}>
-                    <SidebarMenuButton
-                        size="lg"
-                        isActive={isParentActive(item.href)}
-                        tooltip={item.label}
-                        onClick={() => setOpenItems(prev => prev.includes(item.href) ? prev.filter(i => i !== item.href) : [...prev, item.href])}
-                    >
-                        <item.icon />
-                        <span>{item.label}</span>
-                    </SidebarMenuButton>
-                     {(isParentActive(item.href) || openItems.includes(item.href)) && (
-                        <SidebarMenuSub>
-                            {item.subItems?.map(subItem => 
-                            userHasAccess(subItem) ? (
-                                <SidebarMenuSubItem key={subItem.href}>
-                                    <SidebarMenuSubButton size="lg" href={`/settings${subItem.href}`} isActive={isActive(`/settings${subItem.href}`)}>
-                                        <subItem.icon/>
-                                        <span>{subItem.label}</span>
-                                    </SidebarMenuSubButton>
-                                </SidebarMenuSubItem>
-                            ) : null
-                            )}
-                        </SidebarMenuSub>
-                    )}
-                </SidebarMenuItem>
-            ) : (
-                <SidebarMenuItem key={item.href}>
-                    <SidebarMenuButton
-                    asChild
-                    size="lg"
-                    isActive={isActive(item.href)}
-                    tooltip={item.label}
-                    >
-                    <Link href={item.href}>
-                        <item.icon />
-                        <span>{item.label}</span>
-                    </Link>
-                    </SidebarMenuButton>
-                </SidebarMenuItem>
-            )
-        ) : null
-    );
-  }
+  };
 
 
   return (
@@ -252,22 +234,22 @@ export function AppSidebar() {
       
       <SidebarContent className="p-2">
         <SidebarMenu>
-            {renderNavItems(navGroups.main)}
+            {renderNavGroup(navGroups.main)}
         </SidebarMenu>
         
         <SidebarGroup>
             <SidebarGroupLabel>Operations</SidebarGroupLabel>
-            <SidebarMenu>{renderNavItems(navGroups.operations)}</SidebarMenu>
+            <SidebarMenu>{renderNavGroup(navGroups.operations)}</SidebarMenu>
         </SidebarGroup>
         
         <SidebarGroup>
             <SidebarGroupLabel>Management</SidebarGroupLabel>
-            <SidebarMenu>{renderNavItems(navGroups.management)}</SidebarMenu>
+            <SidebarMenu>{renderNavGroup(navGroups.management)}</SidebarMenu>
         </SidebarGroup>
 
         <SidebarGroup>
             <SidebarGroupLabel>Setup</SidebarGroupLabel>
-            <SidebarMenu>{renderSettings(navGroups.setup)}</SidebarMenu>
+            <SidebarMenu>{renderNavGroup(navGroups.setup)}</SidebarMenu>
         </SidebarGroup>
 
       </SidebarContent>
@@ -289,3 +271,5 @@ export function AppSidebar() {
     </Sidebar>
   );
 }
+
+    
