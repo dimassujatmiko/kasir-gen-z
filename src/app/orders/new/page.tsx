@@ -163,6 +163,7 @@ export default function NewOrderPage() {
         id: `notif-${Date.now()}`,
         customerName: customerName,
         tableName: selectedTable?.name || 'Takeaway',
+        read: false,
     });
 
     setIsSubmitting(false);
@@ -233,7 +234,7 @@ export default function NewOrderPage() {
             {displayedCategories.map((category) => (
             <div key={category.id}>
                 <h2 className="text-2xl font-semibold font-headline mb-4">{category.name}</h2>
-                <div className="flex md:grid gap-4 overflow-x-auto md:overflow-visible md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 pb-4 -mb-4 pr-4">
+                <div className="flex md:grid gap-4 overflow-x-auto md:overflow-visible md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4 pb-4 -mb-4 pr-4">
                 {filteredMenuItems
                     .filter((item) => item.category === category.name)
                     .map((item) => (
