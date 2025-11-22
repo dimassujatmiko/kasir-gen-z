@@ -234,11 +234,11 @@ export default function NewOrderPage() {
             {displayedCategories.map((category) => (
             <div key={category.id}>
                 <h2 className="text-2xl font-semibold font-headline mb-4">{category.name}</h2>
-                <div className="flex md:grid gap-4 overflow-x-auto md:overflow-visible md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4 pb-4 -mb-4 pr-4">
+                <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
                 {filteredMenuItems
                     .filter((item) => item.category === category.name)
                     .map((item) => (
-                    <div key={item.id} className="flex-shrink-0 w-48 md:w-auto">
+                    <div key={item.id} className="flex-shrink-0 w-full">
                         <Card className="flex flex-col overflow-hidden h-full">
                             <div className="relative h-32 w-full">
                             <Image
@@ -246,7 +246,7 @@ export default function NewOrderPage() {
                                 alt={item.name}
                                 fill
                                 className="object-cover"
-                                sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
+                                sizes="(max-width: 768px) 33vw, (max-width: 1024px) 25vw, 20vw"
                                 data-ai-hint={item.imageHint}
                             />
                             </div>
