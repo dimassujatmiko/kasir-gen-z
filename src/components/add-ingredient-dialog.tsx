@@ -36,15 +36,16 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { IngredientCategory } from "@/lib/types";
+import { useBranch } from "@/contexts/branch-context";
 
 const addIngredientSchema = z.object({
   name: z.string().min(1, "Name is required"),
   category: z.string().min(1, "Category is required"),
-  stock: z.coerce.number().min(0, "Stock cannot be negative"),
   usage_unit: z.enum(['gram', 'ml', 'pcs', 'liter', 'kg']),
   purchase_unit: z.string().min(1, "Purchase unit is required"),
   conversion_factor: z.coerce.number().positive("Conversion must be a positive number"),
-  cost_per_unit: z.coerce.number().min(0, "Cost per unit cannot be negative"),
+  initial_purchase_quantity: z.coerce.number().positive("Initial quantity must be a positive number."),
+  total_purchase_price: z.coerce.number().positive("Total price must be a positive number."),
 });
 
 type AddIngredientFormValues = z.infer<typeof addIngredientSchema>;
@@ -56,27 +57,64 @@ interface AddIngredientDialogProps {
 
 export function AddIngredientDialog({ open, onOpenChange }: AddIngredientDialogProps) {
   const { toast } = useToast();
+  const { activeBranch } = useBranch();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [categories, setCategories] = React.useState<IngredientCategory[]>([]);
   
   const form = useForm<AddIngredientFormValues>({
     resolver: zodResolver(addIngredientSchema),
-    defaultValues: {
-        stock: 0,
-    }
+    defaultValues: {}
   });
 
   const onSubmit = async (data: AddIngredientFormValues) => {
+    if (!activeBranch) {
+        toast({ variant: "destructive", title: "No active branch selected."});
+        return;
+    }
     setIsSubmitting(true);
-    // In a real app, you would save this to your database.
-    console.log("Adding ingredient:", data);
     
+    // Calculate initial stock in usage units
+    const initialStock = data.initial_purchase_quantity * data.conversion_factor;
+    // Calculate cost per usage unit (HPP)
+    const costPerUsageUnit = data.total_purchase_price / initialStock;
+
+    const newIngredient = {
+        id: `ing-${Date.now()}`,
+        branch_id: activeBranch.id,
+        name: data.name,
+        category: data.category,
+        stock: initialStock,
+        usage_unit: data.usage_unit,
+        purchase_unit: data.purchase_unit,
+        conversion_factor: data.conversion_factor,
+        cost_per_unit: costPerUsageUnit,
+        last_purchase_price: data.total_purchase_price,
+        // Other fields like supplierId, min_stock_alert would be set here too
+        supplierId: 'sup-1', // Placeholder
+        min_stock_alert: 100, // Placeholder
+    };
+
+    // In a real app, you would save this to your database.
+    console.log("Adding ingredient:", newIngredient);
+    
+    // Also create an expense record
+    const newExpense = {
+        id: `exp-${Date.now()}`,
+        date: new Date(),
+        category: 'Pembelian Bahan Baku',
+        description: `Pembelian awal: ${data.initial_purchase_quantity} ${data.purchase_unit} ${data.name}`,
+        amount: data.total_purchase_price,
+        branch_id: activeBranch.id,
+        tenant_id: 'tenant-1' // Placeholder
+    };
+    console.log("Creating expense from new ingredient:", newExpense);
+
     // Simulate API call
     await new Promise(resolve => setTimeout(resolve, 1000));
     
     toast({
       title: "Ingredient Added",
-      description: `${data.name} has been added to your inventory.`,
+      description: `${data.name} has been added and the expense has been recorded.`,
     });
     setIsSubmitting(false);
     onOpenChange(false);
@@ -139,45 +177,31 @@ export function AddIngredientDialog({ open, onOpenChange }: AddIngredientDialogP
               )}
             />
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <FormField
-                    control={form.control}
-                    name="usage_unit"
-                    render={({ field }) => (
-                        <FormItem>
-                        <FormLabel>Usage Unit</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                            <FormControl>
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Select a unit"/>
-                                </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                                <SelectItem value="gram">gram</SelectItem>
-                                <SelectItem value="ml">ml</SelectItem>
-                                <SelectItem value="pcs">pcs</SelectItem>
-                                <SelectItem value="kg">kg</SelectItem>
-                                <SelectItem value="liter">liter</SelectItem>
-                            </SelectContent>
-                        </Select>
-                        <FormMessage />
-                        </FormItem>
-                    )}
-                />
-                <FormField
-                    control={form.control}
-                    name="stock"
-                    render={({ field }) => (
-                        <FormItem>
-                        <FormLabel>Initial Stock</FormLabel>
+             <FormField
+                control={form.control}
+                name="usage_unit"
+                render={({ field }) => (
+                    <FormItem>
+                    <FormLabel>Usage Unit</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
                         <FormControl>
-                            <Input type="number" placeholder="0" {...field} />
+                            <SelectTrigger>
+                                <SelectValue placeholder="Select a unit"/>
+                            </SelectTrigger>
                         </FormControl>
-                        <FormMessage />
-                        </FormItem>
-                    )}
-                />
-            </div>
+                        <SelectContent>
+                            <SelectItem value="gram">gram</SelectItem>
+                            <SelectItem value="ml">ml</SelectItem>
+                            <SelectItem value="pcs">pcs</SelectItem>
+                            <SelectItem value="kg">kg</SelectItem>
+                            <SelectItem value="liter">liter</SelectItem>
+                        </SelectContent>
+                    </Select>
+                     <FormDescription>Unit used in recipes (e.g., gram, ml).</FormDescription>
+                    <FormMessage />
+                    </FormItem>
+                )}
+            />
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormField
@@ -189,6 +213,7 @@ export function AddIngredientDialog({ open, onOpenChange }: AddIngredientDialogP
                     <FormControl>
                         <Input placeholder="e.g. dus, box, kg" {...field} />
                     </FormControl>
+                     <FormDescription>Unit used for buying.</FormDescription>
                     <FormMessage />
                     </FormItem>
                 )}
@@ -208,26 +233,43 @@ export function AddIngredientDialog({ open, onOpenChange }: AddIngredientDialogP
                 )}
                 />
             </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FormField
+                    control={form.control}
+                    name="initial_purchase_quantity"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Initial Purchase Qty</FormLabel>
+                        <FormControl>
+                            <Input type="number" placeholder="e.g. 1" {...field} />
+                        </FormControl>
+                        <FormDescription>Qty in purchase units.</FormDescription>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                />
+                 <FormField
+                    control={form.control}
+                    name="total_purchase_price"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Total Purchase Price (Rp)</FormLabel>
+                        <FormControl>
+                            <Input type="number" placeholder="e.g. 200000" {...field} />
+                        </FormControl>
+                        <FormDescription>Total price for this purchase.</FormDescription>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                />
+            </div>
 
-            <FormField
-                control={form.control}
-                name="cost_per_unit"
-                render={({ field }) => (
-                    <FormItem>
-                    <FormLabel>Cost per Unit (HPP)</FormLabel>
-                    <FormControl>
-                        <Input type="number" placeholder="e.g. 200" {...field} />
-                    </FormControl>
-                    <FormDescription>Cost in Rp per usage unit (gram, ml, pcs).</FormDescription>
-                    <FormMessage />
-                    </FormItem>
-                )}
-            />
 
             <DialogFooter className="pt-4">
                 <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
                 <Button type="submit" disabled={isSubmitting}>
-                    {isSubmitting ? "Adding..." : "Add Ingredient"}
+                    {isSubmitting ? "Adding..." : "Add & Record Expense"}
                 </Button>
             </DialogFooter>
           </form>
@@ -237,4 +279,3 @@ export function AddIngredientDialog({ open, onOpenChange }: AddIngredientDialogP
   );
 }
 
-    
