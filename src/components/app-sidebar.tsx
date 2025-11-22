@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import Link from "next/link";
@@ -20,6 +19,7 @@ import {
   Table as TableIcon,
   ShoppingBasket,
   Wallet,
+  User as UserIcon,
 } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 import {
@@ -97,7 +97,7 @@ const navGroups = {
       subItems: [
         { href: "/team", label: "Anggota Tim", icon: Users },
         { href: "/payroll", label: "Penggajian", icon: Wallet, roles: ["owner", "admin"] },
-        { href: "/settings/users", label: "Manajemen Pengguna", icon: User, roles: ["owner"] },
+        { href: "/settings/users", label: "Manajemen Pengguna", icon: UserIcon, roles: ["owner"] },
       ]
     },
   ],
@@ -120,7 +120,7 @@ const navGroups = {
         label: "Settings",
         roles: ["owner"],
         subItems: [
-            { href: "/branches", label: "Branches", icon: Building, roles: ["owner"] },
+            { href: "/settings/branches", label: "Branches", icon: Building, roles: ["owner"] },
         ]
     },
   ]
@@ -271,5 +271,3 @@ export function AppSidebar() {
     </Sidebar>
   );
 }
-
-    
