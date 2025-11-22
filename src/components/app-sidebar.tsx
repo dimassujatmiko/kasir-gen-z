@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -52,7 +53,7 @@ const navItems = [
     href: "/kitchen",
     icon: ChefHat,
     label: "Kitchen Display",
-    roles: ["owner", "admin", "barista"],
+    roles: ["owner", "admin", "barista", "waiter"],
   },
   {
     href: "/menu",

@@ -21,6 +21,8 @@ import { ChefHat, Check, CheckCheck, Moon, Sun } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useTheme } from "next-themes";
+import { useAuth } from "@/contexts/auth-context";
+import { useRouter } from "next/navigation";
 
 const statusStyles: Record<OrderStatus, { variant: "secondary" | "outline"; className: string, icon: React.ReactNode }> = {
   pending: {
@@ -114,12 +116,18 @@ function OrderCard({ order, onStatusChange }: { order: Order, onStatusChange: (i
 
 export default function KitchenDisplayPage() {
     const { toast } = useToast();
+    const { user } = useAuth();
+    const router = useRouter();
     const [orders, setOrders] = React.useState<Order[]>([]);
     const [filter, setFilter] = React.useState<OrderStatus | 'all'>('all');
     const { setTheme, theme } = useTheme();
     
     // Simulate real-time updates
     React.useEffect(() => {
+        if (user && !['owner', 'admin', 'barista', 'waiter'].includes(user.role)) {
+            router.push('/dashboard');
+        }
+
         setOrders(mockOrders.filter(o => o.status === 'pending' || o.status === 'in-progress'));
 
         const interval = setInterval(() => {
@@ -134,7 +142,7 @@ export default function KitchenDisplayPage() {
         }, 5000);
 
         return () => clearInterval(interval);
-    }, []);
+    }, [user, router]);
 
     const handleStatusChange = (orderId: string, newStatus: OrderStatus) => {
         const orderIndex = mockOrders.findIndex(o => o.id === orderId);
@@ -157,6 +165,10 @@ export default function KitchenDisplayPage() {
             })
             .sort((a,b) => a.createdAt.getTime() - b.createdAt.getTime());
     }, [orders, filter]);
+    
+  if (!user || !['owner', 'admin', 'barista', 'waiter'].includes(user.role)) {
+    return <div className="flex h-screen items-center justify-center"><p>Access Denied</p></div>;
+  }
 
   return (
     <main className="p-4 sm:p-6 lg:p-8">
