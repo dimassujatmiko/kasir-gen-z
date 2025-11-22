@@ -22,6 +22,7 @@ import { mockOrders, mockTables } from "@/lib/mock-data";
 import type { OrderStatus, Order, Table as TableType } from "@/lib/types";
 import { cn, formatCurrency } from "@/lib/utils";
 import { TableOrdersDialog } from "@/components/table-orders-dialog";
+import { OrderDetailsDialog } from "@/components/order-details-dialog";
 
 const statusVariant: Record<
   OrderStatus,
@@ -44,6 +45,7 @@ const statusColor: Record<OrderStatus | "empty", string> = {
 
 export default function OrdersPage() {
   const [selectedTable, setSelectedTable] = React.useState<TableType | null>(null);
+  const [selectedOrder, setSelectedOrder] = React.useState<Order | null>(null);
 
   const getTableName = (tableId: string | undefined) => {
     if (!tableId) return "Takeaway";
@@ -67,6 +69,10 @@ export default function OrdersPage() {
       setSelectedTable(table);
     }
   }
+  
+  const handleOrderRowClick = (order: Order) => {
+    setSelectedOrder(order);
+  }
 
   const selectedTableOrders = selectedTable ? getTableOrders(selectedTable.id).sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()) : [];
 
@@ -81,6 +87,15 @@ export default function OrdersPage() {
             if (!open) {
                 setSelectedTable(null);
             }
+        }}
+      />
+      <OrderDetailsDialog
+        order={selectedOrder}
+        open={!!selectedOrder}
+        onOpenChange={(open) => {
+          if (!open) {
+            setSelectedOrder(null);
+          }
         }}
       />
       <div className="space-y-8">
@@ -138,7 +153,7 @@ export default function OrdersPage() {
               </TableHeader>
               <TableBody>
                 {mockOrders.map((order) => (
-                  <TableRow key={order.id}>
+                  <TableRow key={order.id} onClick={() => handleOrderRowClick(order)} className="cursor-pointer">
                     <TableCell className="font-medium">
                       {order.id.split("-")[0]}
                     </TableCell>

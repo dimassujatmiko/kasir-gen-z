@@ -1,0 +1,116 @@
+
+"use client";
+
+import * as React from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Table as ShadcnTable,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import type { Order, OrderStatus, MenuItem } from "@/lib/types";
+import { mockMenuItems, mockTables } from "@/lib/mock-data";
+import { formatCurrency } from "@/lib/utils";
+
+interface OrderDetailsDialogProps {
+  order: Order | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+const statusVariant: Record<
+  OrderStatus,
+  "default" | "secondary" | "destructive" | "outline"
+> = {
+  pending: "secondary",
+  "in-progress": "outline",
+  completed: "default",
+  cancelled: "destructive",
+};
+
+export function OrderDetailsDialog({
+  order,
+  open,
+  onOpenChange,
+}: OrderDetailsDialogProps) {
+  if (!order) return null;
+
+  const getMenuItem = (itemId: string): MenuItem | undefined => {
+    return mockMenuItems.find((item) => item.id === itemId);
+  };
+  
+  const getTableName = (tableId: string | undefined) => {
+    if (!tableId) return "Takeaway";
+    return mockTables.find((t) => t.id === tableId)?.name || "Unknown Table";
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Order Details</DialogTitle>
+          <DialogDescription>
+            ID: {order.id.split("-")[0]} &bull; {order.createdAt.toLocaleString()}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="flex flex-col gap-4 py-4 max-h-[60vh] overflow-y-auto">
+            <div className="grid grid-cols-2 gap-4 text-sm">
+                <div>
+                    <p className="text-muted-foreground">Customer</p>
+                    <p className="font-semibold">{order.customerName}</p>
+                </div>
+                 <div>
+                    <p className="text-muted-foreground">Table</p>
+                    <p className="font-semibold">{getTableName(order.tableId)}</p>
+                </div>
+                 <div>
+                    <p className="text-muted-foreground">Status</p>
+                    <Badge variant={statusVariant[order.status]} className="capitalize font-semibold">{order.status}</Badge>
+                </div>
+            </div>
+
+            <ShadcnTable>
+                <TableHeader>
+                <TableRow>
+                    <TableHead>Item</TableHead>
+                    <TableHead className="text-center">Qty</TableHead>
+                    <TableHead className="text-right">Total Price</TableHead>
+                </TableRow>
+                </TableHeader>
+                <TableBody>
+                {order.items.map((item) => {
+                    const menuItem = getMenuItem(item.menuItemId);
+                    return (
+                    <TableRow key={item.id}>
+                        <TableCell>
+                            <p className="font-medium">{menuItem?.name || "Unknown Item"}</p>
+                            <p className="text-xs text-muted-foreground">{formatCurrency(item.price)}</p>
+                        </TableCell>
+                        <TableCell className="text-center">{item.quantity}</TableCell>
+                        <TableCell className="text-right">
+                        {formatCurrency(item.price * item.quantity)}
+                        </TableCell>
+                    </TableRow>
+                    );
+                })}
+                </TableBody>
+            </ShadcnTable>
+            <div className="flex justify-end items-center font-bold text-lg mt-2 pr-4 border-t pt-4">
+                <span>Total</span>
+                <span className="ml-auto">{formatCurrency(order.total)}</span>
+            </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
