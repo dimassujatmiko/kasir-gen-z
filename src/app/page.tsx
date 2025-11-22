@@ -80,7 +80,7 @@ export default function LoginPage() {
           </CardHeader>
           <CardContent>
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                 <FormField
                   control={form.control}
                   name="email"
@@ -99,7 +99,15 @@ export default function LoginPage() {
                   name="password"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Password</FormLabel>
+                        <div className="flex items-center">
+                            <FormLabel>Password</FormLabel>
+                            <Link
+                                href="/forgot-password"
+                                className="ml-auto inline-block text-sm underline"
+                            >
+                                Forgot password?
+                            </Link>
+                        </div>
                       <FormControl>
                         <Input type="password" placeholder="••••••••" {...field} />
                       </FormControl>
@@ -113,11 +121,14 @@ export default function LoginPage() {
               </form>
             </Form>
           </CardContent>
-           <CardFooter className="text-center text-sm text-muted-foreground">
-             Don't have an account? <Link href="/signup" className="underline ml-1">Sign Up</Link>
+           <CardFooter className="flex justify-center text-sm text-muted-foreground">
+             <p>Don't have an account?</p>
+             <Link href="/signup" className="underline ml-1">Sign Up</Link>
           </CardFooter>
         </Card>
       </div>
     </main>
   );
 }
+
+    

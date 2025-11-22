@@ -9,6 +9,7 @@ import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   signOut,
+  sendPasswordResetEmail,
   type User as FirebaseUser,
 } from "firebase/auth";
 import { doc, setDoc, getDoc, serverTimestamp } from "firebase/firestore";
@@ -21,6 +22,7 @@ interface AuthContextType {
   login: (email: string, pass: string) => Promise<void>;
   logout: () => void;
   signup?: (name: string, businessName: string, email: string, pass: string) => Promise<void>;
+  sendPasswordReset: (email: string) => Promise<void>;
 }
 
 const AuthContext = React.createContext<AuthContextType | null>(null);
@@ -132,8 +134,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     localStorage.removeItem("active_branch_id");
     router.push("/");
   };
+  
+  const sendPasswordReset = async (email: string) => {
+    await sendPasswordResetEmail(auth, email);
+  };
 
-  const value = { user, isLoading, login, logout, signup };
+
+  const value = { user, isLoading, login, logout, signup, sendPasswordReset };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
@@ -145,3 +152,5 @@ export const useAuth = () => {
   }
   return context;
 };
+
+    
