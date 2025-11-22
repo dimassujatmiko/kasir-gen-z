@@ -25,7 +25,7 @@ export function BranchProvider({ children }: { children: React.ReactNode }) {
   React.useEffect(() => {
     if (isAuthLoading) return;
 
-    if (user) {
+    if (user && user.branch_ids) {
       const userBranches = mockBranches.filter(b => user.branch_ids.includes(b.id));
       setAvailableBranches(userBranches);
 
@@ -44,9 +44,13 @@ export function BranchProvider({ children }: { children: React.ReactNode }) {
       if (initialBranch) {
         setActiveBranchState(initialBranch);
         localStorage.setItem(BRANCH_STORAGE_KEY, initialBranch.id);
+      } else {
+        // Handle case where stored branch is invalid or user has no branches
+        setActiveBranchState(null);
+        localStorage.removeItem(BRANCH_STORAGE_KEY);
       }
     } else {
-      // No user, clear branch info
+      // No user or no branch_ids, clear branch info
       setAvailableBranches([]);
       setActiveBranchState(null);
       localStorage.removeItem(BRANCH_STORAGE_KEY);
