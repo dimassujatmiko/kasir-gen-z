@@ -29,7 +29,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import type { Order, MenuItem, Recipe, Ingredient } from "@/lib/types";
+import type { Order, MenuItem, Recipe, Ingredient, Expense } from "@/lib/types";
 
 interface ProfitabilityDetails {
     menuItemId: string;
@@ -50,6 +50,7 @@ export default function ProfitLossPage() {
   const [mockMenuItems, setMockMenuItems] = React.useState<MenuItem[]>([]);
   const [mockRecipes, setMockRecipes] = React.useState<Recipe[]>([]);
   const [mockIngredients, setMockIngredients] = React.useState<Ingredient[]>([]);
+  const [mockExpenses, setMockExpenses] = React.useState<Expense[]>([]);
 
   const getMenuItem = (id: string): MenuItem | undefined => mockMenuItems.find(i => i.id === id);
   const getRecipe = (id: string): Recipe | undefined => mockRecipes.find(r => r.id === id);
@@ -77,6 +78,8 @@ export default function ProfitLossPage() {
             totalRevenue: 0,
             totalCogs: 0,
             grossProfit: 0,
+            totalExpenses: 0,
+            netProfit: 0,
             profitabilityDetails: [],
         }
     };
@@ -87,12 +90,17 @@ export default function ProfitLossPage() {
         order.status === "completed"
     );
 
+    const filteredExpenses = mockExpenses.filter(
+         (expense) =>
+        isWithinInterval(expense.date, { start: date.from!, end: date.to! })
+    );
+
     let totalRevenue = 0;
     let totalCogs = 0;
     const itemDetails: { [key: string]: ProfitabilityDetails } = {};
 
     filteredOrders.forEach((order) => {
-        totalRevenue += order.total;
+        totalRevenue += order.subtotal; // Use subtotal for revenue calculation
         order.items.forEach((item) => {
             const menuItem = getMenuItem(item.menuItemId);
             if (menuItem) {
@@ -115,6 +123,10 @@ export default function ProfitLossPage() {
             }
         });
     });
+    
+    const totalExpenses = filteredExpenses.reduce((acc, expense) => acc + expense.amount, 0);
+    const grossProfit = totalRevenue - totalCogs;
+    const netProfit = grossProfit - totalExpenses;
 
     const profitabilityDetails = Object.values(itemDetails).map(detail => ({
         ...detail,
@@ -125,12 +137,15 @@ export default function ProfitLossPage() {
     return {
       totalRevenue,
       totalCogs,
-      grossProfit: totalRevenue - totalCogs,
+      grossProfit,
+      totalExpenses,
+      netProfit,
       profitabilityDetails,
     };
-  }, [date, mockOrders, mockMenuItems, mockRecipes, mockIngredients]);
+  }, [date, mockOrders, mockMenuItems, mockRecipes, mockIngredients, mockExpenses]);
   
   const grossProfitMargin = reportData.totalRevenue > 0 ? (reportData.grossProfit / reportData.totalRevenue) * 100 : 0;
+  const netProfitMargin = reportData.totalRevenue > 0 ? (reportData.netProfit / reportData.totalRevenue) * 100 : 0;
 
   return (
     <div className="space-y-8">
@@ -194,16 +209,6 @@ export default function ProfitLossPage() {
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total HPP (COGS)</CardTitle>
-            <TrendingDown className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{formatCurrency(reportData.totalCogs)}</div>
-             <p className="text-xs text-muted-foreground">Total biaya bahan baku yang terjual</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Laba Kotor</CardTitle>
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
@@ -214,12 +219,22 @@ export default function ProfitLossPage() {
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Margin Laba Kotor</CardTitle>
+            <CardTitle className="text-sm font-medium">Total Biaya Operasional</CardTitle>
+            <TrendingDown className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{formatCurrency(reportData.totalExpenses)}</div>
+             <p className="text-xs text-muted-foreground">Total biaya di luar HPP</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Laba Bersih</CardTitle>
             <Percent className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{grossProfitMargin.toFixed(2)}%</div>
-            <p className="text-xs text-muted-foreground">Persentase laba dari pendapatan</p>
+            <div className="text-2xl font-bold">{formatCurrency(reportData.netProfit)}</div>
+            <p className="text-xs text-muted-foreground">Laba Kotor dikurangi Biaya Operasional</p>
           </CardContent>
         </Card>
       </div>
@@ -266,5 +281,3 @@ export default function ProfitLossPage() {
     </div>
   );
 }
-
-    

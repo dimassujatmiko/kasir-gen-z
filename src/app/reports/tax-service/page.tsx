@@ -1,0 +1,214 @@
+
+"use client";
+
+import * as React from "react";
+import { addDays, format, isWithinInterval } from "date-fns";
+import { DateRange } from "react-day-picker";
+import { Calendar as CalendarIcon, Percent, Receipt } from "lucide-react";
+
+import { cn, formatCurrency } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import type { Order } from "@/lib/types";
+
+export default function TaxServicePage() {
+  const [date, setDate] = React.useState<DateRange | undefined>({
+    from: addDays(new Date(), -30),
+    to: new Date(),
+  });
+
+  const [mockOrders, setMockOrders] = React.useState<Order[]>([]);
+
+  const reportData = React.useMemo(() => {
+    if (!date?.from || !date?.to) {
+      return {
+        totalTax: 0,
+        totalServiceCharge: 0,
+        totalRevenue: 0,
+        filteredOrders: [],
+      };
+    }
+
+    const filteredOrders = mockOrders.filter(
+      (order) =>
+        isWithinInterval(order.createdAt, { start: date.from!, end: date.to! }) &&
+        order.status === "completed"
+    );
+
+    const totalTax = filteredOrders.reduce((acc, order) => acc + order.tax, 0);
+    const totalServiceCharge = filteredOrders.reduce(
+      (acc, order) => acc + order.serviceCharge,
+      0
+    );
+    const totalRevenue = filteredOrders.reduce((acc, order) => acc + order.subtotal, 0);
+
+    return {
+      totalTax,
+      totalServiceCharge,
+      totalRevenue,
+      filteredOrders: filteredOrders as Order[],
+    };
+  }, [date, mockOrders]);
+
+  return (
+    <div className="space-y-8">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight font-headline">
+            Laporan Pajak & Servis
+          </h1>
+          <p className="text-muted-foreground">
+            Rekapitulasi pajak dan biaya servis yang terkumpul dari pesanan.
+          </p>
+        </div>
+        <div className={cn("grid gap-2")}>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button
+                id="date"
+                variant={"outline"}
+                className={cn(
+                  "w-[300px] justify-start text-left font-normal",
+                  !date && "text-muted-foreground"
+                )}
+              >
+                <CalendarIcon className="mr-2 h-4 w-4" />
+                {date?.from ? (
+                  date.to ? (
+                    <>
+                      {format(date.from, "LLL dd, y")} -{" "}
+                      {format(date.to, "LLL dd, y")}
+                    </>
+                  ) : (
+                    format(date.from, "LLL dd, y")
+                  )
+                ) : (
+                  <span>Pick a date</span>
+                )}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="end">
+              <Calendar
+                initialFocus
+                mode="range"
+                defaultMonth={date?.from}
+                selected={date}
+                onSelect={setDate}
+                numberOfMonths={2}
+              />
+            </PopoverContent>
+          </Popover>
+        </div>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-3">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Pendapatan (Subtotal)</CardTitle>
+            <Receipt className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">
+              {formatCurrency(reportData.totalRevenue)}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Total penjualan sebelum pajak dan servis.
+            </p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Pajak Terkumpul (11%)</CardTitle>
+            <Percent className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">
+              {formatCurrency(reportData.totalTax)}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Total PPN yang perlu disetorkan.
+            </p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Servis Terkumpul (5%)</CardTitle>
+            <Percent className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">
+              {formatCurrency(reportData.totalServiceCharge)}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Total biaya servis dari pelanggan.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Rincian Pajak & Servis per Pesanan</CardTitle>
+          <CardDescription>
+            Daftar semua pesanan yang telah selesai dalam periode yang dipilih.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Tanggal</TableHead>
+                <TableHead>Order ID</TableHead>
+                <TableHead>Pelanggan</TableHead>
+                <TableHead className="text-right">Subtotal</TableHead>
+                <TableHead className="text-right">Pajak</TableHead>
+                <TableHead className="text-right">Servis</TableHead>
+                <TableHead className="text-right">Total</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {reportData.filteredOrders.map((order) => (
+                <TableRow key={order.id}>
+                  <TableCell>{format(order.createdAt, "PP")}</TableCell>
+                  <TableCell className="font-medium">{order.id.substring(0, 7)}</TableCell>
+                  <TableCell>{order.customerName}</TableCell>
+                  <TableCell className="text-right">{formatCurrency(order.subtotal)}</TableCell>
+                  <TableCell className="text-right">{formatCurrency(order.tax)}</TableCell>
+                  <TableCell className="text-right">{formatCurrency(order.serviceCharge)}</TableCell>
+                  <TableCell className="text-right font-semibold">{formatCurrency(order.total)}</TableCell>
+                </TableRow>
+              ))}
+              {reportData.filteredOrders.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={7} className="text-center h-24">
+                    Tidak ada pesanan yang selesai pada periode ini.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

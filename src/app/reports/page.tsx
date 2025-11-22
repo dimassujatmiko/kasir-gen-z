@@ -8,7 +8,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { AreaChart, FileText, Banknote, Receipt } from "lucide-react";
+import { AreaChart, FileText, Banknote, Receipt, Percent } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 
@@ -35,6 +35,13 @@ const reportCards = [
     cta: "Lihat Laporan",
   },
   {
+    title: "Laporan Pajak & Servis",
+    description: "Rekapitulasi pajak dan biaya servis yang terkumpul.",
+    icon: Percent,
+    link: "/reports/tax-service",
+    cta: "Lihat Laporan",
+  },
+  {
     title: "Laporan Pengeluaran",
     description: "Catat dan lacak semua biaya operasional bisnis.",
     icon: Receipt,
@@ -57,7 +64,7 @@ export default function ReportsPage() {
         </div>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         {reportCards.map((card) => (
           <Card key={card.title}>
             <CardHeader className="flex flex-row items-start gap-4 space-y-0">
@@ -88,7 +95,6 @@ export default function ReportsPage() {
           <CardContent>
             <ul className="list-disc list-inside text-muted-foreground space-y-2">
                 <li>Rekonsiliasi Pembayaran (QRIS, cash, e-wallet)</li>
-                <li>Laporan Pajak & Servis</li>
                 <li>Manajemen & Kalkulasi Penggajian</li>
             </ul>
           </CardContent>

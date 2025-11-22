@@ -1,7 +1,9 @@
 // This represents the highest-level user within a specific tenant (e.g., the coffeeshop business owner).
 // They have full control over their own tenant's data, branches, and users.
+// As the application developer, you are above this role, managing all tenants.
 export type UserRole = 'owner' | 'admin' | 'kasir' | 'barista' | 'waiter';
 
+// A "tenant" is a single business entity (e.g., a specific coffeeshop brand) that subscribes to your application.
 export interface User {
   id: string;
   name: string;
@@ -70,7 +72,7 @@ export interface Ingredient {
   category: string;
   stock: number;
   usage_unit: 'gram' | 'ml' | 'pcs' | 'liter' | 'kg';
-  purchase_unit?: 'dus' | 'box' | 'kg' | 'liter';
+  purchase_unit?: string;
   conversion_factor?: number;
   supplierId: string;
   min_stock_alert: number;
@@ -112,6 +114,9 @@ export interface Order {
   user_id: string;
   customerName: string;
   status: OrderStatus;
+  subtotal: number;
+  tax: number;
+  serviceCharge: number;
   total: number;
   createdAt: Date;
   items: OrderItem[];

@@ -20,6 +20,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import type { Order, OrderStatus, MenuItem, Table } from "@/lib/types";
 import { formatCurrency } from "@/lib/utils";
+import { Separator } from "./ui/separator";
 
 interface OrderDetailsDialogProps {
   order: Order | null;
@@ -107,6 +108,24 @@ export function OrderDetailsDialog({
                 })}
                 </TableBody>
             </ShadcnTable>
+            
+            <Separator />
+
+            <div className="space-y-1 text-sm pr-4">
+                <div className="flex justify-between items-center">
+                    <span className="text-muted-foreground">Subtotal</span>
+                    <span>{formatCurrency(order.subtotal)}</span>
+                </div>
+                 <div className="flex justify-between items-center">
+                    <span className="text-muted-foreground">Pajak ({order.tax / order.subtotal * 100}%)</span>
+                    <span>{formatCurrency(order.tax)}</span>
+                </div>
+                 <div className="flex justify-between items-center">
+                    <span className="text-muted-foreground">Servis ({order.serviceCharge / order.subtotal * 100}%)</span>
+                    <span>{formatCurrency(order.serviceCharge)}</span>
+                </div>
+            </div>
+
             <div className="flex justify-end items-center font-bold text-lg mt-2 pr-4 border-t pt-4">
                 <span>Total</span>
                 <span className="ml-auto">{formatCurrency(order.total)}</span>

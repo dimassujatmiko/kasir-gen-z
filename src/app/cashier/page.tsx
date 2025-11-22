@@ -33,6 +33,9 @@ import { useBranch } from "@/contexts/branch-context";
 
 type OrderItem = MenuItem & { quantity: number };
 
+const TAX_RATE = 0.11; // 11% PPN
+const SERVICE_RATE = 0.05; // 5% service charge
+
 export default function CashierPage() {
   const router = useRouter();
   const { toast } = useToast();
@@ -95,8 +98,12 @@ export default function CashierPage() {
     setOrderItems((prevItems) => prevItems.filter((i) => i.id !== itemId));
   };
   
-  const total = React.useMemo(() => {
-    return orderItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
+  const orderCalculations = React.useMemo(() => {
+    const subtotal = orderItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
+    const tax = subtotal * TAX_RATE;
+    const serviceCharge = subtotal * SERVICE_RATE;
+    const total = subtotal + tax + serviceCharge;
+    return { subtotal, tax, serviceCharge, total };
   }, [orderItems]);
 
   const handleSubmitOrder = async (paymentMethod: 'cash' | 'card' | 'qris') => {
@@ -135,7 +142,10 @@ export default function CashierPage() {
         user_id: user!.id,
         customerName: customerName,
         status: 'pending',
-        total: total,
+        subtotal: orderCalculations.subtotal,
+        tax: orderCalculations.tax,
+        serviceCharge: orderCalculations.serviceCharge,
+        total: orderCalculations.total,
         createdAt: new Date(),
         items: orderItems.map(oi => ({
             id: `oi-${oi.id}-${newOrderId}`,
@@ -325,9 +335,23 @@ export default function CashierPage() {
 
             <Separator />
 
-            <div className="flex justify-between items-center text-xl font-bold">
-                <span>Total</span>
-                <span>{formatCurrency(total)}</span>
+            <div className="space-y-2">
+                <div className="flex justify-between items-center text-sm">
+                    <span>Subtotal</span>
+                    <span>{formatCurrency(orderCalculations.subtotal)}</span>
+                </div>
+                 <div className="flex justify-between items-center text-sm">
+                    <span>Pajak (11%)</span>
+                    <span>{formatCurrency(orderCalculations.tax)}</span>
+                </div>
+                 <div className="flex justify-between items-center text-sm">
+                    <span>Servis (5%)</span>
+                    <span>{formatCurrency(orderCalculations.serviceCharge)}</span>
+                </div>
+                <div className="flex justify-between items-center text-xl font-bold pt-2 border-t mt-2">
+                    <span>Total</span>
+                    <span>{formatCurrency(orderCalculations.total)}</span>
+                </div>
             </div>
           </CardContent>
           <CardFooter className="flex flex-col gap-2">
