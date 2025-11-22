@@ -290,7 +290,7 @@ export default function InventoryPage() {
                                         {movement.type.replace('-', ' ')}
                                     </Badge>
                                 </TableCell>
-                                <TableCell className={movement.quantity > 0 ? "text-green-600" : "text-red-600"}>
+                                <TableCell className={movement.quantity > 0 ? "text-green-500 dark:text-green-400" : "text-destructive"}>
                                     {movement.quantity > 0 ? `+${movement.quantity}` : movement.quantity}
                                 </TableCell>
                                 <TableCell>{getUserName(movement.userId)}</TableCell>
@@ -307,3 +307,5 @@ export default function InventoryPage() {
     </>
   );
 }
+
+    

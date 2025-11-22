@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -114,7 +115,7 @@ export function AddRecipeDialog({ open, onOpenChange }: AddRecipeDialogProps) {
             </DialogDescription>
             </DialogHeader>
             <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-2">
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 py-2">
                     <FormField
                         control={form.control}
                         name="name"
@@ -132,7 +133,7 @@ export function AddRecipeDialog({ open, onOpenChange }: AddRecipeDialogProps) {
                     <Separator />
 
                     <div>
-                        <h3 className="text-base font-medium mb-2">Ingredients</h3>
+                        <h3 className="text-md font-medium mb-3">Ingredients</h3>
                         <div className="space-y-4">
                         {fields.map((field, index) => (
                             <div key={field.id} className="flex items-end gap-2">
@@ -217,3 +218,5 @@ export function AddRecipeDialog({ open, onOpenChange }: AddRecipeDialogProps) {
     </Dialog>
   );
 }
+
+    

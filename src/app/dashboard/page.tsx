@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -72,18 +73,17 @@ export default function DashboardPage() {
   }
 
   React.useEffect(() => {
-    const timer = setTimeout(() => {
-      setChartData([
-        { day: "Mon", sales: Math.floor(Math.random() * 2000000) + 500000 },
-        { day: "Tue", sales: Math.floor(Math.random() * 2000000) + 500000 },
-        { day: "Wed", sales: Math.floor(Math.random() * 2000000) + 500000 },
-        { day: "Thu", sales: Math.floor(Math.random() * 2000000) + 500000 },
-        { day: "Fri", sales: Math.floor(Math.random() * 2000000) + 500000 },
-        { day: "Sat", sales: Math.floor(Math.random() * 2000000) + 1500000 },
-        { day: "Sun", sales: Math.floor(Math.random() * 2000000) + 1200000 },
-      ]);
-    }, 0);
-    return () => clearTimeout(timer);
+    // Generate chart data on the client to avoid hydration mismatch
+    const generateData = () => [
+      { day: "Mon", sales: Math.floor(Math.random() * 2000000) + 500000 },
+      { day: "Tue", sales: Math.floor(Math.random() * 2000000) + 500000 },
+      { day: "Wed", sales: Math.floor(Math.random() * 2000000) + 500000 },
+      { day: "Thu", sales: Math.floor(Math.random() * 2000000) + 500000 },
+      { day: "Fri", sales: Math.floor(Math.random() * 2000000) + 500000 },
+      { day: "Sat", sales: Math.floor(Math.random() * 2000000) + 1500000 },
+      { day: "Sun", sales: Math.floor(Math.random() * 2000000) + 1200000 },
+    ];
+    setChartData(generateData());
   }, []);
   
   const selectedTableOrders = selectedTable ? getTableOrders(selectedTable.id).sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()) : [];
@@ -234,3 +234,5 @@ export default function DashboardPage() {
     </>
   );
 }
+
+    
