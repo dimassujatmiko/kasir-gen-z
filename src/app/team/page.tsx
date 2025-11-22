@@ -31,10 +31,13 @@ import {
 import { UserRole, User } from "@/lib/types";
 import { InviteUserDialog } from "@/components/invite-user-dialog";
 import { useBranch } from "@/contexts/branch-context";
+import { useAuth } from "@/contexts/auth-context";
+import { useRouter } from "next/navigation";
 
 const roleVariant: Record<UserRole, "default" | "secondary" | "outline"> = {
     owner: "default",
     admin: "default",
+    hr: "default",
     kasir: "secondary",
     barista: "secondary",
     waiter: "outline"
@@ -42,14 +45,26 @@ const roleVariant: Record<UserRole, "default" | "secondary" | "outline"> = {
 
 
 export default function TeamPage() {
+  const { user } = useAuth();
+  const router = useRouter();
   const { activeBranch } = useBranch();
   const [isInviteDialogOpen, setInviteDialogOpen] = React.useState(false);
   const [users, setUsers] = React.useState<User[]>([]);
+
+  React.useEffect(() => {
+    if (user && !['owner', 'admin', 'hr'].includes(user.role)) {
+      router.push('/dashboard');
+    }
+  }, [user, router]);
 
   const branchUsers = React.useMemo(() => {
     if (!activeBranch) return [];
     return users.filter(u => u.branch_ids.includes(activeBranch.id));
   }, [activeBranch, users]);
+
+  if (!user || !['owner', 'admin', 'hr'].includes(user.role)) {
+    return <div className="flex h-full items-center justify-center"><p>Access Denied.</p></div>;
+  }
 
   return (
     <>
@@ -139,5 +154,3 @@ export default function TeamPage() {
     </>
   );
 }
-
-    

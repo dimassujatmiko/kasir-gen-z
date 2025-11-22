@@ -39,7 +39,7 @@ import { useBranch } from "@/contexts/branch-context";
 
 const inviteSchema = z.object({
   email: z.string().email({ message: "Please enter a valid email address." }),
-  role: z.enum(["admin", "kasir", "barista", "waiter"], {
+  role: z.enum(["admin", "hr", "kasir", "barista", "waiter"], {
     required_error: "Please select a role.",
   }),
 });
@@ -48,6 +48,7 @@ type InviteFormValues = z.infer<typeof inviteSchema>;
 
 const roles: { value: Exclude<UserRole, "owner">; label: string }[] = [
   { value: "admin", label: "Admin" },
+  { value: "hr", label: "HR" },
   { value: "kasir", label: "Kasir" },
   { value: "barista", label: "Barista" },
   { value: "waiter", label: "Waiter" },

@@ -94,9 +94,10 @@ const navGroups = {
       href: "/hrd",
       icon: Users,
       label: "HRD",
+      roles: ["owner", "admin", "hr"],
       subItems: [
         { href: "/team", label: "Anggota Tim", icon: UserIcon },
-        { href: "/payroll", label: "Penggajian", icon: Wallet, roles: ["owner", "admin"] },
+        { href: "/payroll", label: "Penggajian", icon: Wallet, roles: ["owner", "admin", "hr"] },
       ]
     },
   ],
@@ -119,7 +120,7 @@ const navGroups = {
         label: "Settings",
         roles: ["owner"],
         subItems: [
-            { href: "/settings/branches", label: "Branches", icon: Building, roles: ["owner"] },
+            { href: "/settings/branches", label: "Branches", icon: Building },
             { href: "/settings/users", label: "User Management", icon: Users, roles: ["owner"] },
         ]
     },

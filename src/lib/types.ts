@@ -1,7 +1,7 @@
 // This represents the highest-level user within a specific tenant (e.g., the coffeeshop business owner).
 // They have full control over their own tenant's data, branches, and users.
 // As the application developer, you are above this role, managing all tenants.
-export type UserRole = 'owner' | 'admin' | 'kasir' | 'barista' | 'waiter';
+export type UserRole = 'owner' | 'admin' | 'hr' | 'kasir' | 'barista' | 'waiter';
 
 // A "tenant" is a single business entity (e.g., a specific coffeeshop brand) that subscribes to your application.
 export interface User {

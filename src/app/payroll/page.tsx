@@ -43,6 +43,7 @@ const mockUsers: User[] = [
 const roleVariant: Record<UserRole, "default" | "secondary" | "outline"> = {
     owner: "default",
     admin: "default",
+    hr: "default",
     kasir: "secondary",
     barista: "secondary",
     waiter: "outline"
@@ -59,7 +60,7 @@ export default function PayrollPage() {
     const [selectedUser, setSelectedUser] = React.useState<User | null>(null);
 
     React.useEffect(() => {
-        if (user && !['owner', 'admin'].includes(user.role)) {
+        if (user && !['owner', 'admin', 'hr'].includes(user.role)) {
           router.push('/dashboard');
         }
     }, [user, router]);
@@ -112,7 +113,7 @@ export default function PayrollPage() {
         setIsSubmitting(false);
     }
 
-    if (!user || !['owner', 'admin'].includes(user.role)) {
+    if (!user || !['owner', 'admin', 'hr'].includes(user.role)) {
         return <div className="flex h-full items-center justify-center"><p>Access Denied.</p></div>;
     }
 
