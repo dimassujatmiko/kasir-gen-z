@@ -99,8 +99,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const trialEndsAt = new Date();
       trialEndsAt.setDate(trialEndsAt.getDate() + 7);
 
-      const newUser: User = {
-          id: firebaseUser.uid,
+      const newUser: Omit<User, 'id'> = {
           name,
           email,
           role: 'owner',
@@ -111,8 +110,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           trialEndsAt: trialEndsAt.getTime(),
       };
       
-      const newBranch: Branch = {
-          id: newBranchId,
+      const newBranch: Omit<Branch, 'id'> = {
           tenant_id: newTenantId,
           name: businessName,
           location: 'Main Branch'
@@ -122,10 +120,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const userDocRef = doc(db, "users", firebaseUser.uid);
       const branchDocRef = doc(db, "branches", newBranchId);
 
-      await setDoc(userDocRef, newUser);
-      await setDoc(branchDocRef, newBranch);
+      await setDoc(userDocRef, { ...newUser, createdAt: serverTimestamp() });
+      await setDoc(branchDocRef, { ...newBranch, createdAt: serverTimestamp() });
       
-      setUser(newUser);
+      setUser({ id: firebaseUser.uid, ...newUser });
       localStorage.setItem("active_branch_id", newBranchId);
   };
 

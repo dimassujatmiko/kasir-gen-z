@@ -67,14 +67,12 @@ export function AddTableDialog({ open, onOpenChange, onSuccess }: AddTableDialog
     setIsSubmitting(true);
     
     try {
-        const newTableData = {
+        const docRef = await addDoc(collection(db, "tables"), {
             ...data,
             branch_id: activeBranch.id,
             tenant_id: user.tenant_id,
             createdAt: serverTimestamp(),
-        };
-
-        const docRef = await addDoc(collection(db, "tables"), newTableData);
+        });
         
         toast({
           title: "Table Added",
@@ -82,7 +80,14 @@ export function AddTableDialog({ open, onOpenChange, onSuccess }: AddTableDialog
         });
 
         if (onSuccess) {
-            onSuccess({ id: docRef.id, ...newTableData, createdAt: new Date() } as TableType);
+            const newTableData = { 
+                id: docRef.id, 
+                ...data, 
+                branch_id: activeBranch.id,
+                tenant_id: user.tenant_id,
+                createdAt: new Date() 
+            } as unknown as TableType;
+            onSuccess(newTableData);
         }
 
         onOpenChange(false);
