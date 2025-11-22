@@ -63,6 +63,12 @@ const mainNavItems = [
     label: "Menu",
     roles: ["owner", "admin"],
   },
+   {
+    href: "/tables",
+    icon: Table,
+    label: "Tables",
+    roles: ["owner", "admin"],
+  },
   {
     href: "/recipes",
     icon: BookCopy,
@@ -98,7 +104,6 @@ const settingsNavItems = [
         roles: ["owner", "admin"],
         subItems: [
             { href: "/branches", label: "Branches", icon: Building, roles: ["owner"] },
-            { href: "/tables", label: "Tables", icon: Table, roles: ["owner", "admin"] },
         ]
     },
 ]
@@ -234,3 +239,5 @@ export function AppSidebar() {
     </Sidebar>
   );
 }
+
+    
