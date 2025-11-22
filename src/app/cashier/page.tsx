@@ -106,16 +106,16 @@ export default function CashierPage() {
     if (!customerName) {
         toast({
             variant: "destructive",
-            title: "Validation Error",
-            description: "Customer name is required.",
+            title: "Pesanan Belum Lengkap",
+            description: "Nama pelanggan harus diisi.",
         });
         return;
     }
     if (orderItems.length === 0) {
         toast({
             variant: "destructive",
-            title: "Validation Error",
-            description: "Cannot submit an empty order.",
+            title: "Pesanan Belum Lengkap",
+            description: "Tidak bisa mengirim pesanan kosong.",
         });
         return;
     }
