@@ -1,5 +1,7 @@
 
 
+import type { User as FirebaseUser } from 'firebase/auth';
+
 // This represents the highest-level user within a specific tenant (e.g., the coffeeshop business owner).
 // They have full control over their own tenant's data, branches, and users.
 // As the application developer, you are above this role, managing all tenants.
@@ -9,7 +11,7 @@ export type SubscriptionStatus = 'trial' | 'active' | 'expired';
 export type UserStatus = 'invited' | 'active';
 
 // A "tenant" is a single business entity (e.g., a specific coffeeshop brand) that subscribes to your application.
-export interface User {
+export interface User extends FirebaseUser {
   id: string;
   name: string;
   email: string;
