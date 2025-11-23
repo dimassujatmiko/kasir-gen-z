@@ -25,6 +25,7 @@ import { db } from "@/lib/firebase";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { useToast } from "@/hooks/use-toast";
+import { EditMenuItemDialog } from "@/components/edit-menu-item-dialog";
 
 export default function MenuPage() {
   const { user, isLoading: isAuthLoading } = useAuth();
@@ -37,6 +38,7 @@ export default function MenuPage() {
   const [recipes, setRecipes] = React.useState<Recipe[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
   const [deleteTarget, setDeleteTarget] = React.useState<MenuItem | null>(null);
+  const [editTarget, setEditTarget] = React.useState<MenuItem | null>(null);
   const [isConfirmDeleteDialogOpen, setConfirmDeleteDialogOpen] = React.useState(false);
 
   React.useEffect(() => {
@@ -147,6 +149,24 @@ export default function MenuPage() {
         title="Anda Yakin?"
         description={`Tindakan ini akan menghapus item menu "${deleteTarget?.name}" secara permanen. Tindakan ini tidak dapat dibatalkan.`}
       />
+      <ManageCategoriesDialog 
+        open={isCategoriesDialogOpen} 
+        onOpenChange={setCategoriesDialogOpen}
+        categories={categories}
+      />
+      <AddMenuItemDialog 
+        open={isAddDialogOpen} 
+        onOpenChange={setAddDialogOpen} 
+        categories={categories}
+        recipes={recipes}
+      />
+      <EditMenuItemDialog
+        menuItem={editTarget}
+        open={!!editTarget}
+        onOpenChange={(open) => !open && setEditTarget(null)}
+        categories={categories}
+        recipes={recipes}
+      />
       <div className="space-y-8">
         <div className="flex items-center justify-between">
           <div>
@@ -156,17 +176,14 @@ export default function MenuPage() {
             </p>
           </div>
           <div className="flex gap-2">
-              <ManageCategoriesDialog 
-                open={isCategoriesDialogOpen} 
-                onOpenChange={setCategoriesDialogOpen}
-                categories={categories}
-              />
-              <AddMenuItemDialog 
-                open={isAddDialogOpen} 
-                onOpenChange={setAddDialogOpen} 
-                categories={categories}
-                recipes={recipes}
-              />
+              <Button variant="outline" onClick={() => setCategoriesDialogOpen(true)}>
+                <Tags className="mr-2 h-4 w-4" />
+                Kelola Kategori
+              </Button>
+              <Button onClick={() => setAddDialogOpen(true)}>
+                <PlusCircle className="mr-2 h-4 w-4" />
+                Tambah Item
+              </Button>
           </div>
         </div>
 
@@ -216,7 +233,7 @@ export default function MenuPage() {
                 <CardFooter className="p-4 flex justify-between items-center">
                   <p className="text-lg font-semibold">{formatCurrency(item.price)}</p>
                   <div className="flex gap-2">
-                    <Button variant="ghost" size="icon" disabled>
+                    <Button variant="ghost" size="icon" onClick={() => setEditTarget(item)}>
                       <Edit className="h-4 w-4" />
                       <span className="sr-only">Ubah</span>
                     </Button>
