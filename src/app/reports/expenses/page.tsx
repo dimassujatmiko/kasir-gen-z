@@ -25,7 +25,7 @@ import { ManageExpenseCategoriesDialog } from "@/components/manage-expense-categ
 import { AddExpenseDialog } from "@/components/add-expense-dialog";
 import type { Expense } from "@/lib/types";
 import { useBranch } from "@/contexts/branch-context";
-import { collection, onSnapshot, query, where } from "firebase/firestore";
+import { collection, onSnapshot, query, where, orderBy } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 
 export default function ExpensesPage() {
@@ -33,13 +33,17 @@ export default function ExpensesPage() {
   const [isCategoriesDialogOpen, setCategoriesDialogOpen] = React.useState(false);
   const [isAddExpenseDialogOpen, setAddExpenseDialogOpen] = React.useState(false);
   const [expenses, setExpenses] = React.useState<Expense[]>([]);
+  const [isLoading, setIsLoading] = React.useState(true);
+
 
   React.useEffect(() => {
     if (!activeBranch?.id) {
         setExpenses([]);
+        setIsLoading(false);
         return;
     }
 
+    setIsLoading(true);
     const q = query(collection(db, "expenses"), where("branch_id", "==", activeBranch.id));
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
@@ -52,6 +56,10 @@ export default function ExpensesPage() {
             } as Expense;
         });
         setExpenses(fetchedExpenses.sort((a, b) => b.date.getTime() - a.date.getTime()));
+        setIsLoading(false);
+    }, (error) => {
+      console.error("Error fetching expenses: ", error);
+      setIsLoading(false);
     });
 
     return () => unsubscribe();
@@ -65,7 +73,7 @@ export default function ExpensesPage() {
 
   return (
     <div className="space-y-8">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight font-headline">
             Laporan Pengeluaran
@@ -74,9 +82,9 @@ export default function ExpensesPage() {
             Lacak semua biaya operasional di luar HPP untuk {activeBranch?.name}.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex w-full sm:w-auto gap-2">
             <ManageExpenseCategoriesDialog open={isCategoriesDialogOpen} onOpenChange={setCategoriesDialogOpen}>
-                <Button variant="outline">
+                <Button variant="outline" className="w-full sm:w-auto">
                     <Tags className="mr-2 h-4 w-4" />
                     Kelola Kategori
                 </Button>
@@ -101,23 +109,29 @@ export default function ExpensesPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Tanggal</TableHead>
-                <TableHead>Kategori</TableHead>
+                <TableHead className="hidden sm:table-cell">Kategori</TableHead>
                 <TableHead>Deskripsi</TableHead>
                 <TableHead className="text-right">Jumlah</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {expenses.map((expense) => (
+              {isLoading ? (
+                <TableRow>
+                  <TableCell colSpan={4} className="h-24 text-center">
+                    Memuat data pengeluaran...
+                  </TableCell>
+                </TableRow>
+              ) : expenses.map((expense) => (
                 <TableRow key={expense.id}>
                   <TableCell>{expense.date.toLocaleDateString()}</TableCell>
-                  <TableCell>
+                  <TableCell className="hidden sm:table-cell">
                     <Badge variant="outline">{expense.category}</Badge>
                   </TableCell>
                   <TableCell className="font-medium">{expense.description}</TableCell>
                   <TableCell className="text-right">{formatCurrency(expense.amount)}</TableCell>
                 </TableRow>
               ))}
-              {expenses.length === 0 && (
+              {!isLoading && expenses.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={4} className="h-24 text-center">
                     Belum ada data pengeluaran.
