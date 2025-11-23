@@ -342,9 +342,9 @@ export default function CashierPage() {
   )
 
   return (
-    <div className="grid md:grid-cols-3 gap-2">
+    <div className="grid md:grid-cols-2 gap-8">
       {/* Menu Items Column */}
-      <div className="md:col-span-2 space-y-4">
+      <div className="md:col-span-1 space-y-4">
         <div className="flex items-center gap-2">
             <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
@@ -395,7 +395,7 @@ export default function CashierPage() {
                   {Array.from({ length: 2 }).map((_, i) => (
                     <div key={i}>
                       <Skeleton className="h-8 w-1/3 mb-4" />
-                      <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                      <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         {Array.from({ length: 4 }).map((_, j) => (
                           <Card key={j}>
                             <Skeleton className="h-32 w-full" />
@@ -412,7 +412,7 @@ export default function CashierPage() {
               ) : displayedCategories.map((category) => (
               <div key={category.id}>
                   <h2 className="text-2xl font-semibold font-headline mb-4">{category.name}</h2>
-                  <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                  <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {filteredMenuItems
                       .filter((item) => item.category === category.name)
                       .map((item) => (
@@ -474,3 +474,5 @@ export default function CashierPage() {
     </div>
   );
 }
+
+    
