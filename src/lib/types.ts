@@ -124,6 +124,7 @@ export interface Order {
   tenant_id: string;
   branch_id: string;
   user_id: string;
+  userName?: string;
   customerName: string;
   status: OrderStatus;
   subtotal: number;
@@ -133,7 +134,9 @@ export interface Order {
   createdAt: Date;
   items: OrderItem[];
   tableId?: string; // Optional table ID
+  tableName?: string;
   paymentMethod: PaymentMethod;
+  cashReceived?: number;
 }
 
 export interface OrderItem {

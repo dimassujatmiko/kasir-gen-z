@@ -14,42 +14,58 @@ import { Printer } from 'lucide-react';
 import type { Order, Branch } from '@/lib/types';
 import { formatCurrency } from '@/lib/utils';
 import { Separator } from './ui/separator';
+import { Store } from 'lucide-react';
 
 interface ReceiptDialogProps {
   order: Order | null;
   activeBranch: Branch | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  change?: number;
+  cashReceived?: number;
 }
 
-const ReceiptContent = React.forwardRef<HTMLDivElement, { order: Order; activeBranch: Branch | null }>(({ order, activeBranch }, ref) => {
+const ReceiptContent = React.forwardRef<HTMLDivElement, { order: Order; activeBranch: Branch | null, change?: number, cashReceived?: number }>(({ order, activeBranch, change, cashReceived }, ref) => {
+    const totalQty = order.items.reduce((acc, item) => acc + item.quantity, 0);
+
     return (
         <div ref={ref} className="text-sm font-mono bg-white text-black p-4">
-            <div className="text-center space-y-1 mb-4">
+             <div className="text-center space-y-2 mb-3">
+                <div className="flex justify-center">
+                    <svg role="img" viewBox="0 0 24 24" className="h-12 w-12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M18 6H6l-4 6v8h20v-8l-4-6z" />
+                        <path d="M6 6V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2" />
+                        <path d="M14 10h4" />
+                    </svg>
+                </div>
                 <h3 className="text-lg font-bold">{activeBranch?.name}</h3>
                 <p className="text-xs">{activeBranch?.location}</p>
-                {/*<p className="text-xs">021-12345678</p>*/}
+                <p className="text-xs">No. Telp 0812345678</p>
+                <p className="text-xs">{order.id}</p>
             </div>
             
-            <div className="flex justify-between border-t border-b border-dashed border-black py-1">
-                <span>{order.createdAt.toLocaleDateString('id-ID')}</span>
-                <span>{order.createdAt.toLocaleTimeString('id-ID')}</span>
-            </div>
+            <Separator className="my-2 border-dashed border-black bg-transparent" />
 
-            <div className="my-2">
-                <p>Kasir: {order.user_id}</p>
-                <p>ID Pesanan: {order.id.substring(0, 8)}</p>
-                <p>Pelanggan: {order.customerName}</p>
+            <div className="flex justify-between text-xs">
+                <div>
+                    <p>{order.createdAt.toLocaleDateString('id-ID')}</p>
+                    <p>{order.createdAt.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</p>
+                </div>
+                <div className="text-right">
+                    <p>kasir: {order.userName?.split(' ')[0]}</p>
+                    <p>{order.customerName}</p>
+                    <p>{order.tableName}</p>
+                </div>
             </div>
-
+            
             <Separator className="my-2 border-dashed border-black bg-transparent" />
 
             {order.items.map((item, index) => (
-                <div key={index} className="space-y-1">
-                    <p>{item.name}</p>
+                <div key={index} className="mb-2">
+                    <p className="font-bold">{index + 1}. {item.name}</p>
                     <div className="flex justify-between">
                         <span>{item.quantity} x {formatCurrency(item.price)}</span>
-                        <span>{formatCurrency(item.quantity * item.price)}</span>
+                        <span className="font-bold">{formatCurrency(item.quantity * item.price)}</span>
                     </div>
                 </div>
             ))}
@@ -57,34 +73,35 @@ const ReceiptContent = React.forwardRef<HTMLDivElement, { order: Order; activeBr
             <Separator className="my-2 border-dashed border-black bg-transparent" />
             
             <div className="space-y-1">
+                <p>Total QTY : {totalQty}</p>
                 <div className="flex justify-between">
-                    <span>Subtotal</span>
+                    <span>Sub Total</span>
                     <span>{formatCurrency(order.subtotal)}</span>
                 </div>
-                <div className="flex justify-between">
-                    <span>Pajak (11%)</span>
-                    <span>{formatCurrency(order.tax)}</span>
+                <div className="flex justify-between font-bold text-base">
+                    <span>Total</span>
+                    <span>{formatCurrency(order.total)}</span>
                 </div>
-                 <div className="flex justify-between">
-                    <span>Servis (5%)</span>
-                    <span>{formatCurrency(order.serviceCharge)}</span>
-                </div>
-            </div>
-
-            <Separator className="my-2 border-dashed border-black bg-transparent" />
-
-            <div className="flex justify-between font-bold text-base">
-                <span>Total</span>
-                <span>{formatCurrency(order.total)}</span>
+                {order.paymentMethod === 'cash' && (
+                    <>
+                        <div className="flex justify-between">
+                            <span>Bayar (Cash)</span>
+                            <span>{formatCurrency(cashReceived || 0)}</span>
+                        </div>
+                        <div className="flex justify-between">
+                            <span>Kembali</span>
+                            <span>{formatCurrency(change || 0)}</span>
+                        </div>
+                    </>
+                )}
             </div>
             
-            <div className="flex justify-between mt-1">
-                <span>Metode Pembayaran</span>
-                <span className='uppercase'>{order.paymentMethod}</span>
-            </div>
+            <Separator className="my-2 border-dashed border-black bg-transparent" />
 
-            <div className="text-center mt-6 text-xs">
-                <p>Terima kasih atas kunjungan Anda!</p>
+            <div className="text-center mt-4 text-xs space-y-1">
+                <p>Terimakasih Telah Berbelanja</p>
+                <p>Link Kritik dan Saran:</p>
+                <p>com/e-receipt/{order.id.substring(0,18)}</p>
             </div>
         </div>
     );
@@ -92,7 +109,7 @@ const ReceiptContent = React.forwardRef<HTMLDivElement, { order: Order; activeBr
 ReceiptContent.displayName = 'ReceiptContent';
 
 
-export function ReceiptDialog({ order, activeBranch, open, onOpenChange }: ReceiptDialogProps) {
+export function ReceiptDialog({ order, activeBranch, open, onOpenChange, change, cashReceived }: ReceiptDialogProps) {
   const receiptRef = React.useRef<HTMLDivElement>(null);
 
   const handlePrint = () => {
@@ -101,7 +118,7 @@ export function ReceiptDialog({ order, activeBranch, open, onOpenChange }: Recei
       const printWindow = window.open('', '', 'height=600,width=800');
       if (printWindow) {
         printWindow.document.write('<html><head><title>Struk</title>');
-        printWindow.document.write('<style> body { font-family: monospace; font-size: 12px; } table { width: 100%; border-collapse: collapse; } td, th { padding: 2px; } </style>');
+        printWindow.document.write('<style> body { font-family: monospace; font-size: 12px; margin: 0; padding: 0; } @page { margin: 0; } </style>');
         printWindow.document.write('</head><body>');
         printWindow.document.write(content.innerHTML);
         printWindow.document.write('</body></html>');
@@ -115,14 +132,16 @@ export function ReceiptDialog({ order, activeBranch, open, onOpenChange }: Recei
 
   if (!order) return null;
 
+  const receiptWidth = activeBranch?.receipt_size === '58mm' ? 'max-w-[280px]' : 'max-w-xs';
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xs p-0">
+      <DialogContent className={`${receiptWidth} p-0`}>
         <DialogHeader className='p-4 pb-0'>
           <DialogTitle>Struk Pesanan</DialogTitle>
         </DialogHeader>
         <div className="p-4">
-            <ReceiptContent ref={receiptRef} order={order} activeBranch={activeBranch} />
+            <ReceiptContent ref={receiptRef} order={order} activeBranch={activeBranch} change={change} cashReceived={cashReceived} />
         </div>
         <DialogFooter className="p-4 pt-0">
             <Button variant="outline" onClick={() => onOpenChange(false)}>Tutup</Button>

@@ -90,7 +90,7 @@ const OrderSummaryComponent = ({
     isSubmitting,
     activeBranch,
  }: OrderSummaryProps) => (
-     <Card className={cn(inSheet ? "shadow-none border-none" : "", "")}>
+     <Card className={cn(inSheet ? "shadow-none border-none" : "")}>
         <CardHeader>
           <CardTitle className="font-headline">Pesanan Saat Ini</CardTitle>
           <CardDescription>Kelola item untuk {activeBranch?.name}</CardDescription>
@@ -353,6 +353,7 @@ export default function CashierPage() {
         tenant_id: user.tenant_id,
         branch_id: activeBranch.id,
         user_id: user.id,
+        userName: user.name, // Add user name for receipt
         customerName: customerName,
         status: 'pending' as const,
         subtotal: orderCalculations.subtotal,
@@ -368,6 +369,8 @@ export default function CashierPage() {
             price: oi.price,
         })),
         tableId: tableId === 'takeaway' ? null : tableId,
+        tableName: tableId === 'takeaway' ? 'Takeaway' : tables.find(t => t.id === tableId)?.name,
+        cashReceived: paymentMethod === 'cash' ? Number(cashReceived) : undefined,
     };
 
     try {
@@ -451,6 +454,8 @@ export default function CashierPage() {
         open={isReceiptDialogOpen}
         onOpenChange={setReceiptDialogOpen}
         activeBranch={activeBranch}
+        change={change > 0 ? change : 0}
+        cashReceived={Number(cashReceived)}
     />
     <PaymentSuccessDialog
         open={isPaymentSuccessDialogOpen}
