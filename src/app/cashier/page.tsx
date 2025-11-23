@@ -244,7 +244,7 @@ export default function CashierPage() {
   }
 
   const OrderSummaryComponent = ({ inSheet = false }: { inSheet?: boolean }) => (
-     <Card className={inSheet ? "shadow-none border-none" : "md:sticky md:top-6"}>
+     <Card className={inSheet ? "shadow-none border-none" : ""}>
         <CardHeader>
           <CardTitle className="font-headline">Pesanan Saat Ini</CardTitle>
           <CardDescription>Kelola item untuk {activeBranch?.name}</CardDescription>
@@ -347,7 +347,7 @@ export default function CashierPage() {
       {/* Menu Items Column */}
       <div className="md:col-span-7 flex flex-col h-full">
         <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-sm pt-4 pb-2">
-          <div className="flex items-center gap-2 px-1">
+          <div className="flex items-center gap-2">
             <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                 <Input
@@ -394,7 +394,7 @@ export default function CashierPage() {
           </div>
           
           {/* Desktop Category Filter */}
-          <div className="hidden md:block pt-4">
+          <div className="hidden md:block pt-4 overflow-hidden">
             <Carousel
               opts={{
                 align: "start",
@@ -435,7 +435,7 @@ export default function CashierPage() {
                   {Array.from({ length: 2 }).map((_, i) => (
                     <div key={i}>
                       <Skeleton className="h-8 w-1/3 mb-4" />
-                      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-4">
                         {Array.from({ length: 4 }).map((_, j) => (
                           <Card key={j}>
                             <Skeleton className="h-32 w-full" />
@@ -452,7 +452,7 @@ export default function CashierPage() {
               ) : displayedCategories.map((category) => (
               <div key={category.id}>
                   <h2 className="text-2xl font-semibold font-headline mb-4">{category.name}</h2>
-                  <div className="grid grid-cols-2 gap-4 md:grid-cols-2 lg:grid-cols-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-4">
                   {filteredMenuItems
                       .filter((item) => item.category === category.name)
                       .map((item) => (
