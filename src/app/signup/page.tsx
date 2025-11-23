@@ -60,10 +60,11 @@ export default function SignupPage() {
 
   const onSubmit = async (data: SignupFormValues) => {
     setIsLoading(true);
+    let firebaseUser;
     try {
       // Step 1: Create user in Firebase Auth
       const userCredential = await createUserWithEmailAndPassword(auth, data.email, data.password);
-      const firebaseUser = userCredential.user;
+      firebaseUser = userCredential.user;
 
       if (!firebaseUser) {
         throw new Error("Gagal membuat pengguna di Firebase Auth.");
@@ -115,24 +116,22 @@ export default function SignupPage() {
       batch.set(tenantDocRef, newTenantDoc);
       batch.set(branchDocRef, newBranchDoc);
 
-      await batch.commit().catch(error => {
-        // Here we catch potential security rule errors during the batch commit
-        // and transform them into a more informative, structured error.
-        
-        // Let's assume the most likely failure is creating the user document.
-        // In a more complex scenario, you might need more granular error handling
-        // to determine which of the three `set` operations failed.
+      await batch.commit().catch(serverError => {
+        // This is where we catch the permission error.
+        // We create a specific, contextual error to be surfaced to the dev overlay.
+        // Let's assume the user document creation is the most likely point of failure.
         const permissionError = new FirestorePermissionError({
-          path: userDocRef.path,
-          operation: 'create',
-          requestResourceData: newUserDoc, 
+          path: userDocRef.path, // The path of the document we tried to write
+          operation: 'create', // The operation that failed
+          requestResourceData: newUserDoc, // The data we tried to send
         });
 
-        // The global error listener will catch this and display it in the dev overlay.
+        // Emit the error globally. This will be caught by FirebaseErrorListener.
         errorEmitter.emit('permission-error', permissionError);
 
-        // Re-throw the original error to ensure the signup process fails.
-        throw error;
+        // Re-throw the original error to stop execution and ensure the user
+        // knows the operation failed, even if the dev overlay doesn't show.
+        throw serverError;
       });
 
       // Set the newly created branch as active for the new user
@@ -148,19 +147,23 @@ export default function SignupPage() {
       router.push("/dashboard");
 
     } catch (error: any) {
-      // Avoid showing a generic toast for the permission error,
-      // as it will be handled by the FirebaseErrorListener.
-      if (error instanceof FirestorePermissionError) {
-        // The error is already being surfaced, no need for a toast.
-      } else {
+       // Only show a toast for generic auth errors, not for our custom permission error
+       // because the listener will handle that.
+       if (!(error instanceof FirestorePermissionError) && firebaseUser) {
         toast({
-          variant: "destructive",
-          title: "Pendaftaran Gagal",
-          description: error.code === 'auth/email-already-in-use' 
+            variant: "destructive",
+            title: "Pendaftaran Gagal",
+            description: error.code === 'auth/email-already-in-use' 
             ? 'Email ini sudah terdaftar. Silakan gunakan email lain atau masuk.'
-            : error.message,
+            : "Terjadi kesalahan saat menyimpan data. Silakan coba lagi.",
         });
-      }
+       } else if (!(error instanceof FirestorePermissionError)) {
+         toast({
+            variant: "destructive",
+            title: "Pendaftaran Gagal",
+            description: error.message || "Terjadi kesalahan tak terduga."
+         })
+       }
     } finally {
       setIsLoading(false);
     }
@@ -248,4 +251,5 @@ export default function SignupPage() {
       </div>
     </main>
   );
-}
+
+    
