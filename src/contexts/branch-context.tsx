@@ -2,7 +2,7 @@
 "use client";
 
 import * as React from "react";
-import { collection, getDocs, query, where } from "firebase/firestore";
+import { collection, getDocs, query, where, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "./auth-context";
 import type { Branch } from "@/lib/types";
@@ -12,6 +12,7 @@ interface BranchContextType {
   activeBranch: Branch | null;
   setActiveBranch: (branchId: string) => void;
   isLoading: boolean;
+  refreshBranches?: () => void;
 }
 
 const BranchContext = React.createContext<BranchContextType | null>(null);
@@ -24,61 +25,67 @@ export function BranchProvider({ children }: { children: React.ReactNode }) {
   const [availableBranches, setAvailableBranches] = React.useState<Branch[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
 
-  React.useEffect(() => {
-    const fetchBranches = async () => {
-        if (isAuthLoading) return;
+  const fetchBranches = React.useCallback(async (force = false) => {
+    if (isAuthLoading && !force) return;
 
-        if (user && user.tenant_id) {
-            setIsLoading(true);
-            try {
-                // Simplified query: Fetch all branches for the tenant
-                const branchesQuery = query(
-                    collection(db, "branches"),
-                    where("tenant_id", "==", user.tenant_id)
+    if (user && user.tenant_id) {
+        setIsLoading(true);
+        try {
+            const userBranches = await new Promise<Branch[]>((resolve, reject) => {
+                const q = query(
+                    collection(db, "branches"), 
+                    where("tenant_id", "==", user.tenant_id),
+                    where("__name__", "in", user.branch_ids)
                 );
-                
-                const querySnapshot = await getDocs(branchesQuery);
-                const tenantBranches = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Branch));
-                
-                // Filter on the client-side to get only the branches the user has access to
-                const userBranches = tenantBranches.filter(branch => user.branch_ids.includes(branch.id));
+                const unsubscribe = onSnapshot(q, (querySnapshot) => {
+                    const branches = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Branch));
+                    resolve(branches);
+                    unsubscribe();
+                }, (error) => {
+                    reject(error);
+                    unsubscribe();
+                });
+            });
 
-                setAvailableBranches(userBranches);
+            setAvailableBranches(userBranches);
 
-                const storedBranchId = localStorage.getItem(BRANCH_STORAGE_KEY);
-                
-                let initialBranch: Branch | undefined;
+            const storedBranchId = localStorage.getItem(BRANCH_STORAGE_KEY);
+            
+            let initialBranch: Branch | undefined;
 
-                if (storedBranchId && user.branch_ids.includes(storedBranchId)) {
-                    initialBranch = userBranches.find(b => b.id === storedBranchId);
-                }
-                
-                if (!initialBranch && userBranches.length > 0) {
-                    initialBranch = userBranches[0];
-                }
-
-                if (initialBranch) {
-                    setActiveBranchState(initialBranch);
-                    localStorage.setItem(BRANCH_STORAGE_KEY, initialBranch.id);
-                } else {
-                    setActiveBranchState(null);
-                    localStorage.removeItem(BRANCH_STORAGE_KEY);
-                }
-            } catch (error) {
-                console.error("Error fetching branches:", error);
-                setAvailableBranches([]);
-                setActiveBranchState(null);
+            if (storedBranchId && user.branch_ids.includes(storedBranchId)) {
+                initialBranch = userBranches.find(b => b.id === storedBranchId);
             }
-        } else {
+            
+            if (!initialBranch && userBranches.length > 0) {
+                initialBranch = userBranches[0];
+            }
+
+            if (initialBranch) {
+                setActiveBranchState(initialBranch);
+                if (initialBranch.id !== storedBranchId) {
+                    localStorage.setItem(BRANCH_STORAGE_KEY, initialBranch.id);
+                }
+            } else {
+                setActiveBranchState(null);
+                localStorage.removeItem(BRANCH_STORAGE_KEY);
+            }
+        } catch (error) {
+            console.error("Error fetching branches:", error);
             setAvailableBranches([]);
             setActiveBranchState(null);
-            localStorage.removeItem(BRANCH_STORAGE_KEY);
         }
-        setIsLoading(false);
+    } else {
+        setAvailableBranches([]);
+        setActiveBranchState(null);
+        localStorage.removeItem(BRANCH_STORAGE_KEY);
     }
-
-    fetchBranches();
+    setIsLoading(false);
   }, [user, isAuthLoading]);
+
+  React.useEffect(() => {
+    fetchBranches();
+  }, [fetchBranches]);
 
   const setActiveBranch = (branchId: string) => {
     const newActiveBranch = availableBranches.find(b => b.id === branchId);
@@ -96,6 +103,7 @@ export function BranchProvider({ children }: { children: React.ReactNode }) {
     activeBranch,
     setActiveBranch,
     isLoading: isAuthLoading || isLoading,
+    refreshBranches: () => fetchBranches(true),
   };
 
   return <BranchContext.Provider value={value}>{children}</BranchContext.Provider>;

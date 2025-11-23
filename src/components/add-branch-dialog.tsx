@@ -6,6 +6,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { PlusCircle } from "lucide-react";
+import { doc, runTransaction, collection, serverTimestamp } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -56,38 +58,56 @@ export function AddBranchDialog({ open, onOpenChange, onSuccess }: AddBranchDial
   });
 
   const onSubmit = async (data: AddBranchFormValues) => {
-    if (!user) {
-        toast({ variant: "destructive", title: "Kesalahan Autentikasi", description: "Anda harus masuk." });
-        return;
-    }
-    if (user.role !== 'owner') {
+    if (!user || user.role !== 'owner') {
         toast({ variant: "destructive", title: "Akses Ditolak", description: "Hanya pemilik yang dapat membuat cabang baru." });
         return;
     }
 
     setIsSubmitting(true);
     
-    const newBranch = {
-        id: `branch-${Date.now()}`,
-        name: data.name,
-        location: data.location,
-        tenant_id: user.tenant_id,
-    };
+    try {
+        await runTransaction(db, async (transaction) => {
+            const newBranchRef = doc(collection(db, "branches"));
+            const userRef = doc(db, "users", user.id);
 
-    // In a real app, you would perform a database operation here.
-    console.log("Menambahkan cabang:", newBranch);
-    
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    toast({
-      title: "Cabang Ditambahkan",
-      description: `${data.name} telah ditambahkan ke bisnis Anda.`,
-    });
-    setIsSubmitting(false);
-    onSuccess?.();
-    onOpenChange(false);
-    form.reset();
+            // 1. Create the new branch
+            transaction.set(newBranchRef, {
+                tenant_id: user.tenant_id,
+                name: data.name,
+                location: data.location,
+                createdAt: serverTimestamp(),
+            });
+
+            // 2. Update the owner's branch_ids to include the new branch
+            const userDoc = await transaction.get(userRef);
+            if (!userDoc.exists()) {
+                throw "Dokumen pengguna tidak ditemukan!";
+            }
+            const currentBranchIds = userDoc.data().branch_ids || [];
+            transaction.update(userRef, { 
+                branch_ids: [...currentBranchIds, newBranchRef.id] 
+            });
+        });
+
+        toast({
+            title: "Cabang Berhasil Ditambahkan",
+            description: `${data.name} telah dibuat dan akses telah diberikan kepada Anda.`,
+        });
+        
+        onSuccess?.();
+        onOpenChange(false);
+        form.reset();
+
+    } catch (error) {
+        console.error("Error creating branch:", error);
+        toast({
+            variant: "destructive",
+            title: "Gagal Menambahkan Cabang",
+            description: "Terjadi kesalahan saat menyimpan data. Silakan coba lagi.",
+        });
+    } finally {
+        setIsSubmitting(false);
+    }
   };
 
   return (
@@ -145,7 +165,3 @@ export function AddBranchDialog({ open, onOpenChange, onSuccess }: AddBranchDial
     </Dialog>
   );
 }
-
-    
-
-    

@@ -36,7 +36,7 @@ export default function BranchesPage() {
   const { user } = useAuth();
   const router = useRouter();
   const [isAddBranchDialogOpen, setAddBranchDialogOpen] = React.useState(false);
-  const { availableBranches } = useBranch();
+  const { availableBranches, refreshBranches } = useBranch();
 
   React.useEffect(() => {
     if (user && user.role !== 'owner') {
@@ -49,8 +49,11 @@ export default function BranchesPage() {
   }
 
   const handleSuccess = () => {
-    // In a real app, you'd refetch the data. Here we can just force a re-render if needed.
-    window.location.reload();
+    // BranchProvider will handle refetching automatically due to auth user change,
+    // or we can explicitly call a refresh function if implemented.
+    if (refreshBranches) {
+        refreshBranches();
+    }
   }
 
   return (
@@ -131,7 +134,3 @@ export default function BranchesPage() {
       </div>
   );
 }
-
-    
-
-    
