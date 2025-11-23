@@ -49,6 +49,7 @@ export default function AdminTenantsPage() {
 
     useEffect(() => {
         const fetchTenantsAndOwners = async () => {
+            if (!db) return;
             setIsLoading(true);
             try {
                 const tenantsSnapshot = await getDocs(collection(db, "tenants"));
@@ -138,7 +139,7 @@ export default function AdminTenantsPage() {
                                     <Badge variant="outline">Tidak diketahui</Badge>
                                 )}
                             </TableCell>
-                            <TableCell>{tenant.createdAt.toDate().toLocaleDateString('id-ID')}</TableCell>
+                            <TableCell>{tenant.createdAt ? tenant.createdAt.toDate().toLocaleDateString('id-ID') : 'N/A'}</TableCell>
                              <TableCell className="text-right">
                                 <DropdownMenu>
                                     <DropdownMenuTrigger asChild>
