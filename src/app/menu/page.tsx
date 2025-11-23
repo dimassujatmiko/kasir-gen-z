@@ -2,7 +2,7 @@
 "use client";
 
 import Image from "next/image";
-import { Edit, PlusCircle, Tags, Trash2 } from "lucide-react";
+import { Edit, PlusCircle, Tags, Trash2, MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -12,6 +12,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/contexts/auth-context";
 import { useRouter } from "next/navigation";
@@ -203,7 +210,6 @@ export default function MenuPage() {
                     <Skeleton className="h-8 w-1/3" />
                     <div className="flex gap-2">
                       <Skeleton className="h-8 w-8" />
-                      <Skeleton className="h-8 w-8" />
                     </div>
                   </CardFooter>
                 </Card>
@@ -232,24 +238,31 @@ export default function MenuPage() {
                 </CardContent>
                 <CardFooter className="p-4 flex justify-between items-center">
                   <p className="text-lg font-semibold">{formatCurrency(item.price)}</p>
-                  <div className="flex gap-2">
-                    <Button variant="ghost" size="icon" onClick={() => setEditTarget(item)}>
-                      <Edit className="h-4 w-4" />
-                      <span className="sr-only">Ubah</span>
-                    </Button>
-                    <Button 
-                      variant="ghost" 
-                      size="icon" 
-                      className="text-destructive hover:text-destructive"
-                      onClick={() => {
-                        setDeleteTarget(item);
-                        setConfirmDeleteDialogOpen(true);
-                      }}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                      <span className="sr-only">Hapus</span>
-                    </Button>
-                  </div>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon">
+                        <MoreHorizontal className="h-4 w-4" />
+                        <span className="sr-only">Aksi</span>
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuLabel>Aksi</DropdownMenuLabel>
+                      <DropdownMenuItem onSelect={() => setEditTarget(item)}>
+                        <Edit className="mr-2 h-4 w-4" />
+                        <span>Ubah</span>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        className="text-destructive focus:text-destructive"
+                        onSelect={() => {
+                          setDeleteTarget(item);
+                          setConfirmDeleteDialogOpen(true);
+                        }}
+                      >
+                        <Trash2 className="mr-2 h-4 w-4" />
+                        <span>Hapus</span>
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </CardFooter>
               </Card>
             ))
