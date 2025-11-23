@@ -474,7 +474,3 @@ export default function CashierPage() {
     </div>
   );
 }
-
-    
-
-    
