@@ -353,34 +353,36 @@ export default function CashierPage() {
                 />
             </div>
           
-            <Carousel
-              opts={{
-                align: "start",
-                dragFree: true,
-              }}
-              className="w-full"
-            >
-              <CarouselContent className="-ml-1">
-                <CarouselItem className="basis-auto pl-1">
-                  <Button
-                    variant={!selectedCategory ? 'default' : 'outline'}
-                    onClick={() => setSelectedCategory(null)}
-                  >
-                    Semua Kategori
-                  </Button>
-                </CarouselItem>
-                {menuCategories.map((category) => (
-                  <CarouselItem key={category.id} className="basis-auto pl-1">
+            <div className="overflow-hidden">
+              <Carousel
+                opts={{
+                  align: "start",
+                  dragFree: true,
+                }}
+                className="w-full"
+              >
+                <CarouselContent className="-ml-1">
+                  <CarouselItem className="basis-auto pl-1">
                     <Button
-                      variant={selectedCategory === category.name ? 'default' : 'outline'}
-                      onClick={() => setSelectedCategory(category.name)}
+                      variant={!selectedCategory ? 'default' : 'outline'}
+                      onClick={() => setSelectedCategory(null)}
                     >
-                      {category.name}
+                      Semua Kategori
                     </Button>
                   </CarouselItem>
-                ))}
-              </CarouselContent>
-            </Carousel>
+                  {menuCategories.map((category) => (
+                    <CarouselItem key={category.id} className="basis-auto pl-1">
+                      <Button
+                        variant={selectedCategory === category.name ? 'default' : 'outline'}
+                        onClick={() => setSelectedCategory(category.name)}
+                      >
+                        {category.name}
+                      </Button>
+                    </CarouselItem>
+                  ))}
+                </CarouselContent>
+              </Carousel>
+            </div>
           </div>
 
           <Separator className="mt-4" />
