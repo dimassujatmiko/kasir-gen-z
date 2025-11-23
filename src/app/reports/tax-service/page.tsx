@@ -31,7 +31,7 @@ import {
 } from "@/components/ui/table";
 import type { Order } from "@/lib/types";
 import { useBranch } from "@/contexts/branch-context";
-import { collection, onSnapshot, query, where } from "firebase/firestore";
+import { collection, onSnapshot, query, where, orderBy } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 
 export default function TaxServicePage() {
@@ -53,7 +53,8 @@ export default function TaxServicePage() {
       collection(db, "orders"), 
       where("branch_id", "==", activeBranch.id),
       where("createdAt", ">=", date.from),
-      where("createdAt", "<=", date.to)
+      where("createdAt", "<=", date.to),
+      orderBy("createdAt", "desc")
     );
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
@@ -198,7 +199,7 @@ export default function TaxServicePage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Tanggal</TableHead>
-                <TableHead>ID Pesanan</TableHead>
+                <TableHead>No. Pesanan</TableHead>
                 <TableHead>Pelanggan</TableHead>
                 <TableHead className="text-right">Subtotal</TableHead>
                 <TableHead className="text-right">Pajak</TableHead>
@@ -207,17 +208,20 @@ export default function TaxServicePage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {reportData.filteredOrders.map((order) => (
+              {reportData.filteredOrders.map((order, index) => {
+                const orderNumber = reportData.filteredOrders.length - index;
+                return (
                 <TableRow key={order.id}>
                   <TableCell>{format(order.createdAt, "PP")}</TableCell>
-                  <TableCell className="font-medium">{order.id.substring(0, 7)}</TableCell>
+                  <TableCell className="font-medium">#{orderNumber}</TableCell>
                   <TableCell>{order.customerName}</TableCell>
                   <TableCell className="text-right">{formatCurrency(order.subtotal)}</TableCell>
                   <TableCell className="text-right">{formatCurrency(order.tax)}</TableCell>
                   <TableCell className="text-right">{formatCurrency(order.serviceCharge)}</TableCell>
                   <TableCell className="text-right font-semibold">{formatCurrency(order.total)}</TableCell>
                 </TableRow>
-              ))}
+                )
+              })}
               {reportData.filteredOrders.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={7} className="text-center h-24">
