@@ -23,6 +23,8 @@ import { useTheme } from "next-themes";
 import { useAuth } from "@/contexts/auth-context";
 import { useRouter } from "next/navigation";
 import { useBranch } from "@/contexts/branch-context";
+import { collection, doc, onSnapshot, query, updateDoc, where } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 
 
 const statusStyles: Record<OrderStatus, { variant: "secondary" | "outline"; className: string, icon: React.ReactNode }> = {
@@ -125,39 +127,94 @@ export default function KitchenDisplayPage() {
     const [menuItems, setMenuItems] = React.useState<MenuItem[]>([]);
     const [filter, setFilter] = React.useState<OrderStatus | 'all'>('all');
     const { setTheme, theme } = useTheme();
-    
-    // In a real application, this would be a real-time listener (e.g., from Firebase)
+    const audioRef = React.useRef<HTMLAudioElement>(null);
+    const prevOrderIds = React.useRef<Set<string>>(new Set());
+
     React.useEffect(() => {
         if (user && !['owner', 'admin', 'barista', 'waiter'].includes(user.role)) {
             router.push('/dashboard');
         }
+    }, [user, router]);
+    
+    React.useEffect(() => {
+        if (!user?.tenant_id || !activeBranch?.id) return;
 
-        if (activeBranch) {
-            // Placeholder: Fetch active orders for the branch
-            // In a real app, this would be a Firestore listener
-            setOrders([]);
-            setTables([]);
-            setMenuItems([]);
+        const unsubs: (()=>void)[] = [];
+
+        // Listen for active orders
+        const ordersQuery = query(
+            collection(db, "orders"),
+            where("branch_id", "==", activeBranch.id),
+            where("status", "in", ["pending", "in-progress"])
+        );
+        const unsubOrders = onSnapshot(ordersQuery, (snapshot) => {
+            const fetchedOrders = snapshot.docs.map(doc => {
+                const data = doc.data();
+                return { id: doc.id, ...data, createdAt: data.createdAt.toDate() } as Order;
+            });
+            setOrders(fetchedOrders);
+        });
+        unsubs.push(unsubOrders);
+
+        // Fetch tables for the branch
+        const tablesQuery = query(collection(db, "tables"), where("branch_id", "==", activeBranch.id));
+        const unsubTables = onSnapshot(tablesQuery, (snapshot) => {
+            setTables(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Table)));
+        });
+        unsubs.push(unsubTables);
+
+        // Fetch all menu items for the tenant
+        const menuItemsQuery = query(collection(db, "menuItems"), where("tenant_id", "==", user.tenant_id));
+        const unsubMenuItems = onSnapshot(menuItemsQuery, (snapshot) => {
+            setMenuItems(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuItem)));
+        });
+        unsubs.push(unsubMenuItems);
+
+        return () => unsubs.forEach(unsub => unsub());
+
+    }, [user?.tenant_id, activeBranch?.id]);
+
+    
+    React.useEffect(() => {
+      const currentPendingOrderIds = new Set(
+        orders.filter(o => o.status === 'pending').map(o => o.id)
+      );
+
+      if (prevOrderIds.current.size > 0) { // Don't play sound on initial load
+        const newOrders = [...currentPendingOrderIds].filter(id => !prevOrderIds.current.has(id));
+        if (newOrders.length > 0) {
+          audioRef.current?.play().catch(error => console.error("Gagal memutar suara:", error));
         }
-    }, [user, router, activeBranch]);
+      }
 
-    const handleStatusChange = (orderId: string, newStatus: OrderStatus) => {
-        // In a real app, this would update the order status in Firestore.
-        // The real-time listener would then automatically update the local state.
-        console.log(`Memperbarui pesanan ${orderId} menjadi ${newStatus}`);
+      prevOrderIds.current = currentPendingOrderIds;
 
-        setOrders(prevOrders => prevOrders.filter(o => o.id !== orderId));
-        
-        toast({
-            title: "Status Pesanan Diperbarui",
-            description: `Pesanan ${orderId.split('-')[0]} sekarang ${newStatus}.`,
-        })
+    }, [orders]);
+
+
+    const handleStatusChange = async (orderId: string, newStatus: OrderStatus) => {
+        try {
+            const orderRef = doc(db, "orders", orderId);
+            await updateDoc(orderRef, { status: newStatus });
+            
+            toast({
+                title: "Status Pesanan Diperbarui",
+                description: `Pesanan ${orderId.substring(0,6)}... sekarang ${newStatus.replace('-', ' ')}.`,
+            })
+        } catch (error) {
+            console.error("Error updating order status: ", error);
+             toast({
+                variant: "destructive",
+                title: "Gagal Memperbarui Status",
+                description: "Terjadi kesalahan saat memperbarui status pesanan.",
+            })
+        }
     };
 
     const filteredOrders = React.useMemo(() => {
         return orders
             .filter(o => {
-                if (filter === 'all') return true;
+                if (filter === 'all') return o.status === 'pending' || o.status === 'in-progress';
                 return o.status === filter;
             })
             .sort((a,b) => a.createdAt.getTime() - b.createdAt.getTime());
@@ -169,6 +226,7 @@ export default function KitchenDisplayPage() {
 
   return (
     <main className="p-2 sm:p-4">
+      <audio ref={audioRef} src="/notification.mp3" preload="auto"></audio>
         <div className="absolute top-4 right-4 hidden sm:block">
             <Button
                 variant="outline"
@@ -215,8 +273,3 @@ export default function KitchenDisplayPage() {
     </main>
   );
 }
-
-    
-
-
-    
