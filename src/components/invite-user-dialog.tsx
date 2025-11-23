@@ -38,7 +38,6 @@ import { UserRole } from "@/lib/types";
 import { useBranch } from "@/hooks/use-branch";
 import { Checkbox } from "./ui/checkbox";
 import { useUser, useFirestore } from "@/firebase";
-import { handleInviteUser } from "@/services/user-service";
 import { doc, getDoc }from "firebase/firestore";
 
 
@@ -69,7 +68,7 @@ export function InviteUserDialog({ open, onOpenChange }: InviteUserDialogProps) 
   const { toast } = useToast();
   const { user } = useUser();
   const db = useFirestore();
-  const { activeBranch, availableBranches } = useBranch();
+  const { availableBranches } = useBranch();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [tenantId, setTenantId] = React.useState<string | null>(null);
   
@@ -104,14 +103,19 @@ export function InviteUserDialog({ open, onOpenChange }: InviteUserDialogProps) 
     setIsSubmitting(true);
     
     try {
-        const result = await handleInviteUser({
-          ...data,
-          tenantId: tenantId,
-          inviterName: user.displayName || 'The Owner',
-          businessName: activeBranch?.name || 'Your Business' // Fallback business name
+        const idToken = await user.getIdToken();
+        const response = await fetch('/api/invite-user', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${idToken}`,
+            },
+            body: JSON.stringify({ ...data, tenantId }),
         });
 
-        if (result.success) {
+        const result = await response.json();
+
+        if (response.ok) {
             toast({
               title: "Pengguna Diundang",
               description: result.message,
@@ -119,7 +123,7 @@ export function InviteUserDialog({ open, onOpenChange }: InviteUserDialogProps) 
             onOpenChange(false);
             form.reset();
         } else {
-            throw new Error(result.message);
+            throw new Error(result.message || "Gagal mengundang pengguna.");
         }
         
     } catch (error: any) {
