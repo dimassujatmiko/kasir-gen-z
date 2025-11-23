@@ -188,12 +188,6 @@ export function ManageCategoriesDialog({ open, onOpenChange, categories }: Manag
       </Dialog>
 
       <Dialog open={open} onOpenChange={onOpenChange}>
-          <DialogTrigger asChild>
-              <Button variant="outline">
-                  <Tags className="mr-2 h-4 w-4" />
-                  Kelola Kategori
-              </Button>
-          </DialogTrigger>
           <DialogContent className="sm:max-w-lg">
               <DialogHeader>
                   <DialogTitle>Kelola Kategori Menu</DialogTitle>
