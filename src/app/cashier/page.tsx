@@ -44,6 +44,8 @@ import { db } from "@/lib/firebase";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Carousel, CarouselContent, CarouselItem } from "@/components/ui/carousel";
 import { cn } from "@/lib/utils";
+import { PaymentSuccessDialog } from "@/components/payment-success-dialog";
+import { ReceiptDialog } from "@/components/receipt-dialog";
 
 type OrderItem = MenuItem & { quantity: number };
 type OrderCalculations = {
@@ -208,9 +210,13 @@ export default function CashierPage() {
   const [tables, setTables] = React.useState<Table[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
   const [isCategoryDialogOpen, setCategoryDialogOpen] = React.useState(false);
+  
+  // State for payment flow
   const [isCashDialogOpen, setCashDialogOpen] = React.useState(false);
   const [cashReceived, setCashReceived] = React.useState<number | string>("");
-
+  const [lastCompletedOrder, setLastCompletedOrder] = React.useState<Order | null>(null);
+  const [isPaymentSuccessDialogOpen, setPaymentSuccessDialogOpen] = React.useState(false);
+  const [isReceiptDialogOpen, setReceiptDialogOpen] = React.useState(false);
 
   React.useEffect(() => {
     if (user && user.role !== 'owner' && user.role !== 'admin' && user.role !== 'kasir') {
@@ -228,7 +234,8 @@ export default function CashierPage() {
     // Fetch Menu Items
     const menuItemsQuery = query(collection(db, "menuItems"), where("tenant_id", "==", user.tenant_id));
     unsubs.push(onSnapshot(menuItemsQuery, snapshot => {
-      setMenuItems(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuItem)));
+      const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuItem));
+      setMenuItems(items);
       setIsLoading(false);
     }));
 
@@ -289,6 +296,16 @@ export default function CashierPage() {
     return { subtotal, tax, serviceCharge, total };
   }, [orderItems]);
 
+  const resetOrder = () => {
+    setOrderItems([]);
+    setCustomerName("");
+    setTableId(undefined);
+    setCashDialogOpen(false);
+    setCashReceived("");
+    setPaymentSuccessDialogOpen(false);
+    setLastCompletedOrder(null);
+  }
+
   const validateOrder = () => {
     if (!customerName) {
         toast({
@@ -334,31 +351,39 @@ export default function CashierPage() {
 
     setIsSubmitting(true);
     
-    try {
-        await addDoc(collection(db, "orders"), {
-            tenant_id: user.tenant_id,
-            branch_id: activeBranch.id,
-            user_id: user.id,
-            customerName: customerName,
-            status: 'pending',
-            subtotal: orderCalculations.subtotal,
-            tax: orderCalculations.tax,
-            serviceCharge: orderCalculations.serviceCharge,
-            total: orderCalculations.total,
-            createdAt: serverTimestamp(),
-            paymentMethod: paymentMethod,
-            items: orderItems.map(oi => ({
-                menuItemId: oi.id,
-                quantity: oi.quantity,
-                price: oi.price,
-            })),
-            tableId: tableId === 'takeaway' ? null : tableId,
-        });
+    const orderToCreate = {
+        tenant_id: user.tenant_id,
+        branch_id: activeBranch.id,
+        user_id: user.id,
+        customerName: customerName,
+        status: 'pending' as const,
+        subtotal: orderCalculations.subtotal,
+        tax: orderCalculations.tax,
+        serviceCharge: orderCalculations.serviceCharge,
+        total: orderCalculations.total,
+        createdAt: serverTimestamp(),
+        paymentMethod: paymentMethod,
+        items: orderItems.map(oi => ({
+            menuItemId: oi.id,
+            name: oi.name, // Add name for receipt
+            quantity: oi.quantity,
+            price: oi.price,
+        })),
+        tableId: tableId === 'takeaway' ? null : tableId,
+    };
 
-        toast({
-        title: "Pesanan Terkirim",
-        description: `Pesanan baru untuk ${customerName} telah berhasil dibuat.`,
-        });
+    try {
+        const docRef = await addDoc(collection(db, "orders"), orderToCreate);
+
+        const finalOrder: Order = {
+            ...orderToCreate,
+            id: docRef.id,
+            createdAt: new Date(), // Use client-side date for immediate use
+        };
+        
+        setLastCompletedOrder(finalOrder);
+        setPaymentSuccessDialogOpen(true);
+        setCashDialogOpen(false); // Close cash dialog if open
 
         const selectedTable = tables.find(t => t.id === tableId);
         
@@ -368,13 +393,6 @@ export default function CashierPage() {
             tableName: selectedTable?.name || 'Takeaway',
             read: false,
         });
-
-        // Reset form
-        setOrderItems([]);
-        setCustomerName("");
-        setTableId(undefined);
-        setCashDialogOpen(false);
-        setCashReceived("");
 
     } catch (error) {
         console.error("Error submitting order: ", error);
@@ -430,6 +448,21 @@ export default function CashierPage() {
 
   return (
     <>
+    <ReceiptDialog
+        order={lastCompletedOrder}
+        open={isReceiptDialogOpen}
+        onOpenChange={setReceiptDialogOpen}
+        activeBranch={activeBranch}
+    />
+    <PaymentSuccessDialog
+        open={isPaymentSuccessDialogOpen}
+        onNewOrder={resetOrder}
+        onPrintReceipt={() => {
+            setPaymentSuccessDialogOpen(false);
+            setReceiptDialogOpen(true);
+        }}
+        change={lastCompletedOrder?.paymentMethod === 'cash' ? change : undefined}
+    />
     <Dialog open={isCashDialogOpen} onOpenChange={setCashDialogOpen}>
         <DialogContent>
             <DialogHeader>
@@ -555,65 +588,63 @@ export default function CashierPage() {
           <Separator className="mt-4" />
         </div>
 
-        <ScrollArea className="flex-1 -mr-4 pr-4">
-          <div className="space-y-6 mt-4">
-              {isLoading ? (
-                <div className="space-y-6">
-                  {Array.from({ length: 2 }).map((_, i) => (
-                    <div key={i}>
-                      <Skeleton className="h-8 w-1/3 mb-4" />
-                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                        {Array.from({ length: 4 }).map((_, j) => (
-                          <Card key={j}>
-                            <Skeleton className="h-32 w-full" />
-                            <CardHeader className="p-3">
-                              <Skeleton className="h-5 w-3/4 mb-2" />
-                              <Skeleton className="h-4 w-1/2" />
-                            </CardHeader>
-                          </Card>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : displayedCategories.map((category) => (
-              <div key={category.id}>
-                  <h2 className="text-2xl font-semibold font-headline mb-4">{category.name}</h2>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                  {filteredMenuItems
-                      .filter((item) => item.category === category.name)
-                      .map((item) => (
-                      <div key={item.id} className="flex-shrink-0 w-full">
-                          <Card className="flex flex-col overflow-hidden h-full cursor-pointer hover:border-primary transition-colors" onClick={() => handleAddItem(item)}>
-                              <div className="relative h-32 w-full">
-                              <Image
-                                  src={item.imageUrl}
-                                  alt={item.name}
-                                  fill
-                                  className="object-cover"
-                                  sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                                  data-ai-hint={item.imageHint}
-                              />
-                              </div>
-                              <Separator />
-                              <CardHeader className="p-3 flex-1">
-                                <CardTitle className="text-base">{item.name}</CardTitle>
-                                <CardDescription className="text-xs text-muted-foreground truncate">{item.description}</CardDescription>
-                                <p className="text-sm font-semibold pt-1">{formatCurrency(item.price)}</p>
-                              </CardHeader>
-                          </Card>
-                      </div>
+        <div className="space-y-6 mt-4">
+            {isLoading ? (
+              <div className="space-y-6">
+                {Array.from({ length: 2 }).map((_, i) => (
+                  <div key={i}>
+                    <Skeleton className="h-8 w-1/3 mb-4" />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                      {Array.from({ length: 4 }).map((_, j) => (
+                        <Card key={j}>
+                          <Skeleton className="h-32 w-full" />
+                          <CardHeader className="p-3">
+                            <Skeleton className="h-5 w-3/4 mb-2" />
+                            <Skeleton className="h-4 w-1/2" />
+                          </CardHeader>
+                        </Card>
                       ))}
+                    </div>
                   </div>
+                ))}
               </div>
-              ))}
-               {!isLoading && filteredMenuItems.length === 0 && (
-                  <div className="text-center py-10">
-                      <p className="text-muted-foreground">Item menu tidak ditemukan.</p>
-                  </div>
-              )}
-          </div>
-        </ScrollArea>
+            ) : displayedCategories.map((category) => (
+            <div key={category.id}>
+                <h2 className="text-2xl font-semibold font-headline mb-4">{category.name}</h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                {filteredMenuItems
+                    .filter((item) => item.category === category.name)
+                    .map((item) => (
+                    <div key={item.id} className="flex-shrink-0 w-full">
+                        <Card className="flex flex-col overflow-hidden h-full cursor-pointer hover:border-primary transition-colors" onClick={() => handleAddItem(item)}>
+                            <div className="relative h-32 w-full">
+                            <Image
+                                src={item.imageUrl}
+                                alt={item.name}
+                                fill
+                                className="object-cover"
+                                sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                                data-ai-hint={item.imageHint}
+                            />
+                            </div>
+                            <Separator />
+                            <CardHeader className="p-3 flex-1">
+                              <CardTitle className="text-base">{item.name}</CardTitle>
+                              <CardDescription className="text-xs text-muted-foreground truncate">{item.description}</CardDescription>
+                              <p className="text-sm font-semibold pt-1">{formatCurrency(item.price)}</p>
+                            </CardHeader>
+                        </Card>
+                    </div>
+                    ))}
+                </div>
+            </div>
+            ))}
+             {!isLoading && filteredMenuItems.length === 0 && (
+                <div className="text-center py-10">
+                    <p className="text-muted-foreground">Item menu tidak ditemukan.</p>
+                </div>
+            )}
+        </div>
       </div>
 
       {/* Current Order Column (Desktop) */}

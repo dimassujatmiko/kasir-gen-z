@@ -116,6 +116,7 @@ export interface MenuItem {
 }
 
 export type OrderStatus = 'pending' | 'in-progress' | 'completed' | 'cancelled';
+export type PaymentMethod = 'cash' | 'card' | 'qris';
 
 export interface Order {
   id: string;
@@ -131,11 +132,13 @@ export interface Order {
   createdAt: Date;
   items: OrderItem[];
   tableId?: string; // Optional table ID
+  paymentMethod: PaymentMethod;
 }
 
 export interface OrderItem {
-  id: string;
+  id?: string; // Optional because it might not exist when creating
   menuItemId: string;
+  name: string;
   quantity: number;
   price: number;
 }
