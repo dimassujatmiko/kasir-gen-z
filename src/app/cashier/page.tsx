@@ -386,8 +386,9 @@ export default function CashierPage() {
           </CarouselContent>
         </Carousel>
 
+        <Separator />
 
-        <ScrollArea className="h-[calc(100vh-14rem)] pr-4">
+        <ScrollArea className="h-[calc(100vh-16rem)] pr-4">
           <div className="space-y-6">
               {isLoading ? (
                 <div className="space-y-6">
@@ -472,7 +473,5 @@ export default function CashierPage() {
     </div>
   );
 }
-
-    
 
     
