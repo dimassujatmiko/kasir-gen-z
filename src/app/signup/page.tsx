@@ -20,7 +20,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { useUser, useAuth, useFirestore } from "@/firebase/provider";
+import { useUser, useAuth, useFirestore, FirestorePermissionError, errorEmitter } from "@/firebase";
 import { createUserWithEmailAndPassword } from "firebase/auth";
 import type { User, Branch } from "@/lib/types";
 
@@ -115,7 +115,25 @@ export default function SignupPage() {
       batch.set(tenantDocRef, newTenantDoc);
       batch.set(branchDocRef, newBranchDoc);
 
-      await batch.commit();
+      await batch.commit().catch(error => {
+        // Here we catch potential security rule errors during the batch commit
+        // and transform them into a more informative, structured error.
+        
+        // Let's assume the most likely failure is creating the user document.
+        // In a more complex scenario, you might need more granular error handling
+        // to determine which of the three `set` operations failed.
+        const permissionError = new FirestorePermissionError({
+          path: userDocRef.path,
+          operation: 'create',
+          requestResourceData: newUserDoc, 
+        });
+
+        // The global error listener will catch this and display it in the dev overlay.
+        errorEmitter.emit('permission-error', permissionError);
+
+        // Re-throw the original error to ensure the signup process fails.
+        throw error;
+      });
 
       // Set the newly created branch as active for the new user
       localStorage.setItem("active_branch_id", branchDocRef.id);
@@ -130,13 +148,19 @@ export default function SignupPage() {
       router.push("/dashboard");
 
     } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Pendaftaran Gagal",
-        description: error.code === 'auth/email-already-in-use' 
-          ? 'Email ini sudah terdaftar. Silakan gunakan email lain atau masuk.'
-          : error.message,
-      });
+      // Avoid showing a generic toast for the permission error,
+      // as it will be handled by the FirebaseErrorListener.
+      if (error instanceof FirestorePermissionError) {
+        // The error is already being surfaced, no need for a toast.
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Pendaftaran Gagal",
+          description: error.code === 'auth/email-already-in-use' 
+            ? 'Email ini sudah terdaftar. Silakan gunakan email lain atau masuk.'
+            : error.message,
+        });
+      }
     } finally {
       setIsLoading(false);
     }
