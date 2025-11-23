@@ -1,3 +1,4 @@
+
 "use client";
 
 import React from "react";
@@ -32,8 +33,7 @@ import { InviteUserDialog } from "@/components/invite-user-dialog";
 import { useBranch } from "@/hooks/use-branch";
 import { useRouter } from "next/navigation";
 import { collection, query, where, onSnapshot } from "firebase/firestore";
-import { db } from "@/lib/firebase";
-import { useUser } from "@/firebase";
+import { useUser, useFirestore } from "@/firebase";
 
 const roleVariant: Record<UserRole, "default" | "secondary" | "outline"> = {
     owner: "default",
@@ -52,6 +52,7 @@ export default function TeamPage() {
   const [isInviteDialogOpen, setInviteDialogOpen] = React.useState(false);
   const [users, setUsers] = React.useState<User[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
+  const db = useFirestore();
 
   React.useEffect(() => {
     // if (user && !['owner', 'admin', 'hr'].includes(user.role)) {
@@ -64,7 +65,9 @@ export default function TeamPage() {
         setIsLoading(false);
         return;
     };
-    const tenantId = '...'; // user.tenant_id
+    // This is a placeholder, user profile from useUser doesn't contain tenant_id directly
+    // A separate query or a custom claim is needed. For now, this is a known issue.
+    const tenantId = '...'; 
     
     setIsLoading(true);
 
@@ -74,10 +77,13 @@ export default function TeamPage() {
       const usersData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
       setUsers(usersData);
       setIsLoading(false);
+    }, (error) => {
+        console.error("Error fetching users: ", error);
+        setIsLoading(false);
     });
 
     return () => unsubUsers();
-  }, [user]);
+  }, [user, db]);
 
 
   const branchUsers = React.useMemo(() => {

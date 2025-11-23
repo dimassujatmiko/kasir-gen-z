@@ -6,7 +6,6 @@ import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { PlusCircle } from "lucide-react";
 import { addDoc, collection, serverTimestamp } from "firebase/firestore";
-import { db } from "@/lib/firebase";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -38,7 +37,7 @@ import { useToast } from "@/hooks/use-toast";
 import { UserRole } from "@/lib/types";
 import { useBranch } from "@/hooks/use-branch";
 import { Checkbox } from "./ui/checkbox";
-import { useUser } from "@/firebase";
+import { useUser, useFirestore } from "@/firebase";
 
 const inviteSchema = z.object({
   email: z.string().email({ message: "Silakan masukkan alamat email yang valid." }),
@@ -66,6 +65,7 @@ interface InviteUserDialogProps {
 export function InviteUserDialog({ open, onOpenChange }: InviteUserDialogProps) {
   const { toast } = useToast();
   const { user } = useUser();
+  const db = useFirestore();
   const { activeBranch, availableBranches } = useBranch();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   
