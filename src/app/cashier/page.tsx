@@ -342,9 +342,9 @@ export default function CashierPage() {
   )
 
   return (
-    <div className="grid md:grid-cols-5 gap-8">
+    <div className="grid md:grid-cols-10 gap-8">
       {/* Menu Items Column */}
-      <div className="md:col-span-4 space-y-4">
+      <div className="md:col-span-7 space-y-4">
         <div className="flex items-center gap-2">
             <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
@@ -450,7 +450,7 @@ export default function CashierPage() {
       </div>
 
       {/* Current Order Column (Desktop) */}
-      <div className="hidden md:block md:col-span-1">
+      <div className="hidden md:block md:col-span-3">
         <OrderSummaryComponent />
       </div>
 
@@ -474,5 +474,3 @@ export default function CashierPage() {
     </div>
   );
 }
-
-    
