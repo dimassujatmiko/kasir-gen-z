@@ -2,6 +2,7 @@
 "use client";
 
 import React from 'react';
+import Image from 'next/image';
 import {
   Dialog,
   DialogContent,
@@ -14,7 +15,6 @@ import { Printer } from 'lucide-react';
 import type { Order, Branch } from '@/lib/types';
 import { formatCurrency } from '@/lib/utils';
 import { Separator } from './ui/separator';
-import { Store } from 'lucide-react';
 
 interface ReceiptDialogProps {
   order: Order | null;
@@ -32,11 +32,15 @@ const ReceiptContent = React.forwardRef<HTMLDivElement, { order: Order; activeBr
         <div ref={ref} className="text-sm font-mono bg-white text-black p-4">
              <div className="text-center space-y-2 mb-3">
                 <div className="flex justify-center">
-                    <svg role="img" viewBox="0 0 24 24" className="h-12 w-12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M18 6H6l-4 6v8h20v-8l-4-6z" />
-                        <path d="M6 6V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2" />
-                        <path d="M14 10h4" />
-                    </svg>
+                    {activeBranch?.logoUrl ? (
+                        <Image src={activeBranch.logoUrl} alt="Logo" width={48} height={48} className="h-12 w-12" />
+                    ) : (
+                        <svg role="img" viewBox="0 0 24 24" className="h-12 w-12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M18 6H6l-4 6v8h20v-8l-4-6z" />
+                            <path d="M6 6V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2" />
+                            <path d="M14 10h4" />
+                        </svg>
+                    )}
                 </div>
                 <h3 className="text-lg font-bold">{activeBranch?.name}</h3>
                 <p className="text-xs">{activeBranch?.location}</p>
@@ -61,7 +65,7 @@ const ReceiptContent = React.forwardRef<HTMLDivElement, { order: Order; activeBr
             <Separator className="my-2 border-dashed border-black bg-transparent" />
 
             {order.items.map((item, index) => (
-                <div key={index} className="mb-2">
+                <div key={item.id || index} className="mb-2">
                     <p className="font-bold">{index + 1}. {item.name}</p>
                     <div className="flex justify-between">
                         <span>{item.quantity} x {formatCurrency(item.price)}</span>
