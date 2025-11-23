@@ -42,6 +42,7 @@ import { useBranch } from "@/contexts/branch-context";
 import { collection, query, where, onSnapshot, addDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Carousel, CarouselContent, CarouselItem } from "@/components/ui/carousel";
 
 type OrderItem = MenuItem & { quantity: number };
 
@@ -354,22 +355,39 @@ export default function CashierPage() {
                     onChange={(e) => setSearchTerm(e.target.value)}
                 />
             </div>
-            <Select onValueChange={(value) => setSelectedCategory(value === 'all' ? null : value)} value={selectedCategory || 'all'}>
-                <SelectTrigger className="w-auto md:w-[180px]">
-                    <SelectValue placeholder="Kategori" />
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectItem value="all">Semua Kategori</SelectItem>
-                    {menuCategories.map((category) => (
-                        <SelectItem key={category.id} value={category.name}>
-                            {category.name}
-                        </SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
         </div>
+        
+        <Carousel
+          opts={{
+            align: "start",
+            dragFree: true,
+          }}
+          className="w-full"
+        >
+          <CarouselContent>
+            <CarouselItem className="basis-auto">
+              <Button
+                variant={!selectedCategory ? 'default' : 'outline'}
+                onClick={() => setSelectedCategory(null)}
+              >
+                Semua Kategori
+              </Button>
+            </CarouselItem>
+            {menuCategories.map((category) => (
+              <CarouselItem key={category.id} className="basis-auto">
+                <Button
+                  variant={selectedCategory === category.name ? 'default' : 'outline'}
+                  onClick={() => setSelectedCategory(category.name)}
+                >
+                  {category.name}
+                </Button>
+              </CarouselItem>
+            ))}
+          </CarouselContent>
+        </Carousel>
 
-        <ScrollArea className="h-[calc(100vh-12rem)] pr-4">
+
+        <ScrollArea className="h-[calc(100vh-14rem)] pr-4">
           <div className="space-y-6">
               {isLoading ? (
                 <div className="space-y-6">
@@ -454,5 +472,7 @@ export default function CashierPage() {
     </div>
   );
 }
+
+    
 
     
