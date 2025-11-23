@@ -3,7 +3,7 @@
 
 import * as React from "react";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
-import { DollarSign, Users, ClipboardList, TrendingUp } from "lucide-react";
+import { DollarSign, UserCheck, ClipboardList, TrendingUp } from "lucide-react";
 import {
   Card,
   CardContent,
@@ -182,13 +182,13 @@ export default function DashboardPage() {
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Pelanggan Baru</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-sm font-medium">Total Pelanggan Hari Ini</CardTitle>
+            <UserCheck className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">+{dashboardStats.customers}</div>
             <p className="text-xs text-muted-foreground">
-              Baru hari ini
+              Pelanggan hari ini
             </p>
           </CardContent>
         </Card>
