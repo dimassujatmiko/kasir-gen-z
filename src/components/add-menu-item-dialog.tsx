@@ -67,7 +67,13 @@ export function AddMenuItemDialog({ open, onOpenChange, categories, recipes }: A
   
   const form = useForm<AddMenuItemFormValues>({
     resolver: zodResolver(addMenuItemSchema),
-    defaultValues: {}
+    defaultValues: {
+      name: "",
+      description: "",
+      price: undefined,
+      category: undefined,
+      recipeId: undefined,
+    }
   });
   
   const { register, control, reset } = form;
