@@ -13,6 +13,7 @@ import {
 import type { Table } from '@/lib/types';
 import { Button } from './ui/button';
 import { Download } from 'lucide-react';
+import { useAuth } from '@/contexts/auth-context';
 
 interface QrCodeDialogProps {
   table: Table | null;
@@ -21,14 +22,15 @@ interface QrCodeDialogProps {
 }
 
 export function QrCodeDialog({ table, open, onOpenChange }: QrCodeDialogProps) {
+  const { user } = useAuth();
   const [qrUrl, setQrUrl] = React.useState("");
 
   React.useEffect(() => {
-    if (typeof window !== 'undefined' && table) {
-      const url = `${window.location.origin}/public-menu?table=${table.id}`;
+    if (typeof window !== 'undefined' && table && user) {
+      const url = `${window.location.origin}/public-menu?tenant=${table.tenant_id}&branch=${table.branch_id}&table=${table.name}`;
       setQrUrl(url);
     }
-  }, [table]);
+  }, [table, user]);
 
   const downloadQR = () => {
     const svg = document.getElementById("qr-code-svg");
@@ -78,5 +80,3 @@ export function QrCodeDialog({ table, open, onOpenChange }: QrCodeDialogProps) {
     </Dialog>
   );
 }
-
-    

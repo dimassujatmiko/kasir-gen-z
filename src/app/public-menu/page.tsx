@@ -13,16 +13,19 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatCurrency } from "@/lib/utils";
-import { type MenuItem, type MenuCategory } from "@/lib/types";
-import { collection, query, where, getDocs } from "firebase/firestore";
+import { type MenuItem, type MenuCategory, type Branch } from "@/lib/types";
+import { collection, query, where, getDocs, doc, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 
 export default function PublicMenuPage() {
   const searchParams = useSearchParams();
-  const tableId = searchParams.get("table");
+  const tenantId = searchParams.get("tenant");
+  const branchId = searchParams.get("branch");
+  const tableName = searchParams.get("table");
 
   const [menuItems, setMenuItems] = React.useState<MenuItem[]>([]);
   const [categories, setCategories] = React.useState<MenuCategory[]>([]);
+  const [branch, setBranch] = React.useState<Branch | null>(null);
   const [isLoading, setIsLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -30,10 +33,14 @@ export default function PublicMenuPage() {
     const fetchMenuData = async () => {
       setIsLoading(true);
       setError(null);
-      try {
-        // Assume tenantId is fetched from URL or a default one for public access
-        const tenantId = "tenant-1"; // This should be dynamic in a real multi-tenant app
+      
+      if (!tenantId || !branchId) {
+        setError("URL tidak valid. Informasi cabang atau tenant tidak ditemukan.");
+        setIsLoading(false);
+        return;
+      }
 
+      try {
         const itemsQuery = query(
           collection(db, "menuItems"),
           where("tenant_id", "==", tenantId)
@@ -42,11 +49,17 @@ export default function PublicMenuPage() {
           collection(db, "menuCategories"),
           where("tenant_id", "==", tenantId)
         );
+        const branchRef = doc(db, "branches", branchId);
 
-        const [itemsSnapshot, catsSnapshot] = await Promise.all([
+        const [itemsSnapshot, catsSnapshot, branchSnapshot] = await Promise.all([
           getDocs(itemsQuery),
           getDocs(catsQuery),
+          getDoc(branchRef),
         ]);
+
+        if (!branchSnapshot.exists() || branchSnapshot.data().tenant_id !== tenantId) {
+            throw new Error("Cabang tidak ditemukan atau tidak cocok dengan tenant.");
+        }
 
         const itemsData = itemsSnapshot.docs.map(
           (doc) => ({ id: doc.id, ...doc.data() } as MenuItem)
@@ -57,6 +70,8 @@ export default function PublicMenuPage() {
 
         setMenuItems(itemsData);
         setCategories(catsData);
+        setBranch({ id: branchSnapshot.id, ...branchSnapshot.data() } as Branch);
+
       } catch (e) {
         console.error("Error fetching menu:", e);
         setError("Tidak dapat memuat menu. Silakan coba lagi nanti.");
@@ -66,21 +81,26 @@ export default function PublicMenuPage() {
     };
 
     fetchMenuData();
-  }, []);
+  }, [tenantId, branchId]);
 
   const displayedCategories = React.useMemo(() => {
     const categoryNames = new Set(menuItems.map((item) => item.category));
-    return categories.filter((cat) => categoryNames.has(cat.name));
+    return categories.filter((cat) => categoryNames.has(cat.name)).sort((a, b) => a.name.localeCompare(b.name));
   }, [menuItems, categories]);
 
   return (
     <div className="container mx-auto px-4 py-8">
       <div className="text-center mb-8">
-        <h1 className="text-4xl font-bold tracking-tight font-headline">
-          Menu Kami
-        </h1>
-        <p className="text-muted-foreground">
-          {tableId ? `Selamat datang di meja ${tableId}` : "Lihat pilihan kami"}
+        {isLoading ? (
+            <Skeleton className="h-12 w-2/5 mx-auto" />
+        ) : branch ? (
+            <h1 className="text-4xl font-bold tracking-tight font-headline">
+              Menu {branch.name}
+            </h1>
+        ) : null}
+        
+        <p className="text-muted-foreground mt-2">
+          {tableName ? `Selamat datang di Meja ${tableName}` : "Lihat pilihan kami"}
         </p>
       </div>
 
@@ -158,5 +178,3 @@ export default function PublicMenuPage() {
     </div>
   );
 }
-
-    
