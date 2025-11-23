@@ -21,8 +21,9 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -64,7 +65,8 @@ interface OrderSummaryProps {
   handleRemoveItem: (itemId: string) => void;
   handleClearItem: (itemId: string) => void;
   orderCalculations: OrderCalculations;
-  handleSubmitOrder: (paymentMethod: 'cash' | 'card' | 'qris') => void;
+  handleProcessPayment: (paymentMethod: 'card' | 'qris') => void;
+  handleOpenCashDialog: () => void;
   isSubmitting: boolean;
   activeBranch: { id: string; name: string; } | null;
 }
@@ -81,7 +83,8 @@ const OrderSummaryComponent = ({
     handleRemoveItem,
     handleClearItem,
     orderCalculations,
-    handleSubmitOrder,
+    handleProcessPayment,
+    handleOpenCashDialog,
     isSubmitting,
     activeBranch,
  }: OrderSummaryProps) => (
@@ -169,13 +172,13 @@ const OrderSummaryComponent = ({
         <CardFooter className="flex flex-col gap-2">
            <p className="text-sm text-muted-foreground mb-2">Pilih Metode Pembayaran</p>
            <div className="grid grid-cols-3 gap-2 w-full">
-              <Button variant="outline" onClick={() => handleSubmitOrder('cash')} disabled={isSubmitting || orderItems.length === 0}>
+              <Button variant="outline" onClick={handleOpenCashDialog} disabled={isSubmitting || orderItems.length === 0}>
                   <CircleDollarSign className="mr-2 h-4 w-4"/> Tunai
               </Button>
-              <Button variant="outline" onClick={() => handleSubmitOrder('card')} disabled={isSubmitting || orderItems.length === 0}>
+              <Button variant="outline" onClick={() => handleProcessPayment('card')} disabled={isSubmitting || orderItems.length === 0}>
                   <CreditCard className="mr-2 h-4 w-4"/> Kartu
               </Button>
-               <Button variant="outline" onClick={() => handleSubmitOrder('qris')} disabled={isSubmitting || orderItems.length === 0}>
+               <Button variant="outline" onClick={() => handleProcessPayment('qris')} disabled={isSubmitting || orderItems.length === 0}>
                   <Landmark className="mr-2 h-4 w-4"/> QRIS
               </Button>
            </div>
@@ -205,6 +208,8 @@ export default function CashierPage() {
   const [tables, setTables] = React.useState<Table[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
   const [isCategoryDialogOpen, setCategoryDialogOpen] = React.useState(false);
+  const [isCashDialogOpen, setCashDialogOpen] = React.useState(false);
+  const [cashReceived, setCashReceived] = React.useState<number | string>("");
 
 
   React.useEffect(() => {
@@ -284,14 +289,14 @@ export default function CashierPage() {
     return { subtotal, tax, serviceCharge, total };
   }, [orderItems]);
 
-  const handleSubmitOrder = async (paymentMethod: 'cash' | 'card' | 'qris') => {
+  const validateOrder = () => {
     if (!customerName) {
         toast({
             variant: "destructive",
             title: "Pesanan Belum Lengkap",
             description: "Nama pelanggan harus diisi.",
         });
-        return;
+        return false;
     }
     if (orderItems.length === 0) {
         toast({
@@ -299,7 +304,7 @@ export default function CashierPage() {
             title: "Pesanan Belum Lengkap",
             description: "Tidak bisa mengirim pesanan kosong.",
         });
-        return;
+        return false;
     }
      if (!activeBranch || !user) {
         toast({
@@ -307,8 +312,25 @@ export default function CashierPage() {
             title: "Kesalahan Cabang",
             description: "Tidak ada cabang aktif yang dipilih.",
         });
-        return;
+        return false;
     }
+    return true;
+  }
+
+  const handleOpenCashDialog = () => {
+    if (validateOrder()) {
+        setCashDialogOpen(true);
+    }
+  }
+
+  const handleProcessPayment = (paymentMethod: 'card' | 'qris' | 'cash') => {
+    if (validateOrder()) {
+        handleSubmitOrder(paymentMethod);
+    }
+  };
+
+  const handleSubmitOrder = async (paymentMethod: 'cash' | 'card' | 'qris') => {
+    if (!activeBranch || !user) return; // Should be caught by validateOrder, but for type safety
 
     setIsSubmitting(true);
     
@@ -324,6 +346,7 @@ export default function CashierPage() {
             serviceCharge: orderCalculations.serviceCharge,
             total: orderCalculations.total,
             createdAt: serverTimestamp(),
+            paymentMethod: paymentMethod,
             items: orderItems.map(oi => ({
                 menuItemId: oi.id,
                 quantity: oi.quantity,
@@ -350,6 +373,8 @@ export default function CashierPage() {
         setOrderItems([]);
         setCustomerName("");
         setTableId(undefined);
+        setCashDialogOpen(false);
+        setCashReceived("");
 
     } catch (error) {
         console.error("Error submitting order: ", error);
@@ -376,6 +401,12 @@ export default function CashierPage() {
     return menuCategories.filter(cat => categoryNames.has(cat.name));
   }, [filteredMenuItems, menuCategories]);
 
+  const change = React.useMemo(() => {
+    const received = typeof cashReceived === 'number' ? cashReceived : 0;
+    const total = orderCalculations.total;
+    return received - total;
+  }, [cashReceived, orderCalculations.total]);
+
   if (!user || (user.role !== 'owner' && user.role !== 'admin' && user.role !== 'kasir')) {
     return <div className="flex h-full items-center justify-center"><p>Akses Ditolak</p></div>;
   }
@@ -391,12 +422,54 @@ export default function CashierPage() {
     handleRemoveItem,
     handleClearItem,
     orderCalculations,
-    handleSubmitOrder,
+    handleProcessPayment,
+    handleOpenCashDialog,
     isSubmitting,
     activeBranch,
   };
 
   return (
+    <>
+    <Dialog open={isCashDialogOpen} onOpenChange={setCashDialogOpen}>
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>Pembayaran Tunai</DialogTitle>
+                <DialogDescription>
+                    Masukkan jumlah uang yang diterima untuk menghitung kembalian.
+                </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+                <div className="flex justify-between items-center text-lg font-bold">
+                    <span>Total Belanja:</span>
+                    <span>{formatCurrency(orderCalculations.total)}</span>
+                </div>
+                <div className="space-y-2">
+                    <Label htmlFor="cash-received">Uang Diterima (Rp)</Label>
+                    <Input 
+                        id="cash-received"
+                        type="number"
+                        placeholder="cth. 50000"
+                        value={cashReceived}
+                        onChange={(e) => setCashReceived(e.target.value === '' ? '' : Number(e.target.value))}
+                        className="text-lg h-12"
+                    />
+                </div>
+                <div className="flex justify-between items-center text-lg font-bold text-primary">
+                    <span>Kembalian:</span>
+                    <span>{change >= 0 ? formatCurrency(change) : '-'}</span>
+                </div>
+            </div>
+            <DialogFooter>
+                <Button variant="outline" onClick={() => setCashDialogOpen(false)}>Batal</Button>
+                <Button 
+                    onClick={() => handleProcessPayment('cash')}
+                    disabled={isSubmitting || (typeof cashReceived === 'number' ? cashReceived : 0) < orderCalculations.total}
+                >
+                    Konfirmasi Pembayaran
+                </Button>
+            </DialogFooter>
+        </DialogContent>
+    </Dialog>
     <div className="grid md:grid-cols-10 gap-8 h-full">
       {/* Menu Items Column */}
       <div className="md:col-span-7 flex flex-col h-full">
@@ -569,7 +642,6 @@ export default function CashierPage() {
       </div>
 
     </div>
+    </>
   );
 }
-
-    
