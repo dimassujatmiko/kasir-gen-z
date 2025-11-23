@@ -40,6 +40,10 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Order, OrderStatus, MenuItem } from "@/lib/types";
+import { useBranch } from "@/contexts/branch-context";
+import { useAuth } from "@/contexts/auth-context";
+import { collection, onSnapshot, query, where } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 
 const statusVariant: Record<
   OrderStatus,
@@ -52,33 +56,79 @@ const statusVariant: Record<
 };
 
 export default function SalesReportPage() {
+  const { user } = useAuth();
+  const { activeBranch } = useBranch();
   const [date, setDate] = React.useState<DateRange | undefined>({
     from: addDays(new Date(), -7),
     to: new Date(),
   });
   
-  const [mockOrders, setMockOrders] = React.useState<Order[]>([]);
-  const [mockMenuItems, setMockMenuItems] = React.useState<MenuItem[]>([]);
-
-
-  const filteredOrders = React.useMemo(() => {
-    if (!date?.from || !date?.to) return [];
-    return mockOrders.filter(
-      (order) =>
-        isWithinInterval(order.createdAt, { start: date.from!, end: date.to! }) &&
-        order.status === "completed"
+  const [orders, setOrders] = React.useState<Order[]>([]);
+  const [menuItems, setMenuItems] = React.useState<MenuItem[]>([]);
+  
+  React.useEffect(() => {
+    if (!activeBranch?.id || !date?.from || !date?.to) return;
+    
+    const q = query(
+      collection(db, "orders"), 
+      where("branch_id", "==", activeBranch.id),
+      where("createdAt", ">=", date.from),
+      where("createdAt", "<=", date.to)
     );
-  }, [date, mockOrders]);
+
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const fetchedOrders = snapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          ...data,
+          createdAt: data.createdAt.toDate(),
+        } as Order;
+      });
+      setOrders(fetchedOrders);
+    });
+
+    return () => unsubscribe();
+  }, [activeBranch?.id, date]);
+
+  React.useEffect(() => {
+    if (!user?.tenant_id) return;
+    
+    const q = query(collection(db, "menuItems"), where("tenant_id", "==", user.tenant_id));
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const fetchedItems = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuItem));
+      setMenuItems(fetchedItems);
+    });
+
+    return () => unsubscribe();
+  }, [user?.tenant_id]);
+
+
+  const completedOrders = React.useMemo(() => {
+    return orders.filter(order => order.status === "completed");
+  }, [orders]);
 
   const salesData = React.useMemo(() => {
     const salesByDay: { [key: string]: number } = {};
-    filteredOrders.forEach((order) => {
+    completedOrders.forEach((order) => {
       const day = format(order.createdAt, "MMM d");
       if (!salesByDay[day]) {
         salesByDay[day] = 0;
       }
       salesByDay[day] += order.total;
     });
+
+    if (!date?.from || !date?.to) return [];
+    
+    // Ensure all days in the range are present, even if they have 0 sales
+    let day = new Date(date.from);
+    while (day <= date.to) {
+        const dayStr = format(day, "MMM d");
+        if (!salesByDay[dayStr]) {
+            salesByDay[dayStr] = 0;
+        }
+        day.setDate(day.getDate() + 1);
+    }
 
     const sortedDays = Object.keys(salesByDay).sort(
         (a, b) => new Date(a).getTime() - new Date(b).getTime()
@@ -88,14 +138,14 @@ export default function SalesReportPage() {
       name: day,
       total: salesByDay[day],
     }));
-  }, [filteredOrders]);
+  }, [completedOrders, date]);
 
   const topSellingItems = React.useMemo(() => {
     const itemCounts: { [key: string]: { name: string; quantity: number } } = {};
-    filteredOrders.forEach((order) => {
+    completedOrders.forEach((order) => {
       order.items.forEach((item) => {
         if (!itemCounts[item.menuItemId]) {
-          const menuItem = mockMenuItems.find((mi) => mi.id === item.menuItemId);
+          const menuItem = menuItems.find((mi) => mi.id === item.menuItemId);
           itemCounts[item.menuItemId] = { name: menuItem?.name || "Tidak Diketahui", quantity: 0 };
         }
         itemCounts[item.menuItemId].quantity += item.quantity;
@@ -104,13 +154,13 @@ export default function SalesReportPage() {
     return Object.values(itemCounts)
       .sort((a, b) => b.quantity - a.quantity)
       .slice(0, 5);
-  }, [filteredOrders, mockMenuItems]);
+  }, [completedOrders, menuItems]);
 
   const totalRevenue = React.useMemo(
-    () => filteredOrders.reduce((acc, order) => acc + order.total, 0),
-    [filteredOrders]
+    () => completedOrders.reduce((acc, order) => acc + order.total, 0),
+    [completedOrders]
   );
-  const totalOrders = filteredOrders.length;
+  const totalOrders = completedOrders.length;
   const avgOrderValue = totalOrders > 0 ? totalRevenue / totalOrders : 0;
 
   return (
@@ -121,7 +171,7 @@ export default function SalesReportPage() {
             Laporan Penjualan
           </h1>
           <p className="text-muted-foreground">
-            Analisis penjualan dalam rentang waktu yang Anda pilih.
+            Analisis penjualan untuk cabang <span className="font-semibold">{activeBranch?.name}</span>.
           </p>
         </div>
         <div className={cn("grid gap-2")}>
@@ -227,7 +277,7 @@ export default function SalesReportPage() {
                     backgroundColor: "hsl(var(--background))",
                     border: "1px solid hsl(var(--border))",
                   }}
-                  formatter={(value) => formatCurrency(value as number)}
+                  formatter={(value) => [formatCurrency(value as number), 'Total']}
                 />
                 <Line
                   type="monotone"
@@ -295,7 +345,7 @@ export default function SalesReportPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredOrders.map((order) => (
+              {completedOrders.map((order) => (
                 <TableRow key={order.id}>
                   <TableCell className="font-medium">{order.id.substring(0, 7)}</TableCell>
                   <TableCell>{order.customerName}</TableCell>
@@ -306,7 +356,7 @@ export default function SalesReportPage() {
                   <TableCell className="text-right">{formatCurrency(order.total)}</TableCell>
                 </TableRow>
               ))}
-               {filteredOrders.length === 0 && (
+               {completedOrders.length === 0 && (
                     <TableRow>
                         <TableCell colSpan={5} className="text-center h-24">
                             Tidak ada pesanan.
@@ -320,5 +370,3 @@ export default function SalesReportPage() {
     </div>
   );
 }
-
-    

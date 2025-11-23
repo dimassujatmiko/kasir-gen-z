@@ -24,14 +24,43 @@ import { Badge } from "@/components/ui/badge";
 import { ManageExpenseCategoriesDialog } from "@/components/manage-expense-categories-dialog";
 import { AddExpenseDialog } from "@/components/add-expense-dialog";
 import type { Expense } from "@/lib/types";
+import { useBranch } from "@/contexts/branch-context";
+import { collection, onSnapshot, query, where } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 
 export default function ExpensesPage() {
+  const { activeBranch } = useBranch();
   const [isCategoriesDialogOpen, setCategoriesDialogOpen] = React.useState(false);
   const [isAddExpenseDialogOpen, setAddExpenseDialogOpen] = React.useState(false);
   const [expenses, setExpenses] = React.useState<Expense[]>([]);
 
+  React.useEffect(() => {
+    if (!activeBranch?.id) {
+        setExpenses([]);
+        return;
+    }
+
+    const q = query(collection(db, "expenses"), where("branch_id", "==", activeBranch.id));
+
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+        const fetchedExpenses = snapshot.docs.map(doc => {
+            const data = doc.data();
+            return {
+                id: doc.id,
+                ...data,
+                date: data.date.toDate(),
+            } as Expense;
+        });
+        setExpenses(fetchedExpenses.sort((a, b) => b.date.getTime() - a.date.getTime()));
+    });
+
+    return () => unsubscribe();
+  }, [activeBranch?.id]);
+
+
   const handleAddExpense = (newExpense: Expense) => {
-    setExpenses(prev => [newExpense, ...prev].sort((a, b) => b.date.getTime() - a.date.getTime()));
+    // Listener will automatically update the state.
+    // We could add an optimistic update here if desired.
   }
 
   return (
@@ -42,7 +71,7 @@ export default function ExpensesPage() {
             Laporan Pengeluaran
           </h1>
           <p className="text-muted-foreground">
-            Lacak semua biaya operasional di luar HPP.
+            Lacak semua biaya operasional di luar HPP untuk {activeBranch?.name}.
           </p>
         </div>
         <div className="flex gap-2">
@@ -102,5 +131,3 @@ export default function ExpensesPage() {
     </div>
   );
 }
-
-    

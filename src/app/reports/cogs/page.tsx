@@ -32,6 +32,9 @@ import {
 import type { MenuItem, Recipe, Ingredient, Order } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { useBranch } from "@/contexts/branch-context";
+import { useAuth } from "@/contexts/auth-context";
+import { collection, onSnapshot, query, where } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 
 interface CogsDetail {
     menuItem: MenuItem;
@@ -44,24 +47,77 @@ interface CogsDetail {
 
 
 export default function CogsPage() {
+    const { user } = useAuth();
     const { activeBranch } = useBranch();
     const [date, setDate] = React.useState<DateRange | undefined>({
         from: addDays(new Date(), -30),
         to: new Date(),
     });
     
-    const [mockOrders, setMockOrders] = React.useState<Order[]>([]);
-    const [mockMenuItems, setMockMenuItems] = React.useState<MenuItem[]>([]);
-    const [mockRecipes, setMockRecipes] = React.useState<Recipe[]>([]);
-    const [mockIngredients, setMockIngredients] = React.useState<Ingredient[]>([]);
-    
-    const branchIngredients = React.useMemo(() => {
-        if (!activeBranch) return [];
-        return mockIngredients.filter(i => i.branch_id === activeBranch.id);
-    }, [activeBranch, mockIngredients]);
+    const [orders, setOrders] = React.useState<Order[]>([]);
+    const [menuItems, setMenuItems] = React.useState<MenuItem[]>([]);
+    const [recipes, setRecipes] = React.useState<Recipe[]>([]);
+    const [ingredients, setIngredients] = React.useState<Ingredient[]>([]);
 
-    const getRecipe = (id: string): Recipe | undefined => mockRecipes.find(r => r.id === id);
-    const getIngredient = (id: string): Ingredient | undefined => branchIngredients.find(i => i.id === id);
+    React.useEffect(() => {
+        if (!user?.tenant_id) return;
+
+        const unsubs: (() => void)[] = [];
+        const collectionsToFetch = [
+            { name: "menuItems", setter: setMenuItems },
+            { name: "recipes", setter: setRecipes },
+        ];
+
+        collectionsToFetch.forEach(({ name, setter }) => {
+            const q = query(collection(db, name), where("tenant_id", "==", user.tenant_id));
+            const unsub = onSnapshot(q, (snapshot) => {
+                setter(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as any)));
+            });
+            unsubs.push(unsub);
+        });
+
+        return () => unsubs.forEach(unsub => unsub());
+    }, [user?.tenant_id]);
+    
+    React.useEffect(() => {
+        if (!activeBranch?.id || !date?.from || !date?.to) return;
+        
+        const unsubs: (() => void)[] = [];
+        const collectionsToFetch = [
+            { name: "ingredients", setter: setIngredients },
+        ];
+
+        const ordersQuery = query(
+            collection(db, "orders"),
+            where("branch_id", "==", activeBranch.id),
+            where("createdAt", ">=", date.from),
+            where("createdAt", "<=", date.to)
+        );
+        const unsubOrders = onSnapshot(ordersQuery, (snapshot) => {
+            const fetchedOrders = snapshot.docs.map(doc => {
+                const data = doc.data();
+                return {
+                    id: doc.id, ...data, createdAt: data.createdAt.toDate()
+                } as Order;
+            });
+            setOrders(fetchedOrders);
+        });
+        unsubs.push(unsubOrders);
+
+        collectionsToFetch.forEach(({ name, setter }) => {
+            const q = query(collection(db, name), where("branch_id", "==", activeBranch.id));
+            const unsub = onSnapshot(q, (snapshot) => {
+                setter(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as any)));
+            });
+            unsubs.push(unsub);
+        });
+
+        return () => unsubs.forEach(unsub => unsub());
+    }, [activeBranch?.id, date]);
+
+
+    const getRecipe = (id: string): Recipe | undefined => recipes.find(r => r.id === id);
+    const getIngredient = (id: string): Ingredient | undefined => ingredients.find(i => i.id === id);
 
     const calculateUnitCogs = (menuItem: MenuItem): number => {
         if (!menuItem.recipeId) return 0;
@@ -80,17 +136,11 @@ export default function CogsPage() {
     const cogsReportData = React.useMemo((): CogsDetail[] => {
         if (!activeBranch || !date?.from || !date?.to) return [];
         
-        const filteredOrders = mockOrders.filter(
-            (order) =>
-              order.branch_id === activeBranch.id &&
-              date?.from && date?.to &&
-              isWithinInterval(order.createdAt, { start: date.from, end: date.to }) &&
-              order.status === "completed"
-        );
+        const completedOrders = orders.filter(order => order.status === "completed");
           
         const salesByItem: { [key: string]: { quantity: number; revenue: number } } = {};
 
-        filteredOrders.forEach((order) => {
+        completedOrders.forEach((order) => {
             order.items.forEach((item) => {
                 if (!salesByItem[item.menuItemId]) {
                     salesByItem[item.menuItemId] = { quantity: 0, revenue: 0 };
@@ -100,7 +150,7 @@ export default function CogsPage() {
             });
         });
 
-        return mockMenuItems.map(menuItem => {
+        return menuItems.map(menuItem => {
             const unitCogs = calculateUnitCogs(menuItem);
             const sales = salesByItem[menuItem.id] || { quantity: 0, revenue: 0 };
 
@@ -114,7 +164,7 @@ export default function CogsPage() {
             };
         }).sort((a, b) => b.totalCogs - a.totalCogs);
 
-    }, [date, activeBranch, branchIngredients, mockMenuItems, mockOrders, mockRecipes]);
+    }, [date, activeBranch, ingredients, menuItems, orders, recipes]);
 
     return (
       <div className="space-y-8">

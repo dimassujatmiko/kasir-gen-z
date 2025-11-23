@@ -30,45 +30,65 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { Order } from "@/lib/types";
+import { useBranch } from "@/contexts/branch-context";
+import { collection, onSnapshot, query, where } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 
 export default function TaxServicePage() {
+  const { activeBranch } = useBranch();
   const [date, setDate] = React.useState<DateRange | undefined>({
     from: addDays(new Date(), -30),
     to: new Date(),
   });
 
-  const [mockOrders, setMockOrders] = React.useState<Order[]>([]);
+  const [orders, setOrders] = React.useState<Order[]>([]);
 
-  const reportData = React.useMemo(() => {
-    if (!date?.from || !date?.to) {
-      return {
-        totalTax: 0,
-        totalServiceCharge: 0,
-        totalRevenue: 0,
-        filteredOrders: [],
-      };
+  React.useEffect(() => {
+    if (!activeBranch?.id || !date?.from || !date?.to) {
+        setOrders([]);
+        return;
     }
-
-    const filteredOrders = mockOrders.filter(
-      (order) =>
-        isWithinInterval(order.createdAt, { start: date.from!, end: date.to! }) &&
-        order.status === "completed"
+    
+    const q = query(
+      collection(db, "orders"), 
+      where("branch_id", "==", activeBranch.id),
+      where("createdAt", ">=", date.from),
+      where("createdAt", "<=", date.to)
     );
 
-    const totalTax = filteredOrders.reduce((acc, order) => acc + order.tax, 0);
-    const totalServiceCharge = filteredOrders.reduce(
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const fetchedOrders = snapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          ...data,
+          createdAt: data.createdAt.toDate(),
+        } as Order;
+      });
+      setOrders(fetchedOrders);
+    });
+
+    return () => unsubscribe();
+  }, [activeBranch?.id, date]);
+
+
+  const reportData = React.useMemo(() => {
+    const completedOrders = orders.filter((order) => order.status === "completed");
+
+    const totalTax = completedOrders.reduce((acc, order) => acc + order.tax, 0);
+    const totalServiceCharge = completedOrders.reduce(
       (acc, order) => acc + order.serviceCharge,
       0
     );
-    const totalRevenue = filteredOrders.reduce((acc, order) => acc + order.subtotal, 0);
+    const totalRevenue = completedOrders.reduce((acc, order) => acc + order.subtotal, 0);
 
     return {
       totalTax,
       totalServiceCharge,
       totalRevenue,
-      filteredOrders: filteredOrders as Order[],
+      filteredOrders: completedOrders as Order[],
     };
-  }, [date, mockOrders]);
+  }, [orders]);
 
   return (
     <div className="space-y-8">
@@ -78,7 +98,7 @@ export default function TaxServicePage() {
             Laporan Pajak & Servis
           </h1>
           <p className="text-muted-foreground">
-            Rekapitulasi pajak dan biaya servis yang terkumpul dari pesanan.
+            Rekapitulasi pajak dan biaya servis yang terkumpul dari pesanan di <span className="font-semibold">{activeBranch?.name}</span>.
           </p>
         </div>
         <div className={cn("grid gap-2")}>
@@ -212,5 +232,3 @@ export default function TaxServicePage() {
     </div>
   );
 }
-
-    

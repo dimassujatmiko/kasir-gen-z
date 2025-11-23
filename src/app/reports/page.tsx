@@ -21,6 +21,9 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Calendar } from "@/components/ui/calendar";
 import { useBranch } from "@/contexts/branch-context";
 import type { Order, MenuItem, Recipe, Ingredient, Expense } from "@/lib/types";
+import { collection, onSnapshot, query, where } from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import { useAuth } from "@/contexts/auth-context";
 
 
 const reportCards = [
@@ -62,26 +65,88 @@ const reportCards = [
 ];
 
 export default function ReportsPage() {
+  const { user } = useAuth();
   const { activeBranch } = useBranch();
   const [date, setDate] = React.useState<DateRange | undefined>({
     from: addDays(new Date(), -14),
     to: new Date(),
   });
   
-  // Mock data states
-  const [mockOrders, setMockOrders] = React.useState<Order[]>([]);
-  const [mockMenuItems, setMockMenuItems] = React.useState<MenuItem[]>([]);
-  const [mockRecipes, setMockRecipes] = React.useState<Recipe[]>([]);
-  const [mockIngredients, setMockIngredients] = React.useState<Ingredient[]>([]);
-  const [mockExpenses, setMockExpenses] = React.useState<Expense[]>([]);
+  const [orders, setOrders] = React.useState<Order[]>([]);
+  const [menuItems, setMenuItems] = React.useState<MenuItem[]>([]);
+  const [recipes, setRecipes] = React.useState<Recipe[]>([]);
+  const [ingredients, setIngredients] = React.useState<Ingredient[]>([]);
+  const [expenses, setExpenses] = React.useState<Expense[]>([]);
 
-  const branchIngredients = React.useMemo(() => {
-    return mockIngredients.filter(i => i.branch_id === activeBranch?.id);
-  }, [activeBranch, mockIngredients]);
+  React.useEffect(() => {
+    if (!user?.tenant_id) return;
 
-  const getMenuItem = (id: string): MenuItem | undefined => mockMenuItems.find(i => i.id === id);
-  const getRecipe = (id: string): Recipe | undefined => mockRecipes.find(r => r.id === id);
-  const getIngredient = (id: string): Ingredient | undefined => branchIngredients.find(i => i.id === id);
+    const collectionsToFetch = [
+      { name: "menuItems", setter: setMenuItems },
+      { name: "recipes", setter: setRecipes },
+    ];
+    
+    const unsubs: (() => void)[] = [];
+
+    collectionsToFetch.forEach(({ name, setter }) => {
+        const q = query(collection(db, name), where("tenant_id", "==", user.tenant_id));
+        const unsub = onSnapshot(q, (snapshot) => {
+            setter(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as any)));
+        });
+        unsubs.push(unsub);
+    });
+    
+    return () => unsubs.forEach(unsub => unsub());
+  }, [user?.tenant_id]);
+
+
+  React.useEffect(() => {
+    if (!activeBranch?.id) return;
+
+    const collectionsToFetch = [
+      { name: "orders", setter: setOrders, dateField: "createdAt" },
+      { name: "ingredients", setter: setIngredients },
+      { name: "expenses", setter: setExpenses, dateField: "date" },
+    ];
+    
+    const unsubs: (() => void)[] = [];
+
+    collectionsToFetch.forEach(({ name, setter, dateField }) => {
+        let q;
+        if (dateField && date?.from && date?.to) {
+            q = query(
+                collection(db, name), 
+                where("branch_id", "==", activeBranch.id),
+                where(dateField, ">=", date.from),
+                where(dateField, "<=", date.to)
+            );
+        } else {
+            q = query(collection(db, name), where("branch_id", "==", activeBranch.id));
+        }
+
+        const unsub = onSnapshot(q, (snapshot) => {
+            const data = snapshot.docs.map(doc => {
+              const docData = doc.data();
+              return { 
+                id: doc.id, 
+                ...docData,
+                // Convert Firestore Timestamps to JS Dates
+                ...(docData.createdAt && { createdAt: docData.createdAt.toDate() }),
+                ...(docData.date && { date: docData.date.toDate() }),
+              } as any;
+            });
+            setter(data);
+        });
+        unsubs.push(unsub);
+    });
+    
+    return () => unsubs.forEach(unsub => unsub());
+  }, [activeBranch?.id, date]);
+
+
+  const getMenuItem = (id: string): MenuItem | undefined => menuItems.find(i => i.id === id);
+  const getRecipe = (id: string): Recipe | undefined => recipes.find(r => r.id === id);
+  const getIngredient = (id: string): Ingredient | undefined => ingredients.find(i => i.id === id);
 
   const calculateCogsForMenuItem = (menuItem: MenuItem, quantity: number): number => {
     if (!menuItem.recipeId) return 0;
@@ -104,18 +169,7 @@ export default function ReportsPage() {
       return { chartData: [], totals: { totalRevenue: 0, totalCogs: 0, grossProfit: 0, totalExpenses: 0, netProfit: 0 } };
     }
 
-    const filteredOrders = mockOrders.filter(
-      (order) =>
-        order.branch_id === activeBranch.id &&
-        isWithinInterval(order.createdAt, { start: date.from!, end: date.to! }) &&
-        order.status === "completed"
-    );
-
-    const filteredExpenses = mockExpenses.filter(
-         (expense) =>
-        expense.branch_id === activeBranch.id &&
-        isWithinInterval(expense.date, { start: date.from!, end: date.to! })
-    );
+    const completedOrders = orders.filter(order => order.status === "completed");
 
     const dataByDay: { [key: string]: { revenue: number, cogs: number, expenses: number } } = {};
     const intervalDays = eachDayOfInterval({ start: date.from, end: date.to });
@@ -125,7 +179,7 @@ export default function ReportsPage() {
         dataByDay[dayKey] = { revenue: 0, cogs: 0, expenses: 0 };
     });
 
-    filteredOrders.forEach((order) => {
+    completedOrders.forEach((order) => {
       const dayKey = format(order.createdAt, "yyyy-MM-dd");
       if (dataByDay[dayKey]) {
         dataByDay[dayKey].revenue += order.subtotal;
@@ -139,7 +193,7 @@ export default function ReportsPage() {
       }
     });
 
-    filteredExpenses.forEach((expense) => {
+    expenses.forEach((expense) => {
         const dayKey = format(expense.date, "yyyy-MM-dd");
         if (dataByDay[dayKey]) {
             dataByDay[dayKey].expenses += expense.amount;
@@ -165,7 +219,7 @@ export default function ReportsPage() {
     const netProfit = grossProfit - totalExpenses;
 
     return { chartData, totals: { totalRevenue, totalCogs, grossProfit, totalExpenses, netProfit } };
-  }, [date, activeBranch, mockOrders, mockExpenses, mockMenuItems, branchIngredients]);
+  }, [date, activeBranch, orders, expenses, menuItems, ingredients, recipes]);
 
 
   return (
@@ -321,5 +375,3 @@ export default function ReportsPage() {
     </div>
   );
 }
-
-    

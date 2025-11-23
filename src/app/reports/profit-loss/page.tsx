@@ -5,7 +5,8 @@ import * as React from "react";
 import { addDays, format, isWithinInterval } from "date-fns";
 import { DateRange } from "react-day-picker";
 import { Calendar as CalendarIcon, DollarSign, TrendingUp, TrendingDown, Percent } from "lucide-react";
-
+import { collection, onSnapshot, query, where } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 import { cn, formatCurrency } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -31,6 +32,7 @@ import {
 } from "@/components/ui/table";
 import type { Order, MenuItem, Recipe, Ingredient, Expense } from "@/lib/types";
 import { useBranch } from "@/contexts/branch-context";
+import { useAuth } from "@/contexts/auth-context";
 
 interface ProfitabilityDetails {
     menuItemId: string;
@@ -42,25 +44,78 @@ interface ProfitabilityDetails {
 }
 
 export default function ProfitLossPage() {
+  const { user } = useAuth();
   const { activeBranch } = useBranch();
   const [date, setDate] = React.useState<DateRange | undefined>({
     from: addDays(new Date(), -30),
     to: new Date(),
   });
   
-  const [mockOrders, setMockOrders] = React.useState<Order[]>([]);
-  const [mockMenuItems, setMockMenuItems] = React.useState<MenuItem[]>([]);
-  const [mockRecipes, setMockRecipes] = React.useState<Recipe[]>([]);
-  const [mockIngredients, setMockIngredients] = React.useState<Ingredient[]>([]);
-  const [mockExpenses, setMockExpenses] = React.useState<Expense[]>([]);
+  const [orders, setOrders] = React.useState<Order[]>([]);
+  const [menuItems, setMenuItems] = React.useState<MenuItem[]>([]);
+  const [recipes, setRecipes] = React.useState<Recipe[]>([]);
+  const [ingredients, setIngredients] = React.useState<Ingredient[]>([]);
+  const [expenses, setExpenses] = React.useState<Expense[]>([]);
 
-  const branchIngredients = React.useMemo(() => {
-    return mockIngredients.filter(i => i.branch_id === activeBranch?.id);
-  }, [activeBranch, mockIngredients]);
+  React.useEffect(() => {
+    if (!user?.tenant_id) return;
+    const unsubs: (() => void)[] = [];
+    const collectionsToFetch = [
+      { name: "menuItems", setter: setMenuItems },
+      { name: "recipes", setter: setRecipes },
+    ];
+    collectionsToFetch.forEach(({ name, setter }) => {
+        const q = query(collection(db, name), where("tenant_id", "==", user.tenant_id));
+        const unsub = onSnapshot(q, (snapshot) => {
+            setter(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as any)));
+        });
+        unsubs.push(unsub);
+    });
+    return () => unsubs.forEach(unsub => unsub());
+  }, [user?.tenant_id]);
+  
+  React.useEffect(() => {
+    if (!activeBranch?.id || !date?.from || !date?.to) return;
+    const unsubs: (() => void)[] = [];
 
-  const getMenuItem = (id: string): MenuItem | undefined => mockMenuItems.find(i => i.id === id);
-  const getRecipe = (id: string): Recipe | undefined => mockRecipes.find(r => r.id === id);
-  const getIngredient = (id: string): Ingredient | undefined => branchIngredients.find(i => i.id === id);
+    const queries = [
+      { coll: "orders", dateField: "createdAt", setter: setOrders },
+      { coll: "expenses", dateField: "date", setter: setExpenses },
+    ];
+
+    queries.forEach(({ coll, dateField, setter }) => {
+      const q = query(
+        collection(db, coll),
+        where("branch_id", "==", activeBranch.id),
+        where(dateField, ">=", date.from),
+        where(dateField, "<=", date.to)
+      );
+      const unsub = onSnapshot(q, (snapshot) => {
+        const data = snapshot.docs.map(doc => {
+          const docData = doc.data();
+          return {
+            id: doc.id, ...docData,
+            [dateField]: docData[dateField].toDate()
+          } as any;
+        });
+        setter(data);
+      });
+      unsubs.push(unsub);
+    });
+    
+    const ingredientsQuery = query(collection(db, "ingredients"), where("branch_id", "==", activeBranch.id));
+    const unsubIngredients = onSnapshot(ingredientsQuery, (snapshot) => {
+        setIngredients(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Ingredient)));
+    });
+    unsubs.push(unsubIngredients);
+
+    return () => unsubs.forEach(unsub => unsub());
+  }, [activeBranch?.id, date]);
+
+
+  const getMenuItem = (id: string): MenuItem | undefined => menuItems.find(i => i.id === id);
+  const getRecipe = (id: string): Recipe | undefined => recipes.find(r => r.id === id);
+  const getIngredient = (id: string): Ingredient | undefined => ingredients.find(i => i.id === id);
 
   const calculateCogsForMenuItem = (menuItem: MenuItem, quantity: number): number => {
     if (!menuItem.recipeId) return 0;
@@ -90,24 +145,13 @@ export default function ProfitLossPage() {
         }
     };
     
-    const filteredOrders = mockOrders.filter(
-      (order) =>
-        order.branch_id === activeBranch.id &&
-        isWithinInterval(order.createdAt, { start: date.from!, end: date.to! }) &&
-        order.status === "completed"
-    );
-
-    const filteredExpenses = mockExpenses.filter(
-         (expense) =>
-        expense.branch_id === activeBranch.id &&
-        isWithinInterval(expense.date, { start: date.from!, end: date.to! })
-    );
+    const completedOrders = orders.filter(order => order.status === "completed");
 
     let totalRevenue = 0;
     let totalCogs = 0;
     const itemDetails: { [key: string]: ProfitabilityDetails } = {};
 
-    filteredOrders.forEach((order) => {
+    completedOrders.forEach((order) => {
         totalRevenue += order.subtotal; // Use subtotal for revenue calculation
         order.items.forEach((item) => {
             const menuItem = getMenuItem(item.menuItemId);
@@ -132,7 +176,7 @@ export default function ProfitLossPage() {
         });
     });
     
-    const totalExpenses = filteredExpenses.reduce((acc, expense) => acc + expense.amount, 0);
+    const totalExpenses = expenses.reduce((acc, expense) => acc + expense.amount, 0);
     const grossProfit = totalRevenue - totalCogs;
     const netProfit = grossProfit - totalExpenses;
 
@@ -150,7 +194,7 @@ export default function ProfitLossPage() {
       netProfit,
       profitabilityDetails,
     };
-  }, [date, activeBranch, mockOrders, mockMenuItems, mockRecipes, branchIngredients, mockExpenses]);
+  }, [date, activeBranch, orders, menuItems, recipes, ingredients, expenses]);
   
   const grossProfitMargin = reportData.totalRevenue > 0 ? (reportData.grossProfit / reportData.totalRevenue) * 100 : 0;
   const netProfitMargin = reportData.totalRevenue > 0 ? (reportData.netProfit / reportData.totalRevenue) * 100 : 0;
@@ -289,5 +333,3 @@ export default function ProfitLossPage() {
     </div>
   );
 }
-
-    
