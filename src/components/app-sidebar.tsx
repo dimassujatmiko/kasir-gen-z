@@ -11,15 +11,16 @@ import {
   Store,
   PlusCircle,
   Package,
-  TrendingUp,
   BookCopy,
   ChefHat,
-  Contact,
   Building,
   Table as TableIcon,
   ShoppingBasket,
   Wallet,
   User as UserIcon,
+  BookOpen,
+  AreaChart,
+  Truck,
 } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 import {
@@ -68,7 +69,7 @@ const navGroups = {
   management: [
     {
       href: "/menu",
-      icon: MenuIcon,
+      icon: BookOpen,
       label: "Menu",
       roles: ["owner", "admin"],
     },
@@ -86,7 +87,7 @@ const navGroups = {
     },
     { 
         href: "/reports", 
-        icon: TrendingUp, 
+        icon: AreaChart, 
         label: "Keuangan", 
         roles: ["owner", "admin"] 
     },
@@ -104,7 +105,7 @@ const navGroups = {
   setup: [
     {
       href: "/suppliers",
-      icon: Contact,
+      icon: Truck,
       label: "Suppliers",
       roles: ["owner", "admin"],
     },
@@ -251,5 +252,7 @@ export function AppSidebar() {
     </Sidebar>
   );
 }
+
+    
 
     
