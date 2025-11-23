@@ -46,7 +46,7 @@ export default function DashboardPage() {
   const [selectedTable, setSelectedTable] = React.useState<Table | null>(null);
 
   const [tables, setTables] = React.useState<Table[]>([]);
-  const [mockOrders, setMockOrders] = React.useState<Order[]>([]);
+  const [orders, setOrders] = React.useState<Order[]>([]);
   const [mockMenuItems, setMockMenuItems] = React.useState<MenuItem[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
 
@@ -58,35 +58,48 @@ export default function DashboardPage() {
     };
 
     setIsLoading(true);
-    const q = query(collection(db, "tables"), where("branch_id", "==", activeBranch.id));
+    const tablesQuery = query(collection(db, "tables"), where("branch_id", "==", activeBranch.id));
+    const ordersQuery = query(collection(db, "orders"), where("branch_id", "==", activeBranch.id));
+
     
-    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+    const unsubTables = onSnapshot(tablesQuery, (querySnapshot) => {
       const tablesData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Table));
       setTables(tablesData);
-      setIsLoading(false);
+      if(!isLoading) setIsLoading(false);
     }, (error) => {
       console.error("Error fetching tables:", error);
       setIsLoading(false);
     });
 
-    return () => unsubscribe();
+    const unsubOrders = onSnapshot(ordersQuery, (querySnapshot) => {
+      const ordersData = querySnapshot.docs.map(doc => {
+        const data = doc.data();
+        return { id: doc.id, ...data, createdAt: data.createdAt.toDate() } as Order
+      });
+      setOrders(ordersData);
+      setIsLoading(false);
+    }, (error) => {
+        console.error("Error fetching orders:", error);
+        setIsLoading(false);
+    });
+
+    return () => {
+      unsubTables();
+      unsubOrders();
+    };
   }, [activeBranch]);
 
 
-  const branchOrders = React.useMemo(() => {
-    return mockOrders.filter(o => o.branch_id === activeBranch?.id);
-  }, [activeBranch, mockOrders]);
-  
   const dashboardStats = React.useMemo(() => {
     const today = new Date();
-    const todaysOrders = branchOrders.filter(o => isToday(o.createdAt) && o.status === 'completed');
+    const todaysOrders = orders.filter(o => isToday(o.createdAt) && o.status === 'completed');
     
     const revenue = todaysOrders.reduce((acc, order) => acc + order.total, 0);
     const customers = new Set(todaysOrders.map(o => o.customerName)).size;
     const avgOrderValue = todaysOrders.length > 0 ? revenue / todaysOrders.length : 0;
 
     return { revenue, customers, avgOrderValue };
-  }, [branchOrders]);
+  }, [orders]);
 
   const chartData = React.useMemo(() => {
     const today = new Date();
@@ -97,18 +110,18 @@ export default function DashboardPage() {
     
     const salesByDay = last7Days.map(day => {
       const dayStr = format(day, 'EEE');
-      const total = branchOrders
+      const total = orders
         .filter(order => format(order.createdAt, 'yyyy-MM-dd') === format(day, 'yyyy-MM-dd') && order.status === 'completed')
         .reduce((sum, order) => sum + order.total, 0);
       return { day: dayStr, sales: total };
     });
 
     return salesByDay;
-  }, [branchOrders]);
+  }, [orders]);
 
 
   const getTableOrders = (tableId: string) => {
-    return branchOrders.filter(
+    return orders.filter(
       (order) => order.tableId === tableId && (order.status === "in-progress" || order.status === "pending")
     );
   }
@@ -185,7 +198,7 @@ export default function DashboardPage() {
             <ClipboardList className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{branchOrders.filter(o => o.status === 'pending').length}</div>
+            <div className="text-2xl font-bold">{orders.filter(o => o.status === 'pending').length}</div>
             <p className="text-xs text-muted-foreground">
               Untuk {activeBranch?.name}
             </p>
@@ -279,5 +292,3 @@ export default function DashboardPage() {
     </>
   );
 }
-
-    
