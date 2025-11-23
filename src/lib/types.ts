@@ -3,7 +3,7 @@
 // This represents the highest-level user within a specific tenant (e.g., the coffeeshop business owner).
 // They have full control over their own tenant's data, branches, and users.
 // As the application developer, you are above this role, managing all tenants.
-export type UserRole = 'owner' | 'admin' | 'hr' | 'kasir' | 'barista' | 'waiter';
+export type UserRole = 'superadmin' | 'owner' | 'admin' | 'hr' | 'kasir' | 'barista' | 'waiter';
 
 export type SubscriptionStatus = 'trial' | 'active' | 'expired';
 export type UserStatus = 'invited' | 'active';

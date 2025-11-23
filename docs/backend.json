@@ -89,7 +89,8 @@
         },
         "role": {
           "type": "string",
-          "description": "The role of the user (e.g., owner, admin, kasir, barista, waiter)."
+          "description": "The role of the user.",
+          "enum": ["superadmin", "owner", "admin", "kasir", "barista", "waiter"]
         }
       },
       "required": [
