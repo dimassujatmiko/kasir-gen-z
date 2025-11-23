@@ -2,22 +2,17 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { useUser } from "@/firebase";
-import { SidebarProvider } from "@/components/ui/sidebar";
+import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { AppHeader } from "@/components/app-header";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useBranch } from "@/hooks/use-branch";
+import { useUser } from "@/firebase";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  // const { user, isLoading: isAuthLoading } = useUser();
-  const { activeBranch, isLoading: isBranchLoading } = useBranch();
+  const { user, isUserLoading: isAuthLoading } = useUser();
   const router = useRouter();
 
-  const isAuthLoading = false;
-  const user = { role: 'superadmin' } as any;
-
-  const isLoading = isAuthLoading || isBranchLoading;
+  const isLoading = isAuthLoading;
 
   React.useEffect(() => {
     if (!isLoading && (!user || user.role !== 'superadmin')) {
@@ -40,13 +35,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   return (
     <SidebarProvider>
         <AppSidebar />
-        <div className="sm:ml-[--sidebar-width] flex flex-col h-full w-full">
+        <SidebarInset>
+          <AppHeader />
           <main className="flex-1 p-3 sm:p-6 lg:p-8 overflow-y-auto h-screen">
             <div className="max-w-screen-2xl mx-auto h-full">
               {children}
             </div>
           </main>
-        </div>
+        </SidebarInset>
     </SidebarProvider>
   );
 }
