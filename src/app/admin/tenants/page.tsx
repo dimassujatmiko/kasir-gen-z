@@ -43,8 +43,7 @@ const statusVariant: Record<SubscriptionStatus, "default" | "secondary" | "destr
 }
 
 export default function AdminTenantsPage() {
-    const [tenants, setTenants] = useState<Tenant[]>([]);
-    const [users, setUsers] = useState<User[]>([]);
+    const [tenantsWithDetails, setTenantsWithDetails] = useState<TenantWithDetails[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const db = useFirestore();
 
@@ -52,35 +51,37 @@ export default function AdminTenantsPage() {
         if (!db) return;
         setIsLoading(true);
 
-        const unsubTenants = onSnapshot(collection(db, "tenants"), (snapshot) => {
-            const tenantsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Tenant));
-            setTenants(tenantsData);
+        const unsubTenants = onSnapshot(collection(db, "tenants"), (tenantsSnapshot) => {
+            const tenantsData = tenantsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Tenant));
+            
+            // Now that we have tenants, fetch all users to map owners
+            const unsubUsers = onSnapshot(collection(db, "users"), (usersSnapshot) => {
+                const usersData = usersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
+                
+                const details = tenantsData.map(tenant => {
+                    const owner = usersData.find(u => u.id === tenant.ownerId) || null;
+                    return { ...tenant, owner };
+                });
+
+                setTenantsWithDetails(details);
+                setIsLoading(false);
+            }, (error) => {
+                console.error("Error fetching users:", error);
+                setIsLoading(false);
+            });
+
+            // Return the cleanup function for the users listener
+            return unsubUsers;
         }, (error) => {
             console.error("Error fetching tenants:", error);
             setIsLoading(false);
         });
-        
-        const unsubUsers = onSnapshot(collection(db, "users"), (snapshot) => {
-            const usersData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
-            setUsers(usersData);
-            setIsLoading(false);
-        }, (error) => {
-            console.error("Error fetching users:", error);
-            setIsLoading(false);
-        });
 
+        // Return the cleanup function for the tenants listener
         return () => {
             unsubTenants();
-            unsubUsers();
         };
     }, [db]);
-
-    const tenantsWithDetails = React.useMemo(() => {
-        return tenants.map(tenant => {
-            const owner = users.find(u => u.id === tenant.ownerId) || null;
-            return { ...tenant, owner };
-        });
-    }, [tenants, users]);
   
   return (
     <div className="space-y-8">
