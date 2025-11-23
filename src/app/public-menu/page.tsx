@@ -139,7 +139,7 @@ export default function PublicMenuPage() {
 
   return (
     <div className="container mx-auto px-4 py-8">
-      <header className="sticky top-0 z-10 bg-background/95 backdrop-blur-sm -mx-4 px-4 pt-4 pb-2">
+      <header className="sticky top-0 z-20 bg-background/95 backdrop-blur-sm -mx-4 px-4 pt-4 pb-2">
         <div className="text-center mb-4">
             {branch ? (
                 <h1 className="text-4xl font-bold tracking-tight font-headline">
@@ -151,7 +151,23 @@ export default function PublicMenuPage() {
             {tableName ? `Selamat datang di Meja ${tableName}` : "Lihat pilihan kami"}
             </p>
         </div>
-        
+      </header>
+
+      <div className="relative w-full h-64 rounded-xl overflow-hidden my-8 shadow-lg">
+        <Image
+            src="https://picsum.photos/seed/coffeeshop/1200/400"
+            alt="Coffee shop atmosphere"
+            fill
+            className="object-cover"
+            data-ai-hint="coffee shop"
+            priority
+        />
+        <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+            <h2 className="text-4xl font-bold text-white font-headline tracking-wider">Pilihan Spesial Kami</h2>
+        </div>
+      </div>
+
+      <div className="sticky top-24 z-20 bg-background/95 backdrop-blur-sm py-4">
         <div className="w-full max-w-screen-lg mx-auto">
             <Carousel
                 opts={{
@@ -182,7 +198,7 @@ export default function PublicMenuPage() {
                 </CarouselContent>
             </Carousel>
         </div>
-      </header>
+      </div>
 
       <main className="mt-6">
           <div className="space-y-10">
