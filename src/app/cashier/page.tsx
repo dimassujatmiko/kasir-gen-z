@@ -17,6 +17,8 @@ import {
 import {
   Sheet,
   SheetContent,
+  SheetHeader,
+  SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -271,7 +273,7 @@ export default function CashierPage() {
           
           <Separator />
           
-          <ScrollArea className="max-h-64 pr-2">
+          <ScrollArea className="h-64 pr-2">
             <div className="space-y-4">
               {orderItems.length === 0 ? (
                  <p className="text-muted-foreground text-center py-8">Belum ada item di pesanan.</p>
@@ -396,11 +398,12 @@ export default function CashierPage() {
             <Carousel
               opts={{
                 align: "start",
+                dragFree: true,
               }}
               className="w-full"
             >
-              <CarouselContent className="-ml-1">
-                <CarouselItem className="pl-1 basis-auto">
+              <CarouselContent>
+                <CarouselItem className="basis-auto">
                   <Button
                     variant={!selectedCategory ? 'default' : 'outline'}
                     onClick={() => setSelectedCategory(null)}
@@ -409,7 +412,7 @@ export default function CashierPage() {
                   </Button>
                 </CarouselItem>
                 {menuCategories.map((category) => (
-                  <CarouselItem key={category.id} className="pl-1 basis-auto">
+                  <CarouselItem key={category.id} className="basis-auto">
                     <Button
                       variant={selectedCategory === category.name ? 'default' : 'outline'}
                       onClick={() => setSelectedCategory(category.name)}
@@ -503,7 +506,10 @@ export default function CashierPage() {
             </Button>
           </SheetTrigger>
           <SheetContent side="bottom" className="h-full max-h-[90vh] flex flex-col">
-             <OrderSummaryComponent inSheet={true} />
+            <SheetHeader>
+                <SheetTitle className="sr-only">Ringkasan Pesanan</SheetTitle>
+            </SheetHeader>
+            <OrderSummaryComponent inSheet={true} />
           </SheetContent>
         </Sheet>
       </div>
@@ -511,4 +517,3 @@ export default function CashierPage() {
     </div>
   );
 }
-
