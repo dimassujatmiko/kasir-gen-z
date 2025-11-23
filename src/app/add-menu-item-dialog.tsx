@@ -5,9 +5,9 @@ import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
-import { PlusCircle } from "lucide-react";
+import { PlusCircle, Image as ImageIcon } from "lucide-react";
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
-import { useFirestore } from "@/firebase";
+import { useFirestore, useUser } from "@/firebase";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -17,7 +17,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
   Form,
@@ -38,7 +37,9 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { Textarea } from "./ui/textarea";
 import { MenuCategory, Recipe } from "@/lib/types";
-import { useUser } from "@/firebase";
+import { useImageUploader } from "@/hooks/use-image-uploader";
+import { Progress } from "./ui/progress";
+import Image from "next/image";
 
 const addMenuItemSchema = z.object({
   name: z.string().min(1, { message: "Nama item wajib diisi." }),
@@ -47,7 +48,7 @@ const addMenuItemSchema = z.object({
   category: z.string({
     required_error: "Silakan pilih kategori.",
   }),
-  image: z.any().optional(), // We are not handling file uploads yet
+  image: z.instanceof(File).optional(),
   recipeId: z.string().optional(),
 });
 
@@ -65,7 +66,9 @@ export function AddMenuItemDialog({ open, onOpenChange, categories, recipes }: A
   const { user } = useUser();
   const db = useFirestore();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
-  
+  const { uploadImage, isUploading, uploadProgress } = useImageUploader();
+  const [imagePreview, setImagePreview] = React.useState<string | null>(null);
+
   const form = useForm<AddMenuItemFormValues>({
     resolver: zodResolver(addMenuItemSchema),
     defaultValues: {
@@ -76,19 +79,30 @@ export function AddMenuItemDialog({ open, onOpenChange, categories, recipes }: A
       recipeId: undefined,
     }
   });
-  
-  const { register, control, reset } = form;
+
+  const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      form.setValue('image', file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImagePreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
 
   const onSubmit = async (data: AddMenuItemFormValues) => {
-    // if (!user?.tenant_id) { // <-- GUARD CLAUSE
-    //   toast({ variant: "destructive", title: "Error", description: "Pengguna tidak terautentikasi atau ID tenant tidak ada."});
-    //   return;
-    // }
     const tenantId = '...'; // Placeholder
 
     setIsSubmitting(true);
     
     try {
+      let imageUrl = `https://picsum.photos/seed/${data.name.replace(/\s/g, '')}/600/400`;
+      if (data.image && user) {
+        imageUrl = await uploadImage(data.image, `tenants/${tenantId}/menuItems`);
+      }
+
       await addDoc(collection(db, "menuItems"), {
         tenant_id: tenantId,
         name: data.name,
@@ -96,8 +110,7 @@ export function AddMenuItemDialog({ open, onOpenChange, categories, recipes }: A
         price: data.price,
         category: data.category,
         recipeId: data.recipeId === 'none' ? null : data.recipeId,
-        // Placeholder for image. In a real app, you'd upload the image and get a URL.
-        imageUrl: `https://picsum.photos/seed/${data.name.replace(/\s/g, '')}/600/400`,
+        imageUrl: imageUrl,
         imageHint: data.name.toLowerCase().split(' ').slice(0,2).join(' '),
         createdAt: serverTimestamp(),
       });
@@ -107,7 +120,8 @@ export function AddMenuItemDialog({ open, onOpenChange, categories, recipes }: A
         description: `${data.name} telah ditambahkan ke menu.`,
       });
       onOpenChange(false);
-      reset();
+      form.reset();
+      setImagePreview(null);
     } catch (error) {
       console.error("Error adding menu item: ", error);
       toast({ variant: "destructive", title: "Error", description: "Tidak dapat menambahkan item menu." });
@@ -117,7 +131,13 @@ export function AddMenuItemDialog({ open, onOpenChange, categories, recipes }: A
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(isOpen) => {
+        onOpenChange(isOpen);
+        if (!isOpen) {
+            form.reset();
+            setImagePreview(null);
+        }
+    }}>
       <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Tambah item menu baru</DialogTitle>
@@ -128,7 +148,7 @@ export function AddMenuItemDialog({ open, onOpenChange, categories, recipes }: A
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
             <FormField
-              control={control}
+              control={form.control}
               name="name"
               render={({ field }) => (
                 <FormItem>
@@ -141,7 +161,7 @@ export function AddMenuItemDialog({ open, onOpenChange, categories, recipes }: A
               )}
             />
             <FormField
-              control={control}
+              control={form.control}
               name="description"
               render={({ field }) => (
                 <FormItem>
@@ -154,14 +174,24 @@ export function AddMenuItemDialog({ open, onOpenChange, categories, recipes }: A
               )}
             />
             <FormItem>
-                <FormLabel>Gambar Item (segera hadir)</FormLabel>
-                <FormControl>
-                    <Input type="file" {...register("image")} disabled />
-                </FormControl>
-                <FormMessage />
+              <FormLabel>Gambar Item</FormLabel>
+              <FormControl>
+                <div className="flex items-center gap-4">
+                    {imagePreview ? (
+                        <Image src={imagePreview} alt="Pratinjau gambar" width={80} height={80} className="rounded-md object-cover h-20 w-20" />
+                    ) : (
+                        <div className="h-20 w-20 rounded-md bg-muted flex items-center justify-center">
+                            <ImageIcon className="h-8 w-8 text-muted-foreground" />
+                        </div>
+                    )}
+                    <Input type="file" accept="image/*" onChange={handleImageChange} className="flex-1" />
+                </div>
+              </FormControl>
+              {isUploading && <Progress value={uploadProgress} className="mt-2" />}
+              <FormMessage />
             </FormItem>
              <FormField
-              control={control}
+              control={form.control}
               name="price"
               render={({ field }) => (
                 <FormItem>
@@ -174,7 +204,7 @@ export function AddMenuItemDialog({ open, onOpenChange, categories, recipes }: A
               )}
             />
             <FormField
-              control={control}
+              control={form.control}
               name="category"
               render={({ field }) => (
                 <FormItem>
@@ -198,7 +228,7 @@ export function AddMenuItemDialog({ open, onOpenChange, categories, recipes }: A
               )}
             />
             <FormField
-              control={control}
+              control={form.control}
               name="recipeId"
               render={({ field }) => (
                 <FormItem>
@@ -225,7 +255,7 @@ export function AddMenuItemDialog({ open, onOpenChange, categories, recipes }: A
 
              <DialogFooter className="pt-8">
                 <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Batal</Button>
-                <Button type="submit" disabled={isSubmitting}>
+                <Button type="submit" disabled={isSubmitting || isUploading}>
                     {isSubmitting ? "Menambahkan..." : "Tambah Item Menu"}
                 </Button>
             </DialogFooter>

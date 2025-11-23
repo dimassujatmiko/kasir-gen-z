@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import * as React from "react";
@@ -7,7 +6,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { doc, updateDoc, serverTimestamp } from "firebase/firestore";
-import { useFirestore } from "@/firebase";
+import { useFirestore, useUser } from "@/firebase";
+import Image from "next/image";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -31,13 +31,16 @@ import { useToast } from "@/hooks/use-toast";
 import { Branch } from "@/lib/types";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
+import { useImageUploader } from "@/hooks/use-image-uploader";
+import { Progress } from "./ui/progress";
+import { ImageIcon } from "lucide-react";
 
 const editBranchSchema = z.object({
   name: z.string().min(1, { message: "Nama cabang wajib diisi." }),
   location: z.string().min(1, { message: "Lokasi wajib diisi." }),
   phone: z.string().optional(),
   receipt_size: z.enum(['58mm', '80mm']).optional(),
-  heroImageUrl: z.string().url({ message: "Harap masukkan URL yang valid." }).optional().or(z.literal('')),
+  heroImage: z.instanceof(File).optional(),
   receiptFooter: z.string().optional(),
 });
 
@@ -54,7 +57,9 @@ export function EditBranchDialog({ branch, open, onOpenChange, onSuccess }: Edit
   const { toast } = useToast();
   const db = useFirestore();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
-  
+  const { uploadImage, isUploading, uploadProgress } = useImageUploader();
+  const [imagePreview, setImagePreview] = React.useState<string | null>(null);
+
   const form = useForm<EditBranchFormValues>({
     resolver: zodResolver(editBranchSchema),
   });
@@ -66,11 +71,23 @@ export function EditBranchDialog({ branch, open, onOpenChange, onSuccess }: Edit
         location: branch.location,
         phone: branch.phone || '',
         receipt_size: branch.receipt_size || '80mm',
-        heroImageUrl: branch.heroImageUrl || '',
         receiptFooter: branch.receiptFooter || '',
       });
+      setImagePreview(branch.heroImageUrl || null);
     }
   }, [branch, form]);
+
+  const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      form.setValue('heroImage', file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImagePreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
 
   const onSubmit = async (data: EditBranchFormValues) => {
     if (!branch) return;
@@ -78,13 +95,18 @@ export function EditBranchDialog({ branch, open, onOpenChange, onSuccess }: Edit
     setIsSubmitting(true);
     
     try {
+        let heroImageUrl = branch.heroImageUrl;
+        if (data.heroImage) {
+            heroImageUrl = await uploadImage(data.heroImage, `tenants/${branch.tenant_id}/branch_hero`);
+        }
+
         const branchRef = doc(db, "branches", branch.id);
         await updateDoc(branchRef, {
             name: data.name,
             location: data.location,
             phone: data.phone || null,
             receipt_size: data.receipt_size,
-            heroImageUrl: data.heroImageUrl || null,
+            heroImageUrl: heroImageUrl,
             receiptFooter: data.receiptFooter || null,
             updatedAt: serverTimestamp(),
         });
@@ -161,19 +183,23 @@ export function EditBranchDialog({ branch, open, onOpenChange, onSuccess }: Edit
                 </FormItem>
               )}
             />
-             <FormField
-              control={form.control}
-              name="heroImageUrl"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>URL Gambar Hero (Opsional)</FormLabel>
-                  <FormControl>
-                    <Input type="url" placeholder="https://..." {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+             <FormItem>
+              <FormLabel>Gambar Hero (Opsional)</FormLabel>
+              <FormControl>
+                <div className="flex items-center gap-4">
+                    {imagePreview ? (
+                        <Image src={imagePreview} alt="Pratinjau gambar" width={80} height={80} className="rounded-md object-cover h-20 w-20" />
+                    ) : (
+                        <div className="h-20 w-20 rounded-md bg-muted flex items-center justify-center">
+                            <ImageIcon className="h-8 w-8 text-muted-foreground" />
+                        </div>
+                    )}
+                    <Input type="file" accept="image/*" onChange={handleImageChange} className="flex-1" />
+                </div>
+              </FormControl>
+              {isUploading && <Progress value={uploadProgress} className="mt-2" />}
+              <FormMessage />
+            </FormItem>
             <FormField
               control={form.control}
               name="receiptFooter"
@@ -219,7 +245,7 @@ export function EditBranchDialog({ branch, open, onOpenChange, onSuccess }: Edit
             />
              <DialogFooter className="pt-4">
                 <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Batal</Button>
-                <Button type="submit" disabled={isSubmitting}>
+                <Button type="submit" disabled={isSubmitting || isUploading}>
                     {isSubmitting ? "Menyimpan..." : "Simpan Perubahan"}
                 </Button>
             </DialogFooter>

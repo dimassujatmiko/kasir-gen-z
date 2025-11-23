@@ -1,14 +1,14 @@
 
-
 "use client";
 
 import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
-import { PlusCircle } from "lucide-react";
+import { PlusCircle, Image as ImageIcon } from "lucide-react";
 import { doc, runTransaction, collection, serverTimestamp } from "firebase/firestore";
 import { useFirestore, useUser } from "@/firebase";
+import Image from "next/image";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -30,13 +30,15 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { Textarea } from "@/components/ui/textarea";
+import { Textarea } from "./ui/textarea";
+import { useImageUploader } from "@/hooks/use-image-uploader";
+import { Progress } from "./ui/progress";
 
 const addBranchSchema = z.object({
   name: z.string().min(1, { message: "Nama cabang wajib diisi." }),
   location: z.string().min(1, { message: "Lokasi wajib diisi." }),
   phone: z.string().optional(),
-  heroImageUrl: z.string().url({ message: "Harap masukkan URL yang valid." }).optional().or(z.literal('')),
+  heroImage: z.instanceof(File).optional(),
   receiptFooter: z.string().optional(),
 });
 
@@ -53,6 +55,8 @@ export function AddBranchDialog({ open, onOpenChange, onSuccess }: AddBranchDial
   const { user } = useUser();
   const db = useFirestore();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const { uploadImage, isUploading, uploadProgress } = useImageUploader();
+  const [imagePreview, setImagePreview] = React.useState<string | null>(null);
   
   const form = useForm<AddBranchFormValues>({
     resolver: zodResolver(addBranchSchema),
@@ -60,17 +64,27 @@ export function AddBranchDialog({ open, onOpenChange, onSuccess }: AddBranchDial
       name: "",
       location: "",
       phone: "",
-      heroImageUrl: "",
       receiptFooter: "",
     },
   });
+
+  const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      form.setValue('heroImage', file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImagePreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
 
   const onSubmit = async (data: AddBranchFormValues) => {
     if (!user) {
         toast({ variant: "destructive", title: "Akses Ditolak", description: "Anda harus masuk untuk membuat cabang baru." });
         return;
     }
-    // TODO: Add role check if needed, maybe get user profile from a different hook
 
     setIsSubmitting(true);
     
@@ -89,12 +103,17 @@ export function AddBranchDialog({ open, onOpenChange, onSuccess }: AddBranchDial
                  throw "Tenant ID pengguna tidak ditemukan!";
             }
 
+            let heroImageUrl = `https://picsum.photos/seed/${data.name.replace(/\s/g, '')}/1200/400`;
+            if(data.heroImage) {
+                heroImageUrl = await uploadImage(data.heroImage, `tenants/${tenantId}/branch_hero`);
+            }
+
             transaction.set(newBranchRef, {
                 tenant_id: tenantId,
                 name: data.name,
                 location: data.location,
                 phone: data.phone || null,
-                heroImageUrl: data.heroImageUrl || null,
+                heroImageUrl: heroImageUrl,
                 receiptFooter: data.receiptFooter || null,
                 createdAt: serverTimestamp(),
             });
@@ -113,6 +132,7 @@ export function AddBranchDialog({ open, onOpenChange, onSuccess }: AddBranchDial
         onSuccess?.();
         onOpenChange(false);
         form.reset();
+        setImagePreview(null);
 
     } catch (error) {
         console.error("Error creating branch:", error);
@@ -182,19 +202,23 @@ export function AddBranchDialog({ open, onOpenChange, onSuccess }: AddBranchDial
                 </FormItem>
               )}
             />
-            <FormField
-              control={form.control}
-              name="heroImageUrl"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>URL Gambar Hero (Opsional)</FormLabel>
-                  <FormControl>
-                    <Input type="url" placeholder="https://..." {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <FormItem>
+              <FormLabel>Gambar Hero (Opsional)</FormLabel>
+              <FormControl>
+                <div className="flex items-center gap-4">
+                    {imagePreview ? (
+                        <Image src={imagePreview} alt="Pratinjau gambar" width={80} height={80} className="rounded-md object-cover h-20 w-20" />
+                    ) : (
+                        <div className="h-20 w-20 rounded-md bg-muted flex items-center justify-center">
+                            <ImageIcon className="h-8 w-8 text-muted-foreground" />
+                        </div>
+                    )}
+                    <Input type="file" accept="image/*" onChange={handleImageChange} className="flex-1" />
+                </div>
+              </FormControl>
+              {isUploading && <Progress value={uploadProgress} className="mt-2" />}
+              <FormMessage />
+            </FormItem>
              <FormField
               control={form.control}
               name="receiptFooter"
@@ -210,7 +234,7 @@ export function AddBranchDialog({ open, onOpenChange, onSuccess }: AddBranchDial
             />
              <DialogFooter className="pt-4">
                 <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Batal</Button>
-                <Button type="submit" disabled={isSubmitting}>
+                <Button type="submit" disabled={isSubmitting || isUploading}>
                     {isSubmitting ? "Menyimpan..." : "Tambah Cabang"}
                 </Button>
             </DialogFooter>
