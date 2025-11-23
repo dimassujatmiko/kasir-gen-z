@@ -30,11 +30,13 @@ import {
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/auth-context";
+import { Textarea } from "./ui/textarea";
 
 const addBranchSchema = z.object({
   name: z.string().min(1, { message: "Nama cabang wajib diisi." }),
   location: z.string().min(1, { message: "Lokasi wajib diisi." }),
   heroImageUrl: z.string().url({ message: "Harap masukkan URL yang valid." }).optional().or(z.literal('')),
+  receiptFooter: z.string().optional(),
 });
 
 type AddBranchFormValues = z.infer<typeof addBranchSchema>;
@@ -56,6 +58,7 @@ export function AddBranchDialog({ open, onOpenChange, onSuccess }: AddBranchDial
       name: "",
       location: "",
       heroImageUrl: "",
+      receiptFooter: "",
     },
   });
 
@@ -85,6 +88,7 @@ export function AddBranchDialog({ open, onOpenChange, onSuccess }: AddBranchDial
                 name: data.name,
                 location: data.location,
                 heroImageUrl: data.heroImageUrl || null,
+                receiptFooter: data.receiptFooter || null,
                 createdAt: serverTimestamp(),
             });
 
@@ -167,6 +171,19 @@ export function AddBranchDialog({ open, onOpenChange, onSuccess }: AddBranchDial
                   <FormLabel>URL Gambar Hero (Opsional)</FormLabel>
                   <FormControl>
                     <Input type="url" placeholder="https://..." {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+             <FormField
+              control={form.control}
+              name="receiptFooter"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Teks Footer Struk (Opsional)</FormLabel>
+                  <FormControl>
+                    <Textarea placeholder="cth. Terima kasih atas kunjungan Anda!" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

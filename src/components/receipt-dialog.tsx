@@ -105,8 +105,6 @@ const ReceiptContent = React.forwardRef<HTMLDivElement, { order: Order; activeBr
 
             <div className="text-center mt-4 text-xs space-y-1">
                 <p>{activeBranch?.receiptFooter || 'Terimakasih Telah Berbelanja'}</p>
-                <p>Link Kritik dan Saran:</p>
-                <p>com/e-receipt/{order.id.substring(0,18)}</p>
             </div>
         </div>
     );
