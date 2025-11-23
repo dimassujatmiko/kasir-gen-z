@@ -1,17 +1,23 @@
+'use client';
 import * as admin from 'firebase-admin';
 
-// Check if the Firebase Admin app has already been initialized.
+// ID Proyek Firebase Anda
+const projectId = 'studio-4504437334-70b89';
+
+// Periksa apakah aplikasi Firebase Admin telah diinisialisasi.
 if (!admin.apps.length) {
-  // If not, initialize the app.
-  // Credentials will be automatically picked up from the environment
-  // (e.g., GOOGLE_APPLICATION_CREDENTIALS environment variable).
+  // Jika tidak, inisialisasi aplikasi.
   try {
-    admin.initializeApp();
-  } catch(e) {
-    console.log('initializeApp failed, probably because it is running in the client. This is fine.')
+    admin.initializeApp({
+      projectId: projectId,
+    });
+  } catch (e) {
+    console.log(
+      'initializeApp gagal, mungkin karena berjalan di klien. Ini tidak masalah.'
+    );
   }
 }
 
-// Export the Auth and Firestore instances from the admin SDK for use throughout your backend.
+// Ekspor instance Auth dan Firestore dari admin SDK untuk digunakan di seluruh backend Anda.
 export const adminAuth = admin.auth();
 export const adminDb = admin.firestore();
