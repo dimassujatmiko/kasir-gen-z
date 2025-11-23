@@ -428,6 +428,7 @@ export default function CashierPage() {
                                   data-ai-hint={item.imageHint}
                               />
                               </div>
+                              <Separator />
                               <CardHeader className="p-3 flex-1">
                                 <CardTitle className="text-base">{item.name}</CardTitle>
                                 <CardDescription className="text-xs text-muted-foreground truncate">{item.description}</CardDescription>
@@ -473,5 +474,7 @@ export default function CashierPage() {
     </div>
   );
 }
+
+    
 
     
