@@ -1,3 +1,4 @@
+
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
@@ -18,7 +19,7 @@ import React from "react";
 import { useBranch } from "@/hooks/use-branch";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { Skeleton } from "./ui/skeleton";
-import { useUser } from "@/firebase";
+import { useUser } from "@/firebase/auth/use-user";
 
 function BranchSwitcher() {
     const { availableBranches, activeBranch, setActiveBranch, isLoading } = useBranch();
@@ -74,7 +75,7 @@ export function AppHeader() {
   const { setTheme, theme } = useTheme();
   const router = useRouter();
   const pathname = usePathname();
-  const { signOut, user, isUserLoading } = useUser();
+  const { user, isUserLoading, signOut } = useUser();
 
   const onSignOut = async () => {
     await signOut();
@@ -129,8 +130,8 @@ export function AppHeader() {
                     <Skeleton className="h-8 w-8 rounded-full" />
                 ) : (
                   <Avatar className="h-8 w-8">
-                    <AvatarImage src={user?.avatarUrl} />
-                    <AvatarFallback>{user?.name?.slice(0, 2).toUpperCase()}</AvatarFallback>
+                    <AvatarImage src={user?.photoURL} alt={user?.displayName || ""} />
+                    <AvatarFallback>{user?.displayName?.slice(0, 2).toUpperCase()}</AvatarFallback>
                   </Avatar>
                 )}
               </Button>
