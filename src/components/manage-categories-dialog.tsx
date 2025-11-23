@@ -34,9 +34,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Form, FormControl, FormField, FormItem, FormMessage, FormLabel } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { MenuCategory } from "@/lib/types";
+import { MenuCategory, User as UserType } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
-import { addDoc, collection, serverTimestamp, doc, deleteDoc, updateDoc, onSnapshot, query, where } from "firebase/firestore";
+import { addDoc, collection, serverTimestamp, doc, deleteDoc, updateDoc, onSnapshot, query, where, getDoc } from "firebase/firestore";
 import { useFirestore, useUser } from "@/firebase";
 import { ConfirmationDialog } from "./ui/confirmation-dialog";
 
@@ -73,16 +73,21 @@ export function ManageCategoriesDialog({ open, onOpenChange, categories: initial
   });
 
   React.useEffect(() => {
-    // This is a placeholder for user.tenant_id, which needs to be fetched from firestore user doc
-    const tenantId = '...';
-    if (tenantId) {
-        const q = query(collection(db, "menuCategories"), where("tenant_id", "==", tenantId));
-        const unsubscribe = onSnapshot(q, (snapshot) => {
-            const fetchedCategories = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuCategory));
-            setCategories(fetchedCategories);
-        });
-        return () => unsubscribe();
-    }
+    if (!user) return;
+    const userDocRef = doc(db, 'users', user.uid);
+    const unsubProfile = onSnapshot(userDocRef, (docSnap) => {
+        if (!docSnap.exists()) return;
+        const tenantId = (docSnap.data() as UserType).tenant_id;
+        if (tenantId) {
+            const q = query(collection(db, "menuCategories"), where("tenant_id", "==", tenantId));
+            const unsubscribe = onSnapshot(q, (snapshot) => {
+                const fetchedCategories = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuCategory));
+                setCategories(fetchedCategories);
+            });
+            return () => unsubscribe();
+        }
+    });
+    return () => unsubProfile();
   }, [user, db]);
 
 
@@ -93,14 +98,18 @@ export function ManageCategoriesDialog({ open, onOpenChange, categories: initial
   }, [editTarget, editForm]);
 
   const onAddSubmit = async (data: CategoryFormValues) => {
-    const tenantId = '...'; // Placeholder
-    if (!tenantId) {
-      toast({ variant: "destructive", title: "Error", description: "Pengguna tidak terautentikasi atau ID tenant tidak ada."});
+    if (!user) {
+      toast({ variant: "destructive", title: "Error", description: "Pengguna tidak terautentikasi."});
       return;
     }
     setIsSubmitting(true);
 
     try {
+      const userDocRef = doc(db, 'users', user.uid);
+      const userDocSnap = await getDoc(userDocRef);
+      if (!userDocSnap.exists()) throw new Error("Profil pengguna tidak ditemukan.");
+      const tenantId = (userDocSnap.data() as UserType).tenant_id;
+        
       await addDoc(collection(db, "menuCategories"), {
         tenant_id: tenantId,
         name: data.name,

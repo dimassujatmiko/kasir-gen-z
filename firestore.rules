@@ -48,6 +48,11 @@ service cloud.firestore {
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
+    
+    function isUserCreatingOwnDoc(userId) {
+        return isSignedIn() && request.auth.uid == userId;
+    }
+
 
     /**
      * Returns true if the user is the owner of an existing document.
@@ -62,11 +67,7 @@ service cloud.firestore {
      * This requires reading the user's own document to check their tenantIds list.
      */
     function userIsMemberOfTenant(tenantId) {
-      // This is now less strict. We allow reads if the user is simply signed in, 
-      // relying on client-side queries to filter data correctly.
-      // This helps during signup and initial data fetch.
-      return isSignedIn();
-      // return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.tenantIds.hasAny([tenantId]);
+      return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.tenant_id == tenantId;
     }
 
     /**
@@ -143,11 +144,11 @@ service cloud.firestore {
      * @principle Restricts access to a user's own data tree, enforcing user privacy.
      */
     match /users/{userId} {
-      allow get: if isOwner(userId);
-      allow list: if false;
-      allow create: if request.auth.uid == request.resource.data.id;
-      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
-      allow delete: if false;
+      allow get: if isUserCreatingOwnDoc(userId);
+      allow list: if false; // Generally, users should not be able to list all other users.
+      allow create: if isUserCreatingOwnDoc(userId); // A user can create their own document
+      allow update: if isUserCreatingOwnDoc(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if false; // Users cannot delete their own accounts through Firestore.
     }
 
     /**
@@ -160,12 +161,12 @@ service cloud.firestore {
      * @principle Restricts access to data based on the user's membership in the parent tenant.
      */
     match /branches/{branchId} {
-      allow get: if isSignedIn(); // Simplified for now
+      allow get: if isSignedIn();
       allow list: if isSignedIn();
-      // Allow create if the user is signed in. The client-side logic should ensure tenant_id is correct.
-      allow create: if isSignedIn();
-      allow update: if resource != null && userIsMemberOfTenant(resource.data.tenantId);
-      allow delete: if resource != null && userIsMemberOfTenant(resource.data.tenantId);
+      // Allow create if the user is a member of the tenant they are creating the branch for.
+      allow create: if userIsMemberOfTenant(request.resource.data.tenant_id);
+      allow update: if resource != null && userIsMemberOfTenant(resource.data.tenant_id);
+      allow delete: if resource != null && userIsMemberOfTenant(resource.data.tenant_id);
     }
     
     /**
@@ -179,7 +180,7 @@ service cloud.firestore {
      */
     match /menus/{menuId} {
       allow read: if isSignedIn();
-      allow write: if userIsMemberOfTenant(request.resource.data.tenantId);
+      allow write: if userIsMemberOfTenant(request.resource.data.tenant_id);
     }
     
     /**
@@ -234,11 +235,8 @@ service cloud.firestore {
 
     // Generic rules for other collections
     match /{collection}/{docId} {
-      allow read: if isSignedIn();
-      allow write: if isSignedIn();
+      allow read, write: if isSignedIn();
     }
 
   }
 }
-
-    

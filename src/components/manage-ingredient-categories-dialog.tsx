@@ -28,7 +28,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { IngredientCategory } from "@/lib/types";
+import { IngredientCategory, User as UserType } from "@/lib/types";
 import { collection, onSnapshot, query, where, doc, deleteDoc } from "firebase/firestore";
 import { useFirestore, useUser } from "@/firebase";
 import { AddIngredientCategoryDialog } from "../app/add-ingredient-category-dialog";
@@ -51,23 +51,27 @@ export function ManageIngredientCategoriesDialog({ open, onOpenChange, children 
   const [isConfirmDeleteDialogOpen, setConfirmDeleteDialogOpen] = React.useState(false);
 
   React.useEffect(() => {
-    const tenantId = '...'; // Placeholder, needs to be fetched from user profile
-    if (!tenantId) return;
-    
-    const q = query(collection(db, "ingredientCategories"), where("tenant_id", "==", tenantId));
-    
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const cats = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as IngredientCategory));
-      setCategories(cats);
-    });
+    if (!user) return;
+    const userDocRef = doc(db, "users", user.uid);
+    const unsubProfile = onSnapshot(userDocRef, (docSnap) => {
+        if (!docSnap.exists()) return;
+        const tenantId = (docSnap.data() as UserType).tenant_id;
+        if (!tenantId) return;
+        
+        const q = query(collection(db, "ingredientCategories"), where("tenant_id", "==", tenantId));
+        
+        const unsubscribe = onSnapshot(q, (snapshot) => {
+        const cats = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as IngredientCategory));
+        setCategories(cats);
+        });
 
-    return () => unsubscribe();
+        return () => unsubscribe();
+    });
+    return () => unsubProfile();
   }, [user, db]);
 
   const handleAddSuccess = (newCategory: IngredientCategory) => {
-    // The onSnapshot listener will automatically update the state,
-    // but you could add optimistic updates here if needed.
-    // setCategories(prev => [...prev, newCategory]);
+    // The onSnapshot listener will automatically update the state
   };
 
   const handleDelete = async () => {

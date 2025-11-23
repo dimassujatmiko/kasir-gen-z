@@ -35,8 +35,7 @@ import { useToast } from "@/hooks/use-toast";
 import { PlusCircle, Trash2 } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { Ingredient, Recipe } from "@/lib/types";
-import { useAuth } from "@/contexts/auth-context";
-import { useBranch } from "@/contexts/branch-context";
+import { useBranch } from "@/hooks/use-branch";
 import { collection, onSnapshot, query, where, doc, updateDoc } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
 
@@ -58,7 +57,6 @@ interface EditRecipeDialogProps {
 
 export function EditRecipeDialog({ recipe, open, onOpenChange }: EditRecipeDialogProps) {
   const { toast } = useToast();
-  const { user } = useAuth();
   const db = useFirestore();
   const { activeBranch } = useBranch();
   const [isSubmitting, setIsSubmitting] = React.useState(false);

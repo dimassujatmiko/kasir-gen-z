@@ -7,7 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { PlusCircle } from "lucide-react";
-import { addDoc, collection, serverTimestamp } from "firebase/firestore";
+import { addDoc, collection, serverTimestamp, doc, getDoc } from "firebase/firestore";
 import { useFirestore, useUser } from "@/firebase";
 
 import { Button } from "@/components/ui/button";
@@ -30,7 +30,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { IngredientCategory } from "@/lib/types";
+import { IngredientCategory, User as UserType } from "@/lib/types";
 
 const addCategorySchema = z.object({
   name: z.string().min(2, { message: "Nama kategori minimal 2 karakter." }),
@@ -62,11 +62,15 @@ export function AddIngredientCategoryDialog({ open, onOpenChange, onSuccess }: A
         toast({ variant: "destructive", title: "Kesalahan Autentikasi", description: "Anda harus masuk." });
         return;
     }
-    const tenantId = '...'; // This needs to be fetched from the user's profile in Firestore
     
     setIsSubmitting(true);
     
     try {
+        const userDocRef = doc(db, "users", user.uid);
+        const userDocSnap = await getDoc(userDocRef);
+        if (!userDocSnap.exists()) throw new Error("Profil pengguna tidak ditemukan.");
+        const tenantId = (userDocSnap.data() as UserType).tenant_id;
+
         const docRef = await addDoc(collection(db, "ingredientCategories"), {
             tenant_id: tenantId,
             name: data.name,

@@ -6,8 +6,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { PlusCircle } from "lucide-react";
-import { collection, addDoc, serverTimestamp } from "firebase/firestore";
-import { useFirestore } from "@/firebase";
+import { collection, addDoc, serverTimestamp, doc, getDoc } from "firebase/firestore";
+import { useFirestore, useUser } from "@/firebase";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -30,7 +30,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { Textarea } from "./ui/textarea";
-import { useUser } from "@/firebase";
+import { User as UserType } from "@/lib/types";
 
 const addSupplierSchema = z.object({
   name: z.string().min(1, { message: "Nama pemasok wajib diisi." }),
@@ -64,15 +64,19 @@ export function AddSupplierDialog({ open, onOpenChange, onSuccess }: AddSupplier
   });
 
   const onSubmit = async (data: AddSupplierFormValues) => {
-    // if (!user || !user.tenant_id) {
-    //     toast({ variant: "destructive", title: "Error", description: "Tidak ada sesi pengguna atau ID tenant." });
-    //     return;
-    // }
-    const tenantId = '...'; // Placeholder
+    if (!user) {
+        toast({ variant: "destructive", title: "Error", description: "Tidak ada sesi pengguna." });
+        return;
+    }
 
     setIsSubmitting(true);
     
     try {
+        const userDocRef = doc(db, "users", user.uid);
+        const userDocSnap = await getDoc(userDocRef);
+        if (!userDocSnap.exists()) throw new Error("Profil pengguna tidak ditemukan.");
+        const tenantId = (userDocSnap.data() as UserType).tenant_id;
+
         await addDoc(collection(db, "suppliers"), {
             ...data,
             tenant_id: tenantId,

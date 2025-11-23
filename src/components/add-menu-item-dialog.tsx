@@ -6,8 +6,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { PlusCircle } from "lucide-react";
-import { collection, addDoc, serverTimestamp } from "firebase/firestore";
-import { useFirestore } from "@/firebase";
+import { collection, addDoc, serverTimestamp, doc, getDoc } from "firebase/firestore";
+import { useFirestore, useUser } from "@/firebase";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -37,8 +37,7 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { Textarea } from "./ui/textarea";
-import { MenuCategory, Recipe } from "@/lib/types";
-import { useUser } from "@/firebase";
+import { MenuCategory, Recipe, User as UserType } from "@/lib/types";
 
 const addMenuItemSchema = z.object({
   name: z.string().min(1, { message: "Nama item wajib diisi." }),
@@ -80,15 +79,19 @@ export function AddMenuItemDialog({ open, onOpenChange, categories, recipes }: A
   const { register, control, reset } = form;
 
   const onSubmit = async (data: AddMenuItemFormValues) => {
-    // if (!user?.tenant_id) { // <-- GUARD CLAUSE
-    //   toast({ variant: "destructive", title: "Error", description: "Pengguna tidak terautentikasi atau ID tenant tidak ada."});
-    //   return;
-    // }
-    const tenantId = '...'; // Placeholder
+    if (!user) {
+      toast({ variant: "destructive", title: "Error", description: "Pengguna tidak terautentikasi."});
+      return;
+    }
 
     setIsSubmitting(true);
     
     try {
+      const userDocRef = doc(db, 'users', user.uid);
+      const userDocSnap = await getDoc(userDocRef);
+      if (!userDocSnap.exists()) throw new Error("Profil pengguna tidak ditemukan.");
+      const tenantId = (userDocSnap.data() as UserType).tenant_id;
+
       await addDoc(collection(db, "menuItems"), {
         tenant_id: tenantId,
         name: data.name,
@@ -96,7 +99,6 @@ export function AddMenuItemDialog({ open, onOpenChange, categories, recipes }: A
         price: data.price,
         category: data.category,
         recipeId: data.recipeId === 'none' ? null : data.recipeId,
-        // Placeholder for image. In a real app, you'd upload the image and get a URL.
         imageUrl: `https://picsum.photos/seed/${data.name.replace(/\s/g, '')}/600/400`,
         imageHint: data.name.toLowerCase().split(' ').slice(0,2).join(' '),
         createdAt: serverTimestamp(),
