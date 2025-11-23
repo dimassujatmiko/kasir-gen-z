@@ -9,20 +9,41 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  CardFooter,
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatCurrency } from "@/lib/utils";
-import { type MenuItem, type MenuCategory, type Branch } from "@/lib/types";
+import { type MenuItem, type MenuCategory, type Branch, type OrderItem as OrderItemType } from "@/lib/types";
 import { collection, query, where, getDocs, doc, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Button } from "@/components/ui/button";
 import { Carousel, CarouselContent, CarouselItem } from "@/components/ui/carousel";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Separator } from "@/components/ui/separator";
+import { ShoppingCart, PlusCircle, MinusCircle, X } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
+
+
+type OrderCalculations = {
+    subtotal: number;
+    tax: number;
+    serviceCharge: number;
+    total: number;
+};
+
+const TAX_RATE = 0.11; // 11% PPN
+const SERVICE_RATE = 0.05; // 5% service charge
+
 
 export default function PublicMenuPage() {
   const searchParams = useSearchParams();
   const tenantId = searchParams.get("tenant");
   const branchId = searchParams.get("branch");
   const tableName = searchParams.get("table");
+  const { toast } = useToast();
 
   const [menuItems, setMenuItems] = React.useState<MenuItem[]>([]);
   const [categories, setCategories] = React.useState<MenuCategory[]>([]);
@@ -30,6 +51,11 @@ export default function PublicMenuPage() {
   const [isLoading, setIsLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = React.useState<string | null>(null);
+
+  // State for ordering
+  const [orderItems, setOrderItems] = React.useState<OrderItemType[]>([]);
+  const [customerName, setCustomerName] = React.useState("");
+
 
   React.useEffect(() => {
     const fetchMenuData = async () => {
@@ -85,6 +111,46 @@ export default function PublicMenuPage() {
     fetchMenuData();
   }, [tenantId, branchId]);
 
+  const handleAddItem = (item: MenuItem) => {
+    setOrderItems((prevItems) => {
+      const existingItem = prevItems.find((i) => i.menuItemId === item.id);
+      if (existingItem) {
+        return prevItems.map((i) =>
+          i.menuItemId === item.id ? { ...i, quantity: i.quantity + 1 } : i
+        );
+      }
+      return [...prevItems, { menuItemId: item.id, name: item.name, price: item.price, quantity: 1 }];
+    });
+    toast({
+        title: `${item.name} ditambahkan`,
+        description: "Item telah ditambahkan ke keranjang Anda.",
+    })
+  };
+
+  const handleRemoveItem = (itemId: string) => {
+    setOrderItems((prevItems) => {
+      const existingItem = prevItems.find((i) => i.menuItemId === itemId);
+      if (existingItem && existingItem.quantity > 1) {
+        return prevItems.map((i) =>
+          i.menuItemId === itemId ? { ...i, quantity: i.quantity - 1 } : i
+        );
+      }
+      return prevItems.filter((i) => i.menuItemId !== itemId);
+    });
+  };
+
+  const handleClearItem = (itemId: string) => {
+    setOrderItems((prevItems) => prevItems.filter((i) => i.menuItemId !== itemId));
+  };
+  
+  const orderCalculations = React.useMemo((): OrderCalculations => {
+    const subtotal = orderItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
+    const tax = subtotal * TAX_RATE;
+    const serviceCharge = subtotal * SERVICE_RATE;
+    const total = subtotal + tax + serviceCharge;
+    return { subtotal, tax, serviceCharge, total };
+  }, [orderItems]);
+
   const allCategories = React.useMemo(() => {
     const categoryNames = new Set(menuItems.map((item) => item.category));
     return categories.filter((cat) => categoryNames.has(cat.name));
@@ -138,6 +204,7 @@ export default function PublicMenuPage() {
 
 
   return (
+    <>
     <div className="container mx-auto px-4 py-8">
       <header className="sticky top-0 z-20 bg-background/95 backdrop-blur-sm -mx-4 px-4 pt-4 pb-2">
         <div className="text-center mb-4">
@@ -200,7 +267,7 @@ export default function PublicMenuPage() {
         </div>
       </div>
 
-      <main className="mt-6">
+      <main className="mt-6 pb-24">
           <div className="space-y-10">
             {displayedCategories.map((category) => (
               <div key={category.id} id={`category-${category.id}`}>
@@ -213,17 +280,21 @@ export default function PublicMenuPage() {
                     .map((item) => (
                       <Card
                         key={item.id}
-                        className="flex flex-col overflow-hidden"
+                        className="flex flex-col overflow-hidden cursor-pointer group"
+                        onClick={() => handleAddItem(item)}
                       >
-                        <div className="relative h-48 w-full">
+                        <div className="relative h-48 w-full overflow-hidden">
                           <Image
                             src={item.imageUrl}
                             alt={item.name}
                             fill
-                            className="object-cover"
+                            className="object-cover transition-transform duration-300 group-hover:scale-105"
                             sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
                             data-ai-hint={item.imageHint}
                           />
+                           <div className="absolute bottom-2 right-2 bg-primary text-primary-foreground rounded-full h-10 w-10 flex items-center justify-center transition-transform duration-300 group-hover:scale-110">
+                                <PlusCircle className="h-6 w-6" />
+                            </div>
                         </div>
                         <CardHeader>
                           <CardTitle className="text-xl">{item.name}</CardTitle>
@@ -249,5 +320,89 @@ export default function PublicMenuPage() {
           </div>
       </main>
     </div>
+
+    {/* Floating Action Button for Mobile */}
+    <div className="fixed bottom-4 right-4 z-50">
+    <Sheet>
+        <SheetTrigger asChild>
+        <Button className={cn("h-16 w-16 rounded-full shadow-lg transition-all duration-300", orderItems.length === 0 && "scale-0")}>
+            <div className="flex flex-col items-center">
+                <ShoppingCart className="h-6 w-6" />
+                <span className="text-xs font-bold">{orderItems.reduce((acc, item) => acc + item.quantity, 0)} item</span>
+            </div>
+        </Button>
+        </SheetTrigger>
+        <SheetContent side="bottom" className="h-full max-h-[90vh] flex flex-col p-0">
+            <SheetHeader className="p-6 pb-2">
+                <SheetTitle>Pesanan Anda</SheetTitle>
+            </SheetHeader>
+            <div className="flex-1 overflow-y-auto px-6 space-y-4">
+                <div className="space-y-2">
+                    <Label htmlFor="customer-name">Nama Anda</Label>
+                    <Input 
+                        id="customer-name"
+                        placeholder="Masukkan nama Anda"
+                        value={customerName}
+                        onChange={(e) => setCustomerName(e.target.value)}
+                    />
+                </div>
+                <Separator />
+                {orderItems.length === 0 ? (
+                    <p className="text-muted-foreground text-center py-8">Keranjang Anda kosong.</p>
+                ) : (
+                    orderItems.map((item) => (
+                    <div key={item.menuItemId} className="flex items-center gap-2">
+                        <div className="flex-1">
+                        <p className="font-medium leading-snug">{item.name}</p>
+                        <p className="text-sm text-muted-foreground">{formatCurrency(item.price)}</p>
+                        </div>
+                        <div className="flex items-center gap-1">
+                            <Button size="icon" variant="ghost" className="rounded-full h-8 w-8" onClick={() => handleRemoveItem(item.menuItemId)}>
+                                <MinusCircle className="h-4 w-4" />
+                            </Button>
+                            <span className="font-bold w-5 text-center text-sm">{item.quantity}</span>
+                            <Button size="icon" variant="ghost" className="rounded-full h-8 w-8" onClick={() => handleAddItem(menuItems.find(mi => mi.id === item.menuItemId)!)}>
+                                <PlusCircle className="h-4 w-4" />
+                            </Button>
+                        </div>
+                        <p className="font-semibold min-w-[50px] text-right text-sm">{formatCurrency(item.price * item.quantity)}</p>
+                        <Button size="icon" variant="ghost" className="rounded-full text-destructive hover:text-destructive/80 h-8 w-8" onClick={() => handleClearItem(item.menuItemId)}>
+                            <X className="h-4 w-4" />
+                        </Button>
+                    </div>
+                    ))
+                )}
+            </div>
+            
+            {orderItems.length > 0 && (
+                <div className="border-t p-6 space-y-4">
+                    <div className="space-y-2">
+                        <div className="flex justify-between items-center text-sm">
+                            <span>Subtotal</span>
+                            <span>{formatCurrency(orderCalculations.subtotal)}</span>
+                        </div>
+                        <div className="flex justify-between items-center text-sm">
+                            <span>Pajak (11%)</span>
+                            <span>{formatCurrency(orderCalculations.tax)}</span>
+                        </div>
+                        <div className="flex justify-between items-center text-sm">
+                            <span>Servis (5%)</span>
+                            <span>{formatCurrency(orderCalculations.serviceCharge)}</span>
+                        </div>
+                        <Separator />
+                        <div className="flex justify-between items-center text-lg font-bold pt-1">
+                            <span>Total</span>
+                            <span>{formatCurrency(orderCalculations.total)}</span>
+                        </div>
+                    </div>
+                    <Button className="w-full" size="lg" disabled={!customerName}>
+                        {customerName ? "Pesan Sekarang" : "Masukkan Nama Anda"}
+                    </Button>
+                </div>
+            )}
+        </SheetContent>
+    </Sheet>
+    </div>
+    </>
   );
 }
