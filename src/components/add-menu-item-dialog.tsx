@@ -57,13 +57,13 @@ interface AddMenuItemDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   categories: MenuCategory[];
+  recipes: Recipe[];
 }
 
-export function AddMenuItemDialog({ open, onOpenChange, categories }: AddMenuItemDialogProps) {
+export function AddMenuItemDialog({ open, onOpenChange, categories, recipes }: AddMenuItemDialogProps) {
   const { toast } = useToast();
   const { user } = useAuth();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
-  const [recipes, setRecipes] = React.useState<Recipe[]>([]);
   
   const form = useForm<AddMenuItemFormValues>({
     resolver: zodResolver(addMenuItemSchema),
@@ -86,7 +86,7 @@ export function AddMenuItemDialog({ open, onOpenChange, categories }: AddMenuIte
         description: data.description,
         price: data.price,
         category: data.category,
-        recipeId: data.recipeId || null,
+        recipeId: data.recipeId === 'none' ? null : data.recipeId,
         // Placeholder for image. In a real app, you'd upload the image and get a URL.
         imageUrl: `https://picsum.photos/seed/${data.name.replace(/\s/g, '')}/600/400`,
         imageHint: data.name.toLowerCase().split(' ').slice(0,2).join(' '),
@@ -109,12 +109,6 @@ export function AddMenuItemDialog({ open, onOpenChange, categories }: AddMenuIte
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogTrigger asChild>
-        <Button>
-          <PlusCircle className="mr-2 h-4 w-4" />
-          Tambah Item
-        </Button>
-      </DialogTrigger>
       <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Tambah item menu baru</DialogTitle>
@@ -232,5 +226,3 @@ export function AddMenuItemDialog({ open, onOpenChange, categories }: AddMenuIte
     </Dialog>
   );
 }
-
-    

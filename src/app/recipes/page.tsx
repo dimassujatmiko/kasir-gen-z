@@ -33,23 +33,58 @@ import { AddRecipeDialog } from "@/components/add-recipe-dialog";
 import type { Recipe, Ingredient } from "@/lib/types";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { useToast } from "@/hooks/use-toast";
+import { collection, deleteDoc, doc, onSnapshot, query, where } from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import { useBranch } from "@/contexts/branch-context";
+import { Skeleton } from "@/components/ui/skeleton";
+import { EditRecipeDialog } from "@/components/edit-recipe-dialog";
 
 export default function RecipesPage() {
-  const { user } = useAuth();
+  const { user, isLoading: isAuthLoading } = useAuth();
+  const { activeBranch } = useBranch();
   const router = useRouter();
   const { toast } = useToast();
-  const [isAddRecipeDialogOpen, setAddRecipeDialogOpen] = React.useState(false);
+  
   const [recipes, setRecipes] = React.useState<Recipe[]>([]);
   const [ingredients, setIngredients] = React.useState<Ingredient[]>([]);
+  const [isLoading, setIsLoading] = React.useState(true);
+
+  const [isAddRecipeDialogOpen, setAddRecipeDialogOpen] = React.useState(false);
+  const [editTarget, setEditTarget] = React.useState<Recipe | null>(null);
   const [deleteTarget, setDeleteTarget] = React.useState<Recipe | null>(null);
   const [isConfirmDeleteDialogOpen, setConfirmDeleteDialogOpen] = React.useState(false);
 
 
   React.useEffect(() => {
-    if (user && user.role !== 'owner' && user.role !== 'admin') {
+    if (!isAuthLoading && user && user.role !== 'owner' && user.role !== 'admin') {
       router.push('/dashboard');
     }
-  }, [user, router]);
+  }, [user, isAuthLoading, router]);
+
+  React.useEffect(() => {
+    if (!user?.tenant_id) {
+        if (!isAuthLoading) setIsLoading(false);
+        return;
+    }
+    
+    setIsLoading(true);
+    const recipesQuery = query(collection(db, "recipes"), where("tenant_id", "==", user.tenant_id));
+    const unsubRecipes = onSnapshot(recipesQuery, snapshot => {
+      setRecipes(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Recipe)));
+      setIsLoading(false);
+    });
+
+    const ingredientsQuery = query(collection(db, "ingredients"), where("tenant_id", "==", user.tenant_id));
+    const unsubIngredients = onSnapshot(ingredientsQuery, snapshot => {
+      setIngredients(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Ingredient)));
+    });
+
+    return () => {
+      unsubRecipes();
+      unsubIngredients();
+    };
+  }, [user?.tenant_id, isAuthLoading]);
+
   
   const getIngredientName = (ingredientId: string) => {
     return ingredients.find(i => i.id === ingredientId)?.name || "Bahan Tidak Dikenal";
@@ -57,15 +92,27 @@ export default function RecipesPage() {
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
-    // In a real app, this would be a Firestore delete operation
-    console.log("Menghapus resep:", deleteTarget.id);
-    setRecipes(prev => prev.filter(r => r.id !== deleteTarget.id));
-    toast({
-      title: "Resep Dihapus",
-      description: `Resep "${deleteTarget.name}" telah berhasil dihapus.`,
-    });
-    setDeleteTarget(null);
+    try {
+        await deleteDoc(doc(db, "recipes", deleteTarget.id));
+        toast({
+          title: "Resep Dihapus",
+          description: `Resep "${deleteTarget.name}" telah berhasil dihapus.`,
+        });
+    } catch (error) {
+        console.error("Error deleting recipe: ", error);
+        toast({
+            variant: "destructive",
+            title: "Gagal Menghapus",
+            description: "Terjadi kesalahan saat menghapus resep. Pastikan resep ini tidak sedang digunakan oleh item menu manapun.",
+        });
+    } finally {
+        setDeleteTarget(null);
+    }
   };
+
+  if (isAuthLoading) {
+    return <Skeleton className="h-96 w-full" />;
+  }
 
   if (!user || (user.role !== 'owner' && user.role !== 'admin')) {
     return <div className="flex h-full items-center justify-center"><p>Akses Ditolak</p></div>;
@@ -73,12 +120,21 @@ export default function RecipesPage() {
 
   return (
     <>
+      <AddRecipeDialog 
+        open={isAddRecipeDialogOpen} 
+        onOpenChange={setAddRecipeDialogOpen} 
+      />
+      <EditRecipeDialog
+        recipe={editTarget}
+        open={!!editTarget}
+        onOpenChange={(open) => !open && setEditTarget(null)}
+      />
       <ConfirmationDialog
         open={isConfirmDeleteDialogOpen}
         onOpenChange={setConfirmDeleteDialogOpen}
         onConfirm={handleDelete}
         title="Anda Yakin?"
-        description={`Tindakan ini akan menghapus resep "${deleteTarget?.name}" secara permanen. Tindakan ini tidak dapat dibatalkan.`}
+        description={`Tindakan ini akan menghapus resep "${deleteTarget?.name}" secara permanen. Ini tidak dapat dibatalkan.`}
       />
       <div className="space-y-8">
         <div className="flex items-center justify-between">
@@ -87,10 +143,13 @@ export default function RecipesPage() {
               Resep
             </h1>
             <p className="text-muted-foreground">
-              Kelola resep untuk item menu Anda.
+              Kelola resep untuk item menu Anda. Resep bersifat global untuk semua cabang.
             </p>
           </div>
-          <AddRecipeDialog open={isAddRecipeDialogOpen} onOpenChange={setAddRecipeDialogOpen} />
+          <Button onClick={() => setAddRecipeDialogOpen(true)}>
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Tambah Resep
+          </Button>
         </div>
 
         <Card>
@@ -112,7 +171,13 @@ export default function RecipesPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {recipes.map((recipe) => (
+                {isLoading ? (
+                    <TableRow>
+                        <TableCell colSpan={3} className="h-24 text-center">
+                            Memuat data resep...
+                        </TableCell>
+                    </TableRow>
+                ) : recipes.map((recipe) => (
                   <TableRow key={recipe.id}>
                     <TableCell className="font-medium">{recipe.name}</TableCell>
                     <TableCell>
@@ -137,7 +202,7 @@ export default function RecipesPage() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuLabel>Aksi</DropdownMenuLabel>
-                          <DropdownMenuItem disabled>
+                          <DropdownMenuItem onSelect={() => setEditTarget(recipe)}>
                               <Edit className="mr-2 h-4 w-4" />
                               <span>Ubah</span>
                           </DropdownMenuItem>
@@ -156,7 +221,7 @@ export default function RecipesPage() {
                     </TableCell>
                   </TableRow>
                 ))}
-                {recipes.length === 0 && (
+                {!isLoading && recipes.length === 0 && (
                   <TableRow>
                       <TableCell colSpan={3} className="text-center h-24">
                           Tidak ada resep yang ditemukan.

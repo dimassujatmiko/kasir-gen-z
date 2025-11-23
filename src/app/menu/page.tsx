@@ -19,7 +19,7 @@ import React from "react";
 import { AddMenuItemDialog } from "@/components/add-menu-item-dialog";
 import { formatCurrency } from "@/lib/utils";
 import { ManageCategoriesDialog } from "@/components/manage-categories-dialog";
-import { MenuItem, MenuCategory } from "@/lib/types";
+import { MenuItem, MenuCategory, Recipe } from "@/lib/types";
 import { collection, query, where, onSnapshot, doc, deleteDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -34,6 +34,7 @@ export default function MenuPage() {
   const [isCategoriesDialogOpen, setCategoriesDialogOpen] = React.useState(false);
   const [menuItems, setMenuItems] = React.useState<MenuItem[]>([]);
   const [categories, setCategories] = React.useState<MenuCategory[]>([]);
+  const [recipes, setRecipes] = React.useState<Recipe[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
   const [deleteTarget, setDeleteTarget] = React.useState<MenuItem | null>(null);
   const [isConfirmDeleteDialogOpen, setConfirmDeleteDialogOpen] = React.useState(false);
@@ -46,7 +47,6 @@ export default function MenuPage() {
   
   React.useEffect(() => {
     if (isAuthLoading || !user?.tenant_id) {
-        // Wait for auth to finish and user/tenant_id to be available
         if (!isAuthLoading) {
             setIsLoading(false);
         }
@@ -54,35 +54,28 @@ export default function MenuPage() {
     }
     
     setIsLoading(true);
-    const q = query(collection(db, "menuItems"), where("tenant_id", "==", user.tenant_id));
-    
-    const unsubscribe = onSnapshot(q, (querySnapshot) => {
-      const itemsData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuItem));
-      setMenuItems(itemsData);
-      setIsLoading(false);
-    }, (error) => {
-      console.error("Error fetching menu items:", error);
-      setIsLoading(false);
-    });
-
-    return () => unsubscribe();
-  }, [user?.tenant_id, isAuthLoading]);
-
-  React.useEffect(() => {
-    if (isAuthLoading || !user?.tenant_id) {
-      // Wait for auth to finish and user/tenant_id to be available
-      return;
-    }
-    
+    const menuQuery = query(collection(db, "menuItems"), where("tenant_id", "==", user.tenant_id));
     const catQuery = query(collection(db, "menuCategories"), where("tenant_id", "==", user.tenant_id));
-    const unsubscribeCats = onSnapshot(catQuery, (querySnapshot) => {
-      const catsData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuCategory));
-      setCategories(catsData);
-    }, (error) => {
-      console.error("Error fetching menu categories:", error);
+    const recipesQuery = query(collection(db, "recipes"), where("tenant_id", "==", user.tenant_id));
+    
+    const unsubMenu = onSnapshot(menuQuery, (snapshot) => {
+      setMenuItems(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuItem)));
+      setIsLoading(false);
+    });
+    
+    const unsubCats = onSnapshot(catQuery, (snapshot) => {
+      setCategories(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuCategory)));
     });
 
-    return () => unsubscribeCats();
+    const unsubRecipes = onSnapshot(recipesQuery, (snapshot) => {
+      setRecipes(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Recipe)));
+    });
+
+    return () => {
+      unsubMenu();
+      unsubCats();
+      unsubRecipes();
+    };
   }, [user?.tenant_id, isAuthLoading]);
 
   const handleDelete = async () => {
@@ -172,6 +165,7 @@ export default function MenuPage() {
                 open={isAddDialogOpen} 
                 onOpenChange={setAddDialogOpen} 
                 categories={categories}
+                recipes={recipes}
                 />
           </div>
         </div>

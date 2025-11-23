@@ -35,6 +35,10 @@ import { useToast } from "@/hooks/use-toast";
 import { PlusCircle, Trash2 } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { Ingredient } from "@/lib/types";
+import { useAuth } from "@/contexts/auth-context";
+import { useBranch } from "@/contexts/branch-context";
+import { addDoc, collection, onSnapshot, query, serverTimestamp, where } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 
 const recipeSchema = z.object({
   name: z.string().min(1, "Nama resep wajib diisi"),
@@ -53,6 +57,8 @@ interface AddRecipeDialogProps {
 
 export function AddRecipeDialog({ open, onOpenChange }: AddRecipeDialogProps) {
   const { toast } = useToast();
+  const { user } = useAuth();
+  const { activeBranch } = useBranch();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [ingredients, setIngredients] = React.useState<Ingredient[]>([]);
 
@@ -60,7 +66,7 @@ export function AddRecipeDialog({ open, onOpenChange }: AddRecipeDialogProps) {
     resolver: zodResolver(recipeSchema),
     defaultValues: {
       name: "",
-      ingredients: [{ ingredientId: "", quantity: 0 }],
+      ingredients: [{ ingredientId: "", quantity: '' as any }],
     },
   });
 
@@ -68,28 +74,49 @@ export function AddRecipeDialog({ open, onOpenChange }: AddRecipeDialogProps) {
     control: form.control,
     name: "ingredients",
   });
+  
+  React.useEffect(() => {
+    if (!activeBranch) return;
 
-  const onSubmit = (data: RecipeFormValues) => {
+    // Fetch ingredients for the currently active branch
+    const q = query(collection(db, "ingredients"), where("branch_id", "==", activeBranch.id));
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+        setIngredients(snapshot.docs.map(doc => ({id: doc.id, ...doc.data()} as Ingredient)));
+    });
+    return () => unsubscribe();
+  }, [activeBranch]);
+
+
+  const onSubmit = async (data: RecipeFormValues) => {
+    if (!user) {
+        toast({ variant: "destructive", title: "Error", description: "Anda harus login untuk membuat resep." });
+        return;
+    }
     setIsSubmitting(true);
     
-    const newRecipe = {
-        id: `recipe-${Date.now()}`,
-        ...data,
-        tenant_id: 'tenant-1' // This should come from user session
-    };
+    try {
+        await addDoc(collection(db, "recipes"), {
+            ...data,
+            tenant_id: user.tenant_id,
+            createdAt: serverTimestamp(),
+        });
 
-    console.log("Resep baru ditambahkan:", newRecipe);
+        toast({
+          title: "Resep Dibuat",
+          description: `Resep "${data.name}" telah berhasil dibuat.`,
+        });
 
-    toast({
-      title: "Resep Dibuat",
-      description: `Resep "${data.name}" telah berhasil dibuat.`,
-    });
-
-    setTimeout(() => {
-        setIsSubmitting(false);
         onOpenChange(false);
-        form.reset();
-    }, 1000);
+        form.reset({
+            name: "",
+            ingredients: [{ ingredientId: "", quantity: '' as any }],
+        });
+    } catch(error) {
+        console.error("Error creating recipe:", error);
+        toast({ variant: "destructive", title: "Gagal Membuat Resep", description: "Terjadi kesalahan saat menyimpan resep." });
+    } finally {
+        setIsSubmitting(false);
+    }
   };
   
   const getIngredientUnit = (id: string) => {
@@ -99,17 +126,11 @@ export function AddRecipeDialog({ open, onOpenChange }: AddRecipeDialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogTrigger asChild>
-            <Button>
-                <PlusCircle className="mr-2 h-4 w-4" />
-                Tambah Resep
-            </Button>
-        </DialogTrigger>
         <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
             <DialogHeader>
             <DialogTitle>Tambah Resep Baru</DialogTitle>
             <DialogDescription>
-                Tentukan bahan dan takaran untuk resep baru.
+                Tentukan bahan dan takaran untuk resep baru. Bahan yang tersedia didasarkan pada inventaris cabang Anda saat ini ({activeBranch?.name}).
             </DialogDescription>
             </DialogHeader>
             <Form {...form}>
@@ -121,7 +142,7 @@ export function AddRecipeDialog({ open, onOpenChange }: AddRecipeDialogProps) {
                         <FormItem>
                             <FormLabel>Nama Resep</FormLabel>
                             <FormControl>
-                            <Input placeholder="cth. Standard Latte" {...field} />
+                            <Input placeholder="cth. Resep Iced Latte" {...field} />
                             </FormControl>
                             <FormMessage />
                         </FormItem>
@@ -141,10 +162,10 @@ export function AddRecipeDialog({ open, onOpenChange }: AddRecipeDialogProps) {
                                 render={({ field }) => (
                                 <FormItem className="flex-1">
                                     <FormLabel className="sr-only">Bahan</FormLabel>
-                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                    <Select onValueChange={field.onChange} defaultValue={field.value} disabled={ingredients.length === 0}>
                                     <FormControl>
                                         <SelectTrigger>
-                                        <SelectValue placeholder="Pilih bahan" />
+                                        <SelectValue placeholder={ingredients.length > 0 ? "Pilih bahan" : "Tidak ada bahan"} />
                                         </SelectTrigger>
                                     </FormControl>
                                     <SelectContent>
@@ -192,15 +213,17 @@ export function AddRecipeDialog({ open, onOpenChange }: AddRecipeDialogProps) {
                             type="button"
                             variant="outline"
                             size="sm"
-                            onClick={() => append({ ingredientId: "", quantity: 0 })}
+                            onClick={() => append({ ingredientId: "", quantity: '' as any })}
+                            disabled={ingredients.length === 0}
                         >
                             <PlusCircle className="mr-2 h-4 w-4" />
                             Tambah Bahan
                         </Button>
+                         {ingredients.length === 0 && <p className="text-xs text-muted-foreground mt-2">Tidak ada bahan baku di inventaris cabang ini. Harap tambahkan bahan baku terlebih dahulu.</p>}
                         </div>
                         {form.formState.errors.ingredients && (
                             <p className="text-sm font-medium text-destructive mt-2">
-                                {form.formState.errors.ingredients.message}
+                                {form.formState.errors.ingredients.message || form.formState.errors.ingredients.root?.message}
                             </p>
                         )}
                     </div>
@@ -216,5 +239,3 @@ export function AddRecipeDialog({ open, onOpenChange }: AddRecipeDialogProps) {
     </Dialog>
   );
 }
-
-    
