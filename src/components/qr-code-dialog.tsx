@@ -25,7 +25,7 @@ export function QrCodeDialog({ table, open, onOpenChange }: QrCodeDialogProps) {
 
   React.useEffect(() => {
     if (typeof window !== 'undefined' && table) {
-      const url = `${window.location.origin}/menu?table=${table.id}`;
+      const url = `${window.location.origin}/public-menu?table=${table.id}`;
       setQrUrl(url);
     }
   }, [table]);
