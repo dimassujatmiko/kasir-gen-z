@@ -27,7 +27,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { updatePassword, EmailAuthProvider, reauthenticateWithCredential, updateProfile } from "firebase/auth";
-import { useAuth, useUser } from "@/firebase/provider";
+import { useAuth, useUser, useFirestore } from "@/firebase/provider";
 import { useImageUploader } from "@/hooks/use-image-uploader";
 import { Progress } from "@/components/ui/progress";
 import { doc, updateDoc } from "firebase/firestore";
@@ -250,7 +250,7 @@ export default function ProfilePage() {
                             Ganti Foto
                         </Button>
                         {isUploading && <Progress value={uploadProgress} className="w-full" />}
-                    </div>
+                    </div >
                 </CardContent>
             </Card>
             <div className="md:col-span-2 flex flex-col gap-6">
@@ -359,3 +359,5 @@ export default function ProfilePage() {
     </div>
   );
 }
+
+    
