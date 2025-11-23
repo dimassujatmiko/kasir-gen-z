@@ -1,7 +1,21 @@
+
 "use server";
 
-import { adminAuth, adminDb } from "./firebase-admin";
+import { initializeApp, getApps, App } from "firebase-admin/app";
+import { getAuth } from "firebase-admin/auth";
+import { getFirestore } from "firebase-admin/firestore";
 import { UserRole } from "@/lib/types";
+
+// Inisialisasi Firebase Admin SDK.
+// Di lingkungan Google Cloud (seperti Firebase Studio), `initializeApp()` tanpa argumen
+// akan secara otomatis menggunakan Application Default Credentials.
+const adminApp: App = !getApps().length
+    ? initializeApp()
+    : getApps()[0];
+
+const adminAuth = getAuth(adminApp);
+const adminDb = getFirestore(adminApp);
+
 
 interface InviteUserParams {
   email: string;
