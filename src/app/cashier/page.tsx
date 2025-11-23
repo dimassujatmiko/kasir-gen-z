@@ -361,8 +361,8 @@ export default function CashierPage() {
                 }}
                 className="w-full"
               >
-                <CarouselContent className="-ml-1">
-                  <CarouselItem className="basis-auto pl-1">
+                <CarouselContent>
+                  <CarouselItem className="basis-auto">
                     <Button
                       variant={!selectedCategory ? 'default' : 'outline'}
                       onClick={() => setSelectedCategory(null)}
@@ -371,7 +371,7 @@ export default function CashierPage() {
                     </Button>
                   </CarouselItem>
                   {menuCategories.map((category) => (
-                    <CarouselItem key={category.id} className="basis-auto pl-1">
+                    <CarouselItem key={category.id} className="basis-auto">
                       <Button
                         variant={selectedCategory === category.name ? 'default' : 'outline'}
                         onClick={() => setSelectedCategory(category.name)}
