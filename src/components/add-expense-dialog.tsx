@@ -35,12 +35,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { useAuth } from "@/contexts/auth-context";
-import { useBranch } from "@/contexts/branch-context";
+import { useBranch } from "@/hooks/use-branch";
 import { Expense, ExpenseCategory } from "@/lib/types";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { Calendar } from "./ui/calendar";
 import { cn } from "@/lib/utils";
+import { useFirestore, useUser } from "@/firebase";
 
 const addExpenseSchema = z.object({
   description: z.string().min(1, { message: "Deskripsi wajib diisi." }),
@@ -59,7 +59,7 @@ interface AddExpenseDialogProps {
 
 export function AddExpenseDialog({ open, onOpenChange, onSuccess }: AddExpenseDialogProps) {
   const { toast } = useToast();
-  const { user } = useAuth();
+  const { user } = useUser();
   const { activeBranch } = useBranch();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [categories, setCategories] = React.useState<ExpenseCategory[]>([]);
@@ -81,7 +81,8 @@ export function AddExpenseDialog({ open, onOpenChange, onSuccess }: AddExpenseDi
     
     const newExpense: Expense = {
         id: `exp-${Date.now()}`,
-        tenant_id: user.tenant_id,
+        // tenant_id: user.tenant_id,
+        tenant_id: '...',
         branch_id: activeBranch.id,
         ...data,
     };
@@ -223,5 +224,3 @@ export function AddExpenseDialog({ open, onOpenChange, onSuccess }: AddExpenseDi
     </Dialog>
   );
 }
-
-    

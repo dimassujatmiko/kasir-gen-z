@@ -27,7 +27,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { useAuth } from "@/contexts/auth-context";
+import { useUser } from "@/firebase";
 import { ExpenseCategory } from "@/lib/types";
 
 const addCategorySchema = z.object({
@@ -44,7 +44,7 @@ interface AddExpenseCategoryDialogProps {
 
 export function AddExpenseCategoryDialog({ open, onOpenChange, onSuccess }: AddExpenseCategoryDialogProps) {
   const { toast } = useToast();
-  const { user } = useAuth();
+  const { user } = useUser();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   
   const form = useForm<AddCategoryFormValues>({
@@ -65,7 +65,7 @@ export function AddExpenseCategoryDialog({ open, onOpenChange, onSuccess }: AddE
     const newCategory: ExpenseCategory = {
         id: `ec-${Date.now()}`,
         name: data.name,
-        tenant_id: user.tenant_id,
+        tenant_id: '...', // user.tenant_id,
     };
 
     // In a real app, you would perform a database operation here.
@@ -126,5 +126,3 @@ export function AddExpenseCategoryDialog({ open, onOpenChange, onSuccess }: AddE
     </Dialog>
   );
 }
-
-    

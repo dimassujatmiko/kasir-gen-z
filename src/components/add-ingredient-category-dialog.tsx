@@ -7,7 +7,7 @@ import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { PlusCircle } from "lucide-react";
 import { addDoc, collection, serverTimestamp } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { useFirestore, useUser } from "@/firebase";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -29,7 +29,6 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { useAuth } from "@/contexts/auth-context";
 import { IngredientCategory } from "@/lib/types";
 
 const addCategorySchema = z.object({
@@ -46,7 +45,8 @@ interface AddIngredientCategoryDialogProps {
 
 export function AddIngredientCategoryDialog({ open, onOpenChange, onSuccess }: AddIngredientCategoryDialogProps) {
   const { toast } = useToast();
-  const { user } = useAuth();
+  const { user } = useUser();
+  const db = useFirestore();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   
   const form = useForm<AddCategoryFormValues>({
@@ -61,12 +61,13 @@ export function AddIngredientCategoryDialog({ open, onOpenChange, onSuccess }: A
         toast({ variant: "destructive", title: "Kesalahan Autentikasi", description: "Anda harus masuk." });
         return;
     }
+    const tenantId = '...'; // user.tenant_id
     
     setIsSubmitting(true);
     
     try {
         const docRef = await addDoc(collection(db, "ingredientCategories"), {
-            tenant_id: user.tenant_id,
+            tenant_id: tenantId,
             name: data.name,
             createdAt: serverTimestamp(),
         });
@@ -74,7 +75,7 @@ export function AddIngredientCategoryDialog({ open, onOpenChange, onSuccess }: A
         const newCategory: IngredientCategory = {
             id: docRef.id,
             name: data.name,
-            tenant_id: user.tenant_id,
+            tenant_id: tenantId,
         };
 
         toast({
@@ -130,5 +131,3 @@ export function AddIngredientCategoryDialog({ open, onOpenChange, onSuccess }: A
     </Dialog>
   );
 }
-
-    

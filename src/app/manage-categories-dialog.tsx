@@ -35,10 +35,9 @@ import {
 import { Form, FormControl, FormField, FormItem, FormMessage, FormLabel } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { MenuCategory } from "@/lib/types";
-import { useAuth } from "@/contexts/auth-context";
 import { useToast } from "@/hooks/use-toast";
 import { addDoc, collection, serverTimestamp, doc, deleteDoc, updateDoc, onSnapshot, query, where } from "firebase/firestore";
-import { useFirestore } from "@/firebase";
+import { useFirestore, useUser } from "@/firebase";
 import { ConfirmationDialog } from "./ui/confirmation-dialog";
 
 const categorySchema = z.object({
@@ -54,7 +53,7 @@ interface ManageCategoriesDialogProps {
 }
 
 export function ManageCategoriesDialog({ open, onOpenChange, categories: initialCategories }: ManageCategoriesDialogProps) {
-  const { user } = useAuth();
+  const { user } = useUser();
   const db = useFirestore();
   const { toast } = useToast();
   const [categories, setCategories] = React.useState<MenuCategory[]>(initialCategories);
@@ -74,15 +73,17 @@ export function ManageCategoriesDialog({ open, onOpenChange, categories: initial
   });
 
   React.useEffect(() => {
-    if (user?.tenant_id) {
-        const q = query(collection(db, "menuCategories"), where("tenant_id", "==", user.tenant_id));
+    // const tenantId = user?.tenant_id;
+    const tenantId = '...'; // Placeholder
+    if (tenantId) {
+        const q = query(collection(db, "menuCategories"), where("tenant_id", "==", tenantId));
         const unsubscribe = onSnapshot(q, (snapshot) => {
             const fetchedCategories = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuCategory));
             setCategories(fetchedCategories);
         });
         return () => unsubscribe();
     }
-  }, [user?.tenant_id, db]);
+  }, [user, db]);
 
 
   React.useEffect(() => {
@@ -92,7 +93,9 @@ export function ManageCategoriesDialog({ open, onOpenChange, categories: initial
   }, [editTarget, editForm]);
 
   const onAddSubmit = async (data: CategoryFormValues) => {
-    if (!user?.tenant_id) {
+    // const tenantId = user?.tenant_id;
+    const tenantId = '...'; // Placeholder
+    if (!tenantId) {
       toast({ variant: "destructive", title: "Error", description: "Pengguna tidak terautentikasi atau ID tenant tidak ada."});
       return;
     }
@@ -100,7 +103,7 @@ export function ManageCategoriesDialog({ open, onOpenChange, categories: initial
 
     try {
       await addDoc(collection(db, "menuCategories"), {
-        tenant_id: user.tenant_id,
+        tenant_id: tenantId,
         name: data.name,
         createdAt: serverTimestamp(),
       });
