@@ -61,11 +61,8 @@ export async function POST(req: NextRequest) {
                 return NextResponse.json({ message: "Pengguna tidak ditemukan di Auth, dan gagal dihapus dari Firestore." }, { status: 500 });
             }
         }
-        if (error.code === 'auth/id-token-expired' || error.code === 'auth/id-token-revoked') {
-            return NextResponse.json({ message: "Sesi Anda telah berakhir. Silakan muat ulang halaman." }, { status: 401 });
-        }
-        if (error.code === 'auth/argument-error') {
-            return NextResponse.json({ message: "Token ID tidak valid." }, { status: 401 });
+        if (error.code === 'auth/id-token-expired' || error.code === 'auth/id-token-revoked' || error.code === 'auth/argument-error') {
+            return NextResponse.json({ message: "Token ID tidak valid atau telah kedaluwarsa. Silakan muat ulang halaman." }, { status: 401 });
         }
         return NextResponse.json({ message: error.message || "Terjadi kesalahan yang tidak diketahui." }, { status: 500 });
     }
