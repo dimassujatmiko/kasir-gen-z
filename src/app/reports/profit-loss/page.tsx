@@ -98,7 +98,7 @@ export default function ProfitLossPage() {
             [dateField]: docData[dateField].toDate()
           } as any;
         });
-        setter(data);
+        setter(data.sort((a:any,b:any) => b[dateField].getTime() - a[dateField].getTime()));
       });
       unsubs.push(unsub);
     });
@@ -304,8 +304,8 @@ export default function ProfitLossPage() {
                     <TableRow>
                     <TableHead>Item Menu</TableHead>
                     <TableHead className="text-right">Terjual</TableHead>
-                    <TableHead className="text-right">Pendapatan</TableHead>
-                    <TableHead className="text-right">HPP (COGS)</TableHead>
+                    <TableHead className="hidden text-right sm:table-cell">Pendapatan</TableHead>
+                    <TableHead className="hidden text-right sm:table-cell">HPP (COGS)</TableHead>
                     <TableHead className="text-right">Laba Kotor</TableHead>
                     </TableRow>
                 </TableHeader>
@@ -314,8 +314,8 @@ export default function ProfitLossPage() {
                         <TableRow key={item.menuItemId}>
                             <TableCell className="font-medium">{item.name}</TableCell>
                             <TableCell className="text-right">{item.quantitySold}</TableCell>
-                            <TableCell className="text-right">{formatCurrency(item.totalRevenue)}</TableCell>
-                            <TableCell className="text-right">{formatCurrency(item.totalCogs)}</TableCell>
+                            <TableCell className="hidden text-right sm:table-cell">{formatCurrency(item.totalRevenue)}</TableCell>
+                            <TableCell className="hidden text-right sm:table-cell">{formatCurrency(item.totalCogs)}</TableCell>
                             <TableCell className="text-right font-semibold">{formatCurrency(item.grossProfit)}</TableCell>
                         </TableRow>
                     ))}
