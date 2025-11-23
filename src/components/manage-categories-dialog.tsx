@@ -36,7 +36,7 @@ import { Input } from "@/components/ui/input";
 import { MenuCategory } from "@/lib/types";
 import { useAuth } from "@/contexts/auth-context";
 import { useToast } from "@/hooks/use-toast";
-import { addDoc, collection, serverTimestamp, doc, deleteDoc, updateDoc } from "firebase/firestore";
+import { addDoc, collection, serverTimestamp, doc, deleteDoc, updateDoc, onSnapshot, query, where } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { ConfirmationDialog } from "./ui/confirmation-dialog";
 
@@ -52,9 +52,10 @@ interface ManageCategoriesDialogProps {
     categories: MenuCategory[];
 }
 
-export function ManageCategoriesDialog({ open, onOpenChange, categories }: ManageCategoriesDialogProps) {
+export function ManageCategoriesDialog({ open, onOpenChange, categories: initialCategories }: ManageCategoriesDialogProps) {
   const { user } = useAuth();
   const { toast } = useToast();
+  const [categories, setCategories] = React.useState<MenuCategory[]>(initialCategories);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [deleteTarget, setDeleteTarget] = React.useState<MenuCategory | null>(null);
   const [editTarget, setEditTarget] = React.useState<MenuCategory | null>(null);
@@ -69,6 +70,18 @@ export function ManageCategoriesDialog({ open, onOpenChange, categories }: Manag
     resolver: zodResolver(categorySchema),
     defaultValues: { name: "" },
   });
+
+  React.useEffect(() => {
+    if (user?.tenant_id) {
+        const q = query(collection(db, "menuCategories"), where("tenant_id", "==", user.tenant_id));
+        const unsubscribe = onSnapshot(q, (snapshot) => {
+            const fetchedCategories = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuCategory));
+            setCategories(fetchedCategories);
+        });
+        return () => unsubscribe();
+    }
+  }, [user?.tenant_id]);
+
 
   React.useEffect(() => {
     if (editTarget) {

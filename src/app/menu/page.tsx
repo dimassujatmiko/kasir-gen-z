@@ -133,7 +133,6 @@ export default function MenuPage() {
                         <Skeleton className="h-8 w-1/3" />
                         <div className="flex gap-2">
                             <Skeleton className="h-8 w-8" />
-                            <Skeleton className="h-8 w-8" />
                         </div>
                         </CardFooter>
                     </Card>
@@ -159,6 +158,7 @@ export default function MenuPage() {
       <ManageCategoriesDialog 
         open={isCategoriesDialogOpen} 
         onOpenChange={setCategoriesDialogOpen}
+        categories={categories}
       />
       <AddMenuItemDialog 
         open={isAddDialogOpen} 
@@ -266,7 +266,7 @@ export default function MenuPage() {
               </Card>
             ))
           ) : (
-            <div className="md:col-span-4 text-center py-10">
+            <div className="col-span-2 md:col-span-4 text-center py-10">
                 <p className="text-muted-foreground">Item menu tidak ditemukan. Klik "Tambah Item" untuk memulai.</p>
             </div>
           )}
