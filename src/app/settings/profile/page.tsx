@@ -234,6 +234,12 @@ export default function ProfilePage() {
                                         Email address cannot be changed.
                                     </p>
                                 </FormItem>
+                                <FormItem>
+                                    <FormLabel>Phone Number</FormLabel>
+                                    <FormControl>
+                                        <Input value={user.phone || "Not provided"} disabled />
+                                    </FormControl>
+                                </FormItem>
                             </CardContent>
                              <CardFooter className="flex justify-end">
                                 <Button type="submit" disabled={isSubmitting}>
@@ -305,5 +311,3 @@ export default function ProfilePage() {
     </div>
   );
 }
-
-    
