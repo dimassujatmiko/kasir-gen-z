@@ -1,4 +1,4 @@
-'use client';
+
 import * as admin from 'firebase-admin';
 
 // ID Proyek Firebase Anda

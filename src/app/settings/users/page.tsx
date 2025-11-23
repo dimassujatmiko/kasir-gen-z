@@ -33,11 +33,10 @@ import { UserRole, User, Branch } from "@/lib/types";
 import { InviteUserDialog } from "@/components/invite-user-dialog";
 import { useRouter } from "next/navigation";
 import { EditUserDialog } from "@/components/edit-user-dialog";
-import { collection, query, where, onSnapshot } from "firebase/firestore";
+import { collection, query, where, onSnapshot, doc, getDoc } from "firebase/firestore";
 import { useFirestore, useUser } from "@/firebase";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { useToast } from "@/hooks/use-toast";
-import { handleDeleteUser } from "@/services/user-service";
 
 const roleVariant: Record<UserRole, "default" | "secondary" | "outline"> = {
     owner: "default",
@@ -137,11 +136,22 @@ export default function UsersPage() {
   }
 
   const handleDelete = async () => {
-    if (!deleteTarget) return;
+    if (!deleteTarget || !user) return;
 
     try {
-      const result = await handleDeleteUser({ userId: deleteTarget.id });
-      if (result.success) {
+      const idToken = await user.getIdToken();
+      const response = await fetch('/api/delete-user', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({ userId: deleteTarget.id }),
+      });
+      
+      const result = await response.json();
+
+      if (response.ok) {
         toast({
           title: "Pengguna Dihapus",
           description: result.message,
