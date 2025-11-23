@@ -5,7 +5,6 @@ import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
-import { doc, updateDoc } from "firebase/firestore";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -36,7 +35,8 @@ import { User, UserRole } from "@/lib/types";
 import { useBranch } from "@/hooks/use-branch";
 import { Checkbox } from "./ui/checkbox";
 import { roles } from "./invite-user-dialog";
-import { useFirestore } from "@/firebase";
+import { useFirestore, useUser } from "@/firebase";
+import { doc, updateDoc } from "firebase/firestore";
 
 const editUserSchema = z.object({
   role: z.enum(["admin", "hr", "kasir", "barista", "waiter"], {
@@ -56,9 +56,9 @@ interface EditUserDialogProps {
 
 export function EditUserDialog({ userToEdit, open, onOpenChange, onUserUpdate }: EditUserDialogProps) {
   const { toast } = useToast();
+  const db = useFirestore();
   const { availableBranches } = useBranch();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
-  const db = useFirestore();
   
   const form = useForm<EditUserFormValues>({
     resolver: zodResolver(editUserSchema),
@@ -79,28 +79,25 @@ export function EditUserDialog({ userToEdit, open, onOpenChange, onUserUpdate }:
     setIsSubmitting(true);
 
     try {
-        const userRef = doc(db, "users", userToEdit.id);
-        await updateDoc(userRef, {
-            role: data.role,
-            branch_ids: data.branchIds,
-        });
+      const userDocRef = doc(db, "users", userToEdit.id);
+      await updateDoc(userDocRef, {
+        role: data.role,
+        branch_ids: data.branchIds,
+      });
 
-        toast({
-          title: "Pengguna Diperbarui",
-          description: `Peran dan akses cabang ${userToEdit.name} telah diperbarui.`,
-        });
-        
-        // The onSnapshot listener in the parent page will handle the UI update.
-        // onUserUpdate is kept for potential optimistic updates in the future.
-        onUserUpdate({ ...userToEdit, role: data.role, branch_ids: data.branchIds });
-
-        onOpenChange(false);
-    } catch (error) {
+      toast({
+        title: "Pengguna Diperbarui",
+        description: `Peran dan akses cabang ${userToEdit.name} telah diperbarui.`,
+      });
+      
+      onUserUpdate({ ...userToEdit, role: data.role, branch_ids: data.branchIds });
+      onOpenChange(false);
+    } catch (error: any) {
         console.error("Error updating user:", error);
         toast({
             variant: "destructive",
             title: "Gagal Memperbarui",
-            description: "Terjadi kesalahan saat memperbarui data pengguna.",
+            description: error.message || "Terjadi kesalahan saat memperbarui data pengguna.",
         });
     } finally {
         setIsSubmitting(false);

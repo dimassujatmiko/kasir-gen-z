@@ -6,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { doc, updateDoc, serverTimestamp } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { useFirestore } from "@/firebase";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -59,6 +59,7 @@ interface EditMenuItemDialogProps {
 
 export function EditMenuItemDialog({ menuItem, open, onOpenChange, categories, recipes }: EditMenuItemDialogProps) {
   const { toast } = useToast();
+  const db = useFirestore();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   
   const form = useForm<EditMenuItemFormValues>({
