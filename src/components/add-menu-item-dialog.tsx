@@ -70,7 +70,7 @@ export function AddMenuItemDialog({ open, onOpenChange, categories, recipes }: A
     defaultValues: {
       name: "",
       description: "",
-      price: undefined,
+      price: '' as any,
       category: undefined,
       recipeId: undefined,
     }
