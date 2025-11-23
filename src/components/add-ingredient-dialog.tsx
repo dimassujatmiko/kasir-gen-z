@@ -205,7 +205,7 @@ export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngred
           Tambah Bahan
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Tambah Bahan Baku Baru</DialogTitle>
           <DialogDescription>
@@ -279,7 +279,7 @@ export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngred
                 )}
             />
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-4">
                 <FormField
                 control={form.control}
                 name="purchase_unit"
@@ -289,7 +289,7 @@ export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngred
                     <FormControl>
                         <Input placeholder="cth. dus, box, kg" {...field} />
                     </FormControl>
-                     <FormDescription>Unit yang digunakan untuk membeli.</FormDescription>
+                     <FormDescription>Unit saat membeli.</FormDescription>
                     <FormMessage />
                     </FormItem>
                 )}
@@ -303,14 +303,14 @@ export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngred
                     <FormControl>
                         <Input type="number" placeholder="cth. 1000" {...field} />
                     </FormControl>
-                    <FormDescription>Jumlah unit pemakaian dalam 1 unit pembelian.</FormDescription>
+                    <FormDescription>Unit pakai / unit beli.</FormDescription>
                     <FormMessage />
                     </FormItem>
                 )}
                 />
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-4">
                 <FormField
                     control={form.control}
                     name="initial_purchase_quantity"
@@ -320,7 +320,7 @@ export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngred
                         <FormControl>
                             <Input type="number" placeholder="cth. 1" {...field} />
                         </FormControl>
-                        <FormDescription>Jumlah dalam unit pembelian.</FormDescription>
+                        <FormDescription>Dalam unit pembelian.</FormDescription>
                         <FormMessage />
                         </FormItem>
                     )}
@@ -334,13 +334,13 @@ export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngred
                         <FormControl>
                             <Input type="number" placeholder="cth. 200000" {...field} />
                         </FormControl>
-                        <FormDescription>Harga untuk satu unit pembelian.</FormDescription>
+                        <FormDescription>Harga 1 unit beli.</FormDescription>
                         <FormMessage />
                         </FormItem>
                     )}
                 />
             </div>
-            <Card className="bg-muted/50 p-4">
+            <Card className="bg-muted/50 p-4 mt-2">
                 <div className="flex justify-between items-center">
                     <p className="text-sm font-medium">Total Harga Beli</p>
                     <p className="text-sm font-bold">{formatCurrency(totalPurchasePrice)}</p>
@@ -400,5 +400,3 @@ export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngred
     </Dialog>
   );
 }
-
-    
