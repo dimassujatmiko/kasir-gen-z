@@ -168,7 +168,7 @@ export default function KitchenDisplayPage() {
   }
 
   return (
-    <main className="p-2 sm:p-4 lg:p-6">
+    <main className="p-2 sm:p-4">
         <div className="absolute top-4 right-4">
             <Button
                 variant="outline"
@@ -200,7 +200,7 @@ export default function KitchenDisplayPage() {
       </div>
 
       {filteredOrders.length > 0 ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-4">
             {filteredOrders.map(order => (
                 <OrderCard key={order.id} order={order} onStatusChange={handleStatusChange} tables={tables} menuItems={menuItems} />
             ))}
@@ -215,5 +215,8 @@ export default function KitchenDisplayPage() {
     </main>
   );
 }
+
+    
+
 
     

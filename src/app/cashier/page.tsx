@@ -4,7 +4,7 @@
 import * as React from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { PlusCircle, MinusCircle, X, Search, CreditCard, Landmark, CircleDollarSign } from "lucide-react";
+import { PlusCircle, MinusCircle, X, Search, CreditCard, Landmark, CircleDollarSign, ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -14,6 +14,15 @@ import {
   CardTitle,
   CardFooter,
 } from "@/components/ui/card";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+  SheetFooter,
+  SheetClose
+} from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -205,107 +214,38 @@ export default function CashierPage() {
     return <div className="flex h-full items-center justify-center"><p>Akses Ditolak</p></div>;
   }
 
-  return (
-    <div className="grid md:grid-cols-3 gap-4">
-      {/* Menu Items Column */}
-      <div className="md:col-span-2 space-y-4">
-        <div className="flex items-center gap-2">
-            <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                <Input
-                    placeholder="Cari item menu..."
-                    className="pl-10"
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                />
-            </div>
-            <Select onValueChange={(value) => setSelectedCategory(value === 'all' ? null : value)} value={selectedCategory || 'all'}>
-                <SelectTrigger className="w-[180px]">
-                    <SelectValue placeholder="Pilih Kategori" />
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectItem value="all">Semua Kategori</SelectItem>
-                    {mockMenuCategories.map((category) => (
-                        <SelectItem key={category.id} value={category.name}>
-                            {category.name}
-                        </SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
-        </div>
-
-        <ScrollArea className="h-[calc(100vh-12rem)] pr-4">
-          <div className="space-y-6">
-              {displayedCategories.map((category) => (
-              <div key={category.id}>
-                  <h2 className="text-2xl font-semibold font-headline mb-4">{category.name}</h2>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                  {filteredMenuItems
-                      .filter((item) => item.category === category.name)
-                      .map((item) => (
-                      <div key={item.id} className="flex-shrink-0 w-full">
-                          <Card className="flex flex-col overflow-hidden h-full cursor-pointer hover:border-primary transition-colors" onClick={() => handleAddItem(item)}>
-                              <div className="relative h-32 w-full">
-                              <Image
-                                  src={item.imageUrl}
-                                  alt={item.name}
-                                  fill
-                                  className="object-cover"
-                                  sizes="(max-width: 768px) 33vw, (max-width: 1024px) 25vw, 20vw"
-                                  data-ai-hint={item.imageHint}
-                              />
-                              </div>
-                              <CardHeader className="p-3 flex-1">
-                              <CardTitle className="text-base">{item.name}</CardTitle>
-                              <p className="text-sm font-semibold">{formatCurrency(item.price)}</p>
-                              </CardHeader>
-                          </Card>
-                      </div>
+  const OrderSummaryComponent = ({ inSheet = false }: { inSheet?: boolean }) => (
+     <Card className={inSheet ? "shadow-none border-none" : "md:sticky md:top-6"}>
+        <CardHeader>
+          <CardTitle className="font-headline">Pesanan Saat Ini</CardTitle>
+          <CardDescription>Kelola item untuk {activeBranch?.name}</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+              <Input 
+                  placeholder="Nama Pelanggan"
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+              />
+              <Select onValueChange={setTableId} value={tableId}>
+                  <SelectTrigger>
+                      <SelectValue placeholder="Pilih Meja (atau Bawa Pulang)" />
+                  </SelectTrigger>
+                  <SelectContent>
+                      <SelectItem value="takeaway">Bawa Pulang</SelectItem>
+                      {branchTables.map((table) => (
+                          <SelectItem key={table.id} value={table.id}>
+                              {table.name}
+                          </SelectItem>
                       ))}
-                  </div>
-              </div>
-              ))}
-               {filteredMenuItems.length === 0 && (
-                  <div className="text-center py-10">
-                      <p className="text-muted-foreground">Item menu tidak ditemukan.</p>
-                  </div>
-              )}
+                  </SelectContent>
+              </Select>
           </div>
-        </ScrollArea>
-      </div>
-
-      {/* Current Order Column */}
-      <div className="md:col-span-1">
-        <Card className="md:sticky md:top-6">
-          <CardHeader>
-            <CardTitle className="font-headline">Pesanan Saat Ini</CardTitle>
-            <CardDescription>Kelola item untuk {activeBranch?.name}</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-                <Input 
-                    placeholder="Nama Pelanggan"
-                    value={customerName}
-                    onChange={(e) => setCustomerName(e.target.value)}
-                />
-                <Select onValueChange={setTableId} value={tableId}>
-                    <SelectTrigger>
-                        <SelectValue placeholder="Pilih Meja (atau Bawa Pulang)" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="takeaway">Bawa Pulang</SelectItem>
-                        {branchTables.map((table) => (
-                            <SelectItem key={table.id} value={table.id}>
-                                {table.name}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-            </div>
-            
-            <Separator />
-            
-            <div className="space-y-4 max-h-64 overflow-y-auto pr-2">
+          
+          <Separator />
+          
+          <ScrollArea className="max-h-64 pr-2">
+            <div className="space-y-4">
               {orderItems.length === 0 ? (
                  <p className="text-muted-foreground text-center py-8">Belum ada item di pesanan.</p>
               ) : (
@@ -332,9 +272,10 @@ export default function CashierPage() {
                 ))
               )}
             </div>
+          </ScrollArea>
+          {orderItems.length > 0 && <Separator />}
 
-            <Separator />
-
+          {orderItems.length > 0 && (
             <div className="space-y-2">
                 <div className="flex justify-between items-center text-sm">
                     <span>Subtotal</span>
@@ -353,27 +294,118 @@ export default function CashierPage() {
                     <span>{formatCurrency(orderCalculations.total)}</span>
                 </div>
             </div>
-          </CardContent>
-          <CardFooter className="flex flex-col gap-2">
-             <p className="text-sm text-muted-foreground mb-2">Pilih Metode Pembayaran</p>
-             <div className="grid grid-cols-3 gap-2 w-full">
-                <Button variant="outline" onClick={() => handleSubmitOrder('cash')} disabled={isSubmitting || orderItems.length === 0}>
-                    <CircleDollarSign className="mr-2 h-4 w-4"/> Tunai
-                </Button>
-                <Button variant="outline" onClick={() => handleSubmitOrder('card')} disabled={isSubmitting || orderItems.length === 0}>
-                    <CreditCard className="mr-2 h-4 w-4"/> Kartu
-                </Button>
-                 <Button variant="outline" onClick={() => handleSubmitOrder('qris')} disabled={isSubmitting || orderItems.length === 0}>
-                    <Landmark className="mr-2 h-4 w-4"/> QRIS
-                </Button>
-             </div>
-          </CardFooter>
-        </Card>
+          )}
+        </CardContent>
+        <CardFooter className="flex flex-col gap-2">
+           <p className="text-sm text-muted-foreground mb-2">Pilih Metode Pembayaran</p>
+           <div className="grid grid-cols-3 gap-2 w-full">
+              <Button variant="outline" onClick={() => handleSubmitOrder('cash')} disabled={isSubmitting || orderItems.length === 0}>
+                  <CircleDollarSign className="mr-2 h-4 w-4"/> Tunai
+              </Button>
+              <Button variant="outline" onClick={() => handleSubmitOrder('card')} disabled={isSubmitting || orderItems.length === 0}>
+                  <CreditCard className="mr-2 h-4 w-4"/> Kartu
+              </Button>
+               <Button variant="outline" onClick={() => handleSubmitOrder('qris')} disabled={isSubmitting || orderItems.length === 0}>
+                  <Landmark className="mr-2 h-4 w-4"/> QRIS
+              </Button>
+           </div>
+        </CardFooter>
+      </Card>
+  )
+
+  return (
+    <div className="grid md:grid-cols-3 gap-2">
+      {/* Menu Items Column */}
+      <div className="md:col-span-2 space-y-4">
+        <div className="flex items-center gap-2">
+            <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                <Input
+                    placeholder="Cari item menu..."
+                    className="pl-10"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                />
+            </div>
+            <Select onValueChange={(value) => setSelectedCategory(value === 'all' ? null : value)} value={selectedCategory || 'all'}>
+                <SelectTrigger className="w-auto md:w-[180px]">
+                    <SelectValue placeholder="Kategori" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="all">Semua Kategori</SelectItem>
+                    {mockMenuCategories.map((category) => (
+                        <SelectItem key={category.id} value={category.name}>
+                            {category.name}
+                        </SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
+        </div>
+
+        <ScrollArea className="h-[calc(100vh-12rem)] pr-4">
+          <div className="space-y-6">
+              {displayedCategories.map((category) => (
+              <div key={category.id}>
+                  <h2 className="text-2xl font-semibold font-headline mb-4">{category.name}</h2>
+                  <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                  {filteredMenuItems
+                      .filter((item) => item.category === category.name)
+                      .map((item) => (
+                      <div key={item.id} className="flex-shrink-0 w-full">
+                          <Card className="flex flex-col overflow-hidden h-full cursor-pointer hover:border-primary transition-colors" onClick={() => handleAddItem(item)}>
+                              <div className="relative h-32 w-full">
+                              <Image
+                                  src={item.imageUrl}
+                                  alt={item.name}
+                                  fill
+                                  className="object-cover"
+                                  sizes="(max-width: 768px) 50vw, (max-width: 1024px) 25vw, 20vw"
+                                  data-ai-hint={item.imageHint}
+                              />
+                              </div>
+                              <CardHeader className="p-3 flex-1">
+                              <CardTitle className="text-base">{item.name}</CardTitle>
+                              <p className="text-sm font-semibold">{formatCurrency(item.price)}</p>
+                              </CardHeader>
+                          </Card>
+                      </div>
+                      ))}
+                  </div>
+              </div>
+              ))}
+               {filteredMenuItems.length === 0 && (
+                  <div className="text-center py-10">
+                      <p className="text-muted-foreground">Item menu tidak ditemukan.</p>
+                  </div>
+              )}
+          </div>
+        </ScrollArea>
       </div>
+
+      {/* Current Order Column (Desktop) */}
+      <div className="hidden md:block md:col-span-1">
+        <OrderSummaryComponent />
+      </div>
+
+      {/* Floating Action Button for Mobile */}
+      <div className="md:hidden fixed bottom-4 right-4 z-50">
+        <Sheet>
+          <SheetTrigger asChild>
+            <Button className="h-16 w-16 rounded-full shadow-lg" disabled={orderItems.length === 0}>
+                <div className="flex flex-col items-center">
+                    <ShoppingCart className="h-6 w-6" />
+                    <span className="text-xs font-bold">{orderItems.reduce((acc, item) => acc + item.quantity, 0)} item</span>
+                </div>
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="bottom" className="h-full max-h-[90vh] flex flex-col">
+             <OrderSummaryComponent inSheet={true} />
+          </SheetContent>
+        </Sheet>
+      </div>
+
     </div>
   );
 }
-
-    
 
     
