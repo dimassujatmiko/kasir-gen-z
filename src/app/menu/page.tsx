@@ -20,18 +20,23 @@ import { AddMenuItemDialog } from "@/components/add-menu-item-dialog";
 import { formatCurrency } from "@/lib/utils";
 import { ManageCategoriesDialog } from "@/components/manage-categories-dialog";
 import { MenuItem, MenuCategory } from "@/lib/types";
-import { collection, query, where, onSnapshot } from "firebase/firestore";
+import { collection, query, where, onSnapshot, doc, deleteDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { useToast } from "@/hooks/use-toast";
 
 export default function MenuPage() {
   const { user, isLoading: isAuthLoading } = useAuth();
   const router = useRouter();
+  const { toast } = useToast();
   const [isAddDialogOpen, setAddDialogOpen] = React.useState(false);
   const [isCategoriesDialogOpen, setCategoriesDialogOpen] = React.useState(false);
   const [menuItems, setMenuItems] = React.useState<MenuItem[]>([]);
   const [categories, setCategories] = React.useState<MenuCategory[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
+  const [deleteTarget, setDeleteTarget] = React.useState<MenuItem | null>(null);
+  const [isConfirmDeleteDialogOpen, setConfirmDeleteDialogOpen] = React.useState(false);
 
   React.useEffect(() => {
     if (!isAuthLoading && user && user.role !== 'owner' && user.role !== 'admin') {
@@ -80,6 +85,26 @@ export default function MenuPage() {
     return () => unsubscribeCats();
   }, [user?.tenant_id, isAuthLoading]);
 
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    try {
+      await deleteDoc(doc(db, "menuItems", deleteTarget.id));
+      toast({
+        title: "Item Menu Dihapus",
+        description: `"${deleteTarget.name}" telah berhasil dihapus dari menu.`,
+      });
+    } catch (error) {
+      console.error("Error deleting menu item: ", error);
+      toast({
+        variant: "destructive",
+        title: "Gagal Menghapus",
+        description: "Terjadi kesalahan saat menghapus item menu.",
+      });
+    } finally {
+      setDeleteTarget(null);
+    }
+  };
+
   if (isAuthLoading) {
     // Render a loading state while auth is being checked
     return (
@@ -121,94 +146,109 @@ export default function MenuPage() {
   }
   
   return (
-    <div className="space-y-8">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight font-headline">Menu</h1>
-          <p className="text-muted-foreground">
-            Tambah, ubah, dan kelola item menu coffee shop Anda.
-          </p>
-        </div>
-        <div className="flex gap-2">
-            <ManageCategoriesDialog 
-              open={isCategoriesDialogOpen} 
-              onOpenChange={setCategoriesDialogOpen}
-              categories={categories}
-            />
-            <AddMenuItemDialog 
-              open={isAddDialogOpen} 
-              onOpenChange={setAddDialogOpen} 
-              categories={categories}
+    <>
+      <ConfirmationDialog
+        open={isConfirmDeleteDialogOpen}
+        onOpenChange={setConfirmDeleteDialogOpen}
+        onConfirm={handleDelete}
+        title="Anda Yakin?"
+        description={`Tindakan ini akan menghapus item menu "${deleteTarget?.name}" secara permanen. Tindakan ini tidak dapat dibatalkan.`}
+      />
+      <div className="space-y-8">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight font-headline">Menu</h1>
+            <p className="text-muted-foreground">
+              Tambah, ubah, dan kelola item menu coffee shop Anda.
+            </p>
+          </div>
+          <div className="flex gap-2">
+              <ManageCategoriesDialog 
+                open={isCategoriesDialogOpen} 
+                onOpenChange={setCategoriesDialogOpen}
+                categories={categories}
               />
+              <AddMenuItemDialog 
+                open={isAddDialogOpen} 
+                onOpenChange={setAddDialogOpen} 
+                categories={categories}
+                />
+          </div>
         </div>
-      </div>
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {isLoading ? (
-          Array.from({ length: 4 }).map((_, i) => (
-             <Card key={i} className="flex flex-col">
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {isLoading ? (
+            Array.from({ length: 4 }).map((_, i) => (
+              <Card key={i} className="flex flex-col">
+                  <CardHeader className="p-0">
+                    <Skeleton className="h-48 w-full rounded-t-lg" />
+                  </CardHeader>
+                  <CardContent className="p-4 flex-1">
+                    <Skeleton className="h-6 w-3/4 mb-2" />
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-1/2 mt-1" />
+                  </CardContent>
+                  <CardFooter className="p-4 flex justify-between items-center">
+                    <Skeleton className="h-8 w-1/3" />
+                    <div className="flex gap-2">
+                      <Skeleton className="h-8 w-8" />
+                      <Skeleton className="h-8 w-8" />
+                    </div>
+                  </CardFooter>
+                </Card>
+            ))
+          ) : menuItems.length > 0 ? (
+            menuItems.map((item) => (
+              <Card key={item.id} className="flex flex-col">
                 <CardHeader className="p-0">
-                  <Skeleton className="h-48 w-full rounded-t-lg" />
+                  <div className="relative h-48 w-full">
+                    <Image
+                      src={item.imageUrl}
+                      alt={item.name}
+                      fill
+                      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                      className="object-cover rounded-t-lg"
+                      data-ai-hint={item.imageHint}
+                    />
+                  </div>
                 </CardHeader>
                 <CardContent className="p-4 flex-1">
-                  <Skeleton className="h-6 w-3/4 mb-2" />
-                  <Skeleton className="h-4 w-full" />
-                   <Skeleton className="h-4 w-1/2 mt-1" />
+                  <div className="flex justify-between items-start">
+                    <CardTitle className="text-lg">{item.name}</CardTitle>
+                    <Badge variant="secondary">{item.category}</Badge>
+                  </div>
+                  <CardDescription className="mt-2">{item.description}</CardDescription>
                 </CardContent>
                 <CardFooter className="p-4 flex justify-between items-center">
-                  <Skeleton className="h-8 w-1/3" />
+                  <p className="text-lg font-semibold">{formatCurrency(item.price)}</p>
                   <div className="flex gap-2">
-                    <Skeleton className="h-8 w-8" />
-                    <Skeleton className="h-8 w-8" />
+                    <Button variant="ghost" size="icon" disabled>
+                      <Edit className="h-4 w-4" />
+                      <span className="sr-only">Ubah</span>
+                    </Button>
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      className="text-destructive hover:text-destructive"
+                      onClick={() => {
+                        setDeleteTarget(item);
+                        setConfirmDeleteDialogOpen(true);
+                      }}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                      <span className="sr-only">Hapus</span>
+                    </Button>
                   </div>
                 </CardFooter>
               </Card>
-          ))
-        ) : menuItems.length > 0 ? (
-          menuItems.map((item) => (
-            <Card key={item.id} className="flex flex-col">
-              <CardHeader className="p-0">
-                <div className="relative h-48 w-full">
-                  <Image
-                    src={item.imageUrl}
-                    alt={item.name}
-                    fill
-                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                    className="object-cover rounded-t-lg"
-                    data-ai-hint={item.imageHint}
-                  />
-                </div>
-              </CardHeader>
-              <CardContent className="p-4 flex-1">
-                <div className="flex justify-between items-start">
-                  <CardTitle className="text-lg">{item.name}</CardTitle>
-                  <Badge variant="secondary">{item.category}</Badge>
-                </div>
-                <CardDescription className="mt-2">{item.description}</CardDescription>
-              </CardContent>
-              <CardFooter className="p-4 flex justify-between items-center">
-                <p className="text-lg font-semibold">{formatCurrency(item.price)}</p>
-                <div className="flex gap-2">
-                  <Button variant="ghost" size="icon">
-                    <Edit className="h-4 w-4" />
-                    <span className="sr-only">Ubah</span>
-                  </Button>
-                  <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive">
-                    <Trash2 className="h-4 w-4" />
-                    <span className="sr-only">Hapus</span>
-                  </Button>
-                </div>
-              </CardFooter>
-            </Card>
-          ))
-        ) : (
-          <div className="md:col-span-4 text-center py-10">
-              <p className="text-muted-foreground">Item menu tidak ditemukan. Klik "Tambah Item" untuk memulai.</p>
-          </div>
-        )}
+            ))
+          ) : (
+            <div className="md:col-span-4 text-center py-10">
+                <p className="text-muted-foreground">Item menu tidak ditemukan. Klik "Tambah Item" untuk memulai.</p>
+            </div>
+          )}
+        </div>
       </div>
-    </div>
+    </>
   );
 }
-
-    

@@ -2,7 +2,7 @@
 "use client";
 
 import React from "react";
-import { MoreHorizontal, Edit } from "lucide-react";
+import { MoreHorizontal, Edit, Trash2 } from "lucide-react";
 import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,6 +26,7 @@ import {
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuLabel,
+    DropdownMenuSeparator,
     DropdownMenuTrigger,
   } from "@/components/ui/dropdown-menu"
 import { UserRole, User, Branch } from "@/lib/types";
@@ -33,8 +34,10 @@ import { InviteUserDialog } from "@/components/invite-user-dialog";
 import { useAuth } from "@/contexts/auth-context";
 import { useRouter } from "next/navigation";
 import { EditUserDialog } from "@/components/edit-user-dialog";
-import { collection, query, where, onSnapshot } from "firebase/firestore";
+import { collection, query, where, onSnapshot, doc, deleteDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { useToast } from "@/hooks/use-toast";
 
 const roleVariant: Record<UserRole, "default" | "secondary" | "outline"> = {
     owner: "default",
@@ -49,12 +52,15 @@ const roleVariant: Record<UserRole, "default" | "secondary" | "outline"> = {
 export default function UsersPage() {
   const { user } = useAuth();
   const router = useRouter();
+  const { toast } = useToast();
   const [isInviteDialogOpen, setInviteDialogOpen] = React.useState(false);
   const [isEditDialogOpen, setEditDialogOpen] = React.useState(false);
   const [selectedUser, setSelectedUser] = React.useState<User | null>(null);
   const [users, setUsers] = React.useState<User[]>([]);
   const [branches, setBranches] = React.useState<Branch[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
+  const [deleteTarget, setDeleteTarget] = React.useState<User | null>(null);
+  const [isConfirmDeleteDialogOpen, setConfirmDeleteDialogOpen] = React.useState(false);
 
 
   React.useEffect(() => {
@@ -106,12 +112,41 @@ export default function UsersPage() {
     // setUsers(prevUsers => prevUsers.map(u => u.id === updatedUser.id ? updatedUser : u));
   }
 
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+
+    try {
+      await deleteDoc(doc(db, "users", deleteTarget.id));
+      toast({
+        title: "Pengguna Dihapus",
+        description: `Pengguna "${deleteTarget.name}" telah berhasil dihapus.`,
+      });
+    } catch (error) {
+      console.error("Error deleting user: ", error);
+      toast({
+        variant: "destructive",
+        title: "Gagal Menghapus",
+        description: "Terjadi kesalahan saat menghapus pengguna.",
+      });
+    } finally {
+      setDeleteTarget(null);
+    }
+  };
+
+
   if (!user || user.role !== 'owner') {
     return <div className="flex h-full items-center justify-center"><p>Akses ditolak. Hanya pemilik yang dapat mengelola semua pengguna.</p></div>;
   }
 
   return (
     <>
+      <ConfirmationDialog
+        open={isConfirmDeleteDialogOpen}
+        onOpenChange={setConfirmDeleteDialogOpen}
+        onConfirm={handleDelete}
+        title="Anda Yakin?"
+        description={`Tindakan ini akan menghapus pengguna "${deleteTarget?.name}" secara permanen. Pengguna ini akan kehilangan semua akses. Tindakan ini tidak dapat dibatalkan.`}
+      />
       <InviteUserDialog 
         open={isInviteDialogOpen}
         onOpenChange={setInviteDialogOpen}
@@ -198,8 +233,19 @@ export default function UsersPage() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuLabel>Aksi</DropdownMenuLabel>
-                          <DropdownMenuItem onSelect={() => handleEditClick(u)}>
+                          <DropdownMenuItem onSelect={() => handleEditClick(u)} disabled>
                             <Edit className="mr-2 h-4 w-4" /> Ubah Pengguna
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem 
+                            className="text-destructive focus:text-destructive"
+                            onSelect={() => {
+                              setDeleteTarget(u);
+                              setConfirmDeleteDialogOpen(true);
+                            }}
+                          >
+                              <Trash2 className="mr-2 h-4 w-4" />
+                              <span>Hapus</span>
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>

@@ -43,9 +43,11 @@ import type { Ingredient, StockMovement, StockMovementType, Supplier, Ingredient
 import { RestockIngredientDialog } from "@/components/restock-ingredient-dialog";
 import { AddIngredientForm } from "@/components/add-ingredient-dialog";
 import { useBranch } from "@/contexts/branch-context";
-import { collection, onSnapshot, query, where } from "firebase/firestore";
+import { collection, onSnapshot, query, where, deleteDoc, doc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { useToast } from "@/hooks/use-toast";
 
 const movementTypeVariant: Record<StockMovementType, "default" | "secondary" | "destructive" | "outline"> = {
     'stock-in': "default",
@@ -58,6 +60,7 @@ export default function InventoryPage() {
   const { user, isLoading: isAuthLoading } = useAuth();
   const { activeBranch } = useBranch();
   const router = useRouter();
+  const { toast } = useToast();
   
   const [ingredients, setIngredients] = React.useState<Ingredient[]>([]);
   const [stockMovements, setStockMovements] = React.useState<StockMovement[]>([]);
@@ -71,6 +74,8 @@ export default function InventoryPage() {
   const [searchTerm, setSearchTerm] = React.useState("");
   const [selectedCategory, setSelectedCategory] = React.useState<string | null>(null);
   const [restockIngredient, setRestockIngredient] = React.useState<Ingredient | null>(null);
+  const [deleteTarget, setDeleteTarget] = React.useState<Ingredient | null>(null);
+  const [isConfirmDeleteDialogOpen, setConfirmDeleteDialogOpen] = React.useState(false);
 
   React.useEffect(() => {
     if (!isAuthLoading && user && user.role !== 'owner' && user.role !== 'admin') {
@@ -149,6 +154,27 @@ export default function InventoryPage() {
     console.log("Stok ulang berhasil, pengeluaran baru dibuat:", newExpense);
     console.log("Pengambilan data ulang akan terjadi di sini.");
   };
+
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+
+    try {
+      await deleteDoc(doc(db, "ingredients", deleteTarget.id));
+      toast({
+        title: "Bahan Baku Dihapus",
+        description: `${deleteTarget.name} telah berhasil dihapus.`,
+      });
+    } catch (error) {
+      console.error("Error deleting ingredient: ", error);
+      toast({
+        variant: "destructive",
+        title: "Gagal Menghapus",
+        description: "Terjadi kesalahan saat menghapus bahan baku.",
+      });
+    } finally {
+      setDeleteTarget(null);
+    }
+  };
   
   if (isAuthLoading) {
     return <Skeleton className="h-96 w-full" />;
@@ -160,6 +186,13 @@ export default function InventoryPage() {
 
   return (
     <>
+    <ConfirmationDialog
+        open={isConfirmDeleteDialogOpen}
+        onOpenChange={setConfirmDeleteDialogOpen}
+        onConfirm={handleDelete}
+        title="Anda Yakin?"
+        description={`Tindakan ini akan menghapus bahan baku "${deleteTarget?.name}" secara permanen. Tindakan ini tidak dapat dibatalkan.`}
+    />
     <RestockIngredientDialog
       ingredient={restockIngredient}
       open={!!restockIngredient}
@@ -318,11 +351,17 @@ export default function InventoryPage() {
                                     <PackagePlus className="mr-2 h-4 w-4" />
                                     <span>Stok Ulang</span>
                                 </DropdownMenuItem>
-                                <DropdownMenuItem>
+                                <DropdownMenuItem disabled>
                                     <Edit className="mr-2 h-4 w-4" />
                                     <span>Ubah</span>
                                 </DropdownMenuItem>
-                                <DropdownMenuItem className="text-destructive focus:text-destructive">
+                                <DropdownMenuItem 
+                                    className="text-destructive focus:text-destructive"
+                                    onSelect={() => {
+                                        setDeleteTarget(ingredient);
+                                        setConfirmDeleteDialogOpen(true);
+                                    }}
+                                >
                                     <Trash2 className="mr-2 h-4 w-4" />
                                     <span>Hapus</span>
                                 </DropdownMenuItem>
@@ -404,5 +443,3 @@ export default function InventoryPage() {
     </>
   );
 }
-
-    

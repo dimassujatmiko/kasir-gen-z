@@ -2,7 +2,7 @@
 "use client";
 
 import React from "react";
-import { collection, query, where, onSnapshot } from "firebase/firestore";
+import { collection, query, where, onSnapshot, doc, deleteDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { MoreHorizontal, Edit, Trash2, QrCode } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -34,15 +34,20 @@ import { QrCodeDialog } from "@/components/qr-code-dialog";
 import type { Table as TableType } from "@/lib/types";
 import { AddTableDialog } from "@/components/add-table-dialog";
 import { useBranch } from "@/contexts/branch-context";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { useToast } from "@/hooks/use-toast";
 
 export default function TablesPage() {
   const { user } = useAuth();
   const { activeBranch } = useBranch();
   const router = useRouter();
-  const [selectedTable, setSelectedTable] = React.useState<TableType | null>(null);
+  const { toast } = useToast();
+  const [selectedTableForQr, setSelectedTableForQr] = React.useState<TableType | null>(null);
   const [isAddTableDialogOpen, setAddTableDialogOpen] = React.useState(false);
   const [tables, setTables] = React.useState<TableType[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
+  const [deleteTarget, setDeleteTarget] = React.useState<TableType | null>(null);
+  const [isConfirmDeleteDialogOpen, setConfirmDeleteDialogOpen] = React.useState(false);
 
   React.useEffect(() => {
     if (user && user.role !== 'owner' && user.role !== 'admin') {
@@ -78,12 +83,40 @@ export default function TablesPage() {
     // setTables(prev => [...prev, newTable]);
   };
 
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+
+    try {
+      await deleteDoc(doc(db, "tables", deleteTarget.id));
+      toast({
+        title: "Meja Dihapus",
+        description: `Meja "${deleteTarget.name}" telah berhasil dihapus.`,
+      });
+    } catch (error) {
+      console.error("Error deleting table: ", error);
+      toast({
+        variant: "destructive",
+        title: "Gagal Menghapus",
+        description: "Terjadi kesalahan saat menghapus meja.",
+      });
+    } finally {
+      setDeleteTarget(null);
+    }
+  };
+
   return (
     <>
+      <ConfirmationDialog
+        open={isConfirmDeleteDialogOpen}
+        onOpenChange={setConfirmDeleteDialogOpen}
+        onConfirm={handleDelete}
+        title="Anda Yakin?"
+        description={`Tindakan ini akan menghapus meja "${deleteTarget?.name}" secara permanen. Ini tidak dapat dibatalkan.`}
+      />
       <QrCodeDialog 
-        table={selectedTable}
-        open={!!selectedTable}
-        onOpenChange={(open) => !open && setSelectedTable(null)}
+        table={selectedTableForQr}
+        open={!!selectedTableForQr}
+        onOpenChange={(open) => !open && setSelectedTableForQr(null)}
       />
       <div className="space-y-8">
         <div className="flex items-center justify-between">
@@ -133,7 +166,7 @@ export default function TablesPage() {
                     <TableCell className="font-medium">{table.name}</TableCell>
                     <TableCell>{table.capacity} orang</TableCell>
                     <TableCell>
-                      <Button variant="outline" size="sm" onClick={() => setSelectedTable(table)}>
+                      <Button variant="outline" size="sm" onClick={() => setSelectedTableForQr(table)}>
                         <QrCode className="mr-2 h-4 w-4" />
                         Tampilkan QR
                       </Button>
@@ -148,11 +181,17 @@ export default function TablesPage() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuLabel>Aksi</DropdownMenuLabel>
-                          <DropdownMenuItem>
+                          <DropdownMenuItem disabled>
                               <Edit className="mr-2 h-4 w-4" />
                               <span>Ubah</span>
                           </DropdownMenuItem>
-                          <DropdownMenuItem className="text-destructive focus:text-destructive">
+                          <DropdownMenuItem 
+                            className="text-destructive focus:text-destructive"
+                            onSelect={() => {
+                              setDeleteTarget(table);
+                              setConfirmDeleteDialogOpen(true);
+                            }}
+                          >
                               <Trash2 className="mr-2 h-4 w-4" />
                               <span>Hapus</span>
                           </DropdownMenuItem>
@@ -176,5 +215,3 @@ export default function TablesPage() {
     </>
   );
 }
-
-    

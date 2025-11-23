@@ -29,9 +29,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { IngredientCategory } from "@/lib/types";
 import { useAuth } from "@/contexts/auth-context";
-import { collection, onSnapshot, query, where } from "firebase/firestore";
+import { collection, onSnapshot, query, where, doc, deleteDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { AddIngredientCategoryDialog } from "./add-ingredient-category-dialog";
+import { ConfirmationDialog } from "./ui/confirmation-dialog";
+import { useToast } from "@/hooks/use-toast";
 
 interface ManageIngredientCategoriesDialogProps {
     open: boolean;
@@ -41,8 +43,11 @@ interface ManageIngredientCategoriesDialogProps {
 
 export function ManageIngredientCategoriesDialog({ open, onOpenChange, children }: ManageIngredientCategoriesDialogProps) {
   const { user } = useAuth();
+  const { toast } = useToast();
   const [categories, setCategories] = React.useState<IngredientCategory[]>([]);
   const [isAddDialogOpen, setAddDialogOpen] = React.useState(false);
+  const [deleteTarget, setDeleteTarget] = React.useState<IngredientCategory | null>(null);
+  const [isConfirmDeleteDialogOpen, setConfirmDeleteDialogOpen] = React.useState(false);
 
   React.useEffect(() => {
     if (!user?.tenant_id) return;
@@ -63,8 +68,36 @@ export function ManageIngredientCategoriesDialog({ open, onOpenChange, children 
     // setCategories(prev => [...prev, newCategory]);
   };
 
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+
+    try {
+      await deleteDoc(doc(db, "ingredientCategories", deleteTarget.id));
+      toast({
+        title: "Kategori Dihapus",
+        description: `Kategori "${deleteTarget.name}" telah berhasil dihapus.`,
+      });
+    } catch (error) {
+      console.error("Error deleting ingredient category: ", error);
+      toast({
+        variant: "destructive",
+        title: "Gagal Menghapus",
+        description: "Terjadi kesalahan saat menghapus kategori.",
+      });
+    } finally {
+      setDeleteTarget(null);
+    }
+  };
+
   return (
     <>
+    <ConfirmationDialog
+      open={isConfirmDeleteDialogOpen}
+      onOpenChange={setConfirmDeleteDialogOpen}
+      onConfirm={handleDelete}
+      title="Anda Yakin?"
+      description={`Tindakan ini akan menghapus kategori "${deleteTarget?.name}" secara permanen. Bahan baku dalam kategori ini tidak akan dihapus tetapi perlu dikategorikan ulang.`}
+    />
     <AddIngredientCategoryDialog 
         open={isAddDialogOpen} 
         onOpenChange={setAddDialogOpen}
@@ -123,7 +156,13 @@ export function ManageIngredientCategoriesDialog({ open, onOpenChange, children 
                                         <Edit className="mr-2 h-4 w-4" />
                                         <span>Ubah</span>
                                     </DropdownMenuItem>
-                                    <DropdownMenuItem className="text-destructive focus:text-destructive" disabled>
+                                    <DropdownMenuItem 
+                                        className="text-destructive focus:text-destructive"
+                                        onSelect={() => {
+                                          setDeleteTarget(category);
+                                          setConfirmDeleteDialogOpen(true);
+                                        }}
+                                    >
                                         <Trash2 className="mr-2 h-4 w-4" />
                                         <span>Hapus</span>
                                     </DropdownMenuItem>
@@ -148,5 +187,3 @@ export function ManageIngredientCategoriesDialog({ open, onOpenChange, children 
     </>
   );
 }
-
-    
