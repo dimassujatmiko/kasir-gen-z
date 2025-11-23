@@ -410,8 +410,9 @@ export default function CashierPage() {
                               />
                               </div>
                               <CardHeader className="p-3 flex-1">
-                              <CardTitle className="text-base">{item.name}</CardTitle>
-                              <p className="text-sm font-semibold">{formatCurrency(item.price)}</p>
+                                <CardTitle className="text-base">{item.name}</CardTitle>
+                                <CardDescription className="text-xs text-muted-foreground truncate">{item.description}</CardDescription>
+                                <p className="text-sm font-semibold pt-1">{formatCurrency(item.price)}</p>
                               </CardHeader>
                           </Card>
                       </div>
@@ -453,3 +454,5 @@ export default function CashierPage() {
     </div>
   );
 }
+
+    
