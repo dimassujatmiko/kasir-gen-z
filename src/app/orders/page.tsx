@@ -133,7 +133,7 @@ export default function OrdersPage() {
                 </CardDescription>
             </CardHeader>
             <CardContent>
-                <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-4">
+                <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-8 gap-4">
                 {tables.map((table) => {
                     const tableOrders = getTableOrders(table.id);
                     const status = getTableStatus(tableOrders);
@@ -170,55 +170,85 @@ export default function OrdersPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>ID Pesanan</TableHead>
-                  <TableHead>Pelanggan</TableHead>
-                  <TableHead>Meja</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Total</TableHead>
-                  <TableHead className="text-right">Tanggal</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {branchOrders.map((order) => (
-                  <TableRow key={order.id} onClick={() => handleOrderRowClick(order)} className="cursor-pointer">
-                    <TableCell className="font-medium">
-                      {order.id.split("-")[0]}...
-                    </TableCell>
-                    <TableCell>{order.customerName}</TableCell>
-                    <TableCell>{getTableName(order.tableId)}</TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={statusVariant[order.status]}
-                        className="capitalize"
-                      >
-                        {order.status}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {formatCurrency(order.total)}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {order.createdAt.toLocaleDateString()}
-                    </TableCell>
+            {/* Desktop Table */}
+            <div className="hidden md:block">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>ID Pesanan</TableHead>
+                    <TableHead>Pelanggan</TableHead>
+                    <TableHead>Meja</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Total</TableHead>
+                    <TableHead className="text-right">Tanggal</TableHead>
                   </TableRow>
-                ))}
-                {branchOrders.length === 0 && (
-                    <TableRow>
-                        <TableCell colSpan={6} className="text-center h-24">
-                            Tidak ada pesanan untuk cabang ini.
-                        </TableCell>
+                </TableHeader>
+                <TableBody>
+                  {branchOrders.map((order) => (
+                    <TableRow key={order.id} onClick={() => handleOrderRowClick(order)} className="cursor-pointer">
+                      <TableCell className="font-medium">
+                        {order.id.split("-")[0]}...
+                      </TableCell>
+                      <TableCell>{order.customerName}</TableCell>
+                      <TableCell>{getTableName(order.tableId)}</TableCell>
+                      <TableCell>
+                        <Badge
+                          variant={statusVariant[order.status]}
+                          className="capitalize"
+                        >
+                          {order.status}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {formatCurrency(order.total)}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {order.createdAt.toLocaleDateString()}
+                      </TableCell>
                     </TableRow>
-                )}
-              </TableBody>
-            </Table>
+                  ))}
+                  {branchOrders.length === 0 && (
+                      <TableRow>
+                          <TableCell colSpan={6} className="text-center h-24">
+                              Tidak ada pesanan untuk cabang ini.
+                          </TableCell>
+                      </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+            
+            {/* Mobile Card List */}
+            <div className="md:hidden space-y-4">
+              {branchOrders.map((order) => (
+                <Card key={order.id} onClick={() => handleOrderRowClick(order)} className="cursor-pointer">
+                  <CardHeader>
+                    <div className="flex justify-between items-start">
+                        <CardTitle className="text-lg">{order.customerName}</CardTitle>
+                        <Badge
+                          variant={statusVariant[order.status]}
+                          className="capitalize"
+                        >
+                          {order.status}
+                        </Badge>
+                    </div>
+                     <CardDescription>{getTableName(order.tableId)} &bull; {order.createdAt.toLocaleDateString()}</CardDescription>
+                  </CardHeader>
+                  <CardContent className="flex justify-between items-center">
+                    <p className="text-sm text-muted-foreground">ID: {order.id.split("-")[0]}...</p>
+                    <p className="font-semibold text-lg">{formatCurrency(order.total)}</p>
+                  </CardContent>
+                </Card>
+              ))}
+               {branchOrders.length === 0 && (
+                  <div className="text-center py-10">
+                      <p className="text-muted-foreground">Tidak ada pesanan untuk cabang ini.</p>
+                  </div>
+              )}
+            </div>
           </CardContent>
         </Card>
       </div>
     </>
   );
 }
-
-    
