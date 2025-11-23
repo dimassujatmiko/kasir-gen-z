@@ -45,40 +45,40 @@ const ReceiptContent = React.forwardRef<HTMLDivElement, { order: Order; activeBr
                 <h3 className="text-lg font-bold">{activeBranch?.name}</h3>
                 <p className="text-xs">{activeBranch?.location}</p>
                 <p className="text-xs">No. Telp 0812345678</p>
-                <p className="text-xs">{order.id}</p>
             </div>
             
-            <Separator className="my-2 border-dashed border-black bg-transparent" />
-
+            <Separator className="my-2 border-t-2 border-dashed border-black bg-transparent" />
+            
             <div className="flex justify-between text-xs">
                 <div>
                     <p>{order.createdAt.toLocaleDateString('id-ID')}</p>
-                    <p>{order.createdAt.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</p>
+                    <p>Kasir: {order.userName?.split(' ')[0]}</p>
+                    <p>No: {order.id}</p>
                 </div>
                 <div className="text-right">
-                    <p>kasir: {order.userName?.split(' ')[0]}</p>
-                    <p>{order.customerName}</p>
-                    <p>{order.tableName}</p>
+                    <p>{order.createdAt.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</p>
+                    <p>Plg: {order.customerName}</p>
+                    <p>Meja: {order.tableName}</p>
                 </div>
             </div>
             
             <Separator className="my-2 border-dashed border-black bg-transparent" />
 
             {order.items.map((item, index) => (
-                <div key={item.id || index} className="mb-2">
-                    <p className="font-bold">{index + 1}. {item.name}</p>
+                <div key={item.id || index} className="mb-1">
+                    <p className="font-bold">{item.name}</p>
                     <div className="flex justify-between">
-                        <span>{item.quantity} x {formatCurrency(item.price)}</span>
+                        <span>  {item.quantity} x {formatCurrency(item.price)}</span>
                         <span className="font-bold">{formatCurrency(item.quantity * item.price)}</span>
                     </div>
                 </div>
             ))}
             
-            <Separator className="my-2 border-dashed border-black bg-transparent" />
+            <Separator className="my-2 border-t-2 border-dashed border-black bg-transparent" />
             
             <div className="space-y-1">
                 <p>Total QTY : {totalQty}</p>
-                <div className="flex justify-between">
+                 <div className="flex justify-between">
                     <span>Sub Total</span>
                     <span>{formatCurrency(order.subtotal)}</span>
                 </div>
@@ -100,7 +100,7 @@ const ReceiptContent = React.forwardRef<HTMLDivElement, { order: Order; activeBr
                 )}
             </div>
             
-            <Separator className="my-2 border-dashed border-black bg-transparent" />
+            <Separator className="my-2 border-t-2 border-dashed border-black bg-transparent" />
 
             <div className="text-center mt-4 text-xs space-y-1">
                 <p>Terimakasih Telah Berbelanja</p>
