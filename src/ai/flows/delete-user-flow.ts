@@ -1,4 +1,3 @@
-
 'use server';
 /**
  * @fileOverview User deletion flow.
@@ -10,14 +9,7 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
-import { getFirestore } from 'firebase-admin/firestore';
-import { getAuth } from 'firebase-admin/auth';
-import { initializeApp, getApps } from 'firebase-admin/app';
-
-// Initialize Firebase Admin SDK if not already done.
-if (!getApps().length) {
-  initializeApp();
-}
+import { adminDb, adminAuth } from '@/lib/firebase/admin';
 
 const DeleteUserInputSchema = z.object({
   userId: z.string(),
@@ -44,14 +36,11 @@ const deleteUserFlow = ai.defineFlow(
   },
   async (input) => {
     try {
-      const auth = getAuth();
-      const firestore = getFirestore();
-
       // 1. Delete user from Firebase Auth
-      await auth.deleteUser(input.userId);
+      await adminAuth.deleteUser(input.userId);
 
       // 2. Delete user document from Firestore
-      await firestore.collection('users').doc(input.userId).delete();
+      await adminDb.collection('users').doc(input.userId).delete();
       
       return {
         success: true,
@@ -63,7 +52,7 @@ const deleteUserFlow = ai.defineFlow(
         errorMessage = 'User not found in Firebase Authentication. They may have already been deleted.';
         // Optional: still try to delete from Firestore just in case
         try {
-            await getFirestore().collection('users').doc(input.userId).delete();
+            await adminDb.collection('users').doc(input.userId).delete();
         } catch (dbError) {
              console.error('Error cleaning up Firestore user after auth-not-found:', dbError);
         }

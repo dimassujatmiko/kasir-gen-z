@@ -9,15 +9,7 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
-import { getFirestore } from 'firebase-admin/firestore';
-import { getAuth } from 'firebase-admin/auth';
-import { initializeApp, getApps } from 'firebase-admin/app';
-
-// Initialize Firebase Admin SDK if not already done.
-// This relies on application default credentials being set in the environment.
-if (!getApps().length) {
-  initializeApp();
-}
+import { adminDb, adminAuth } from '@/lib/firebase/admin';
 
 const InviteUserInputSchema = z.object({
   email: z.string().email(),
@@ -49,12 +41,9 @@ const inviteUserFlow = ai.defineFlow(
   },
   async (input) => {
     try {
-      const auth = getAuth();
-      const firestore = getFirestore();
-
       // 1. Create user in Firebase Auth. Firebase will automatically handle
       // sending a "Set your password" email when the user is created this way.
-      const userRecord = await auth.createUser({
+      const userRecord = await adminAuth.createUser({
         email: input.email,
         emailVerified: false,
         disabled: false,
@@ -63,7 +52,7 @@ const inviteUserFlow = ai.defineFlow(
       const newUserId = userRecord.uid;
 
       // 2. Create user document in Firestore.
-      await firestore.collection('users').doc(newUserId).set({
+      await adminDb.collection('users').doc(newUserId).set({
         id: newUserId,
         name: input.email.split('@')[0], // Default name
         email: input.email,
@@ -74,6 +63,10 @@ const inviteUserFlow = ai.defineFlow(
         createdAt: new Date(),
         status: 'invited', // Set initial status
       });
+
+      // 3. Generate a password reset link to be sent to the user.
+      // This allows them to set their password for the first time.
+      await adminAuth.generatePasswordResetLink(input.email);
       
       return {
         success: true,
