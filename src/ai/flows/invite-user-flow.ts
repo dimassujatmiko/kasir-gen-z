@@ -11,12 +11,12 @@ import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import { getFirestore } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
-import { initializeApp, getApps, cert } from 'firebase-admin/app';
+import { initializeApp, getApps } from 'firebase-admin/app';
 
+// Initialize Firebase Admin SDK if not already done.
+// This relies on application default credentials being set in the environment.
 if (!getApps().length) {
-  initializeApp({
-    credential: cert(JSON.parse(process.env.FIREBASE_ADMIN_SDK_CONFIG!)),
-  });
+  initializeApp();
 }
 
 const InviteUserInputSchema = z.object({
@@ -52,17 +52,19 @@ const inviteUserFlow = ai.defineFlow(
       const auth = getAuth();
       const firestore = getFirestore();
 
-      // 1. Create user in Firebase Auth
+      // 1. Create user in Firebase Auth. Firebase will automatically handle
+      // sending a "Set your password" email when the user is created this way.
       const userRecord = await auth.createUser({
         email: input.email,
-        emailVerified: false, // User will verify by setting password
+        emailVerified: false,
         disabled: false,
       });
       
       const newUserId = userRecord.uid;
 
-      // 2. Create user document in Firestore
+      // 2. Create user document in Firestore.
       await firestore.collection('users').doc(newUserId).set({
+        id: newUserId,
         name: input.email.split('@')[0], // Default name
         email: input.email,
         role: input.role,
@@ -70,18 +72,12 @@ const inviteUserFlow = ai.defineFlow(
         branch_ids: input.branchIds,
         avatarUrl: `https://picsum.photos/seed/${newUserId}/100/100`,
         createdAt: new Date(),
+        status: 'invited', // Set initial status
       });
-      
-      // 3. Send password reset email to allow user to set their password
-      const passwordResetLink = await auth.generatePasswordResetLink(input.email);
-      
-      // In a real app, you'd use a transactional email service here to send a formatted email.
-      // For this example, we'll just log the link.
-      console.log(`Password reset link for ${input.email}: ${passwordResetLink}`);
       
       return {
         success: true,
-        message: `An invitation has been sent to ${input.email}. They will receive an email to set their password.`,
+        message: `An invitation has been sent to ${input.email}.`,
       };
     } catch (error: any) {
       let errorMessage = 'An unexpected error occurred.';

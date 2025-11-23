@@ -82,7 +82,7 @@ export function InviteUserDialog({ open, onOpenChange }: InviteUserDialogProps) 
   });
 
   React.useEffect(() => {
-    if (user?.uid) {
+    if (user?.uid && db) {
       const userDocRef = doc(db, "users", user.uid);
       getDoc(userDocRef).then(docSnap => {
         if(docSnap.exists()){
