@@ -29,6 +29,7 @@ export interface Branch {
     tenant_id: string;
     name: string;
     location: string;
+    phone?: string;
     receipt_size?: '58mm' | '80mm';
     logoUrl?: string;
     receiptFooter?: string;

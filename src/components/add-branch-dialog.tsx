@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import * as React from "react";
@@ -35,6 +36,7 @@ import { Textarea } from "./ui/textarea";
 const addBranchSchema = z.object({
   name: z.string().min(1, { message: "Nama cabang wajib diisi." }),
   location: z.string().min(1, { message: "Lokasi wajib diisi." }),
+  phone: z.string().optional(),
   heroImageUrl: z.string().url({ message: "Harap masukkan URL yang valid." }).optional().or(z.literal('')),
   receiptFooter: z.string().optional(),
 });
@@ -57,6 +59,7 @@ export function AddBranchDialog({ open, onOpenChange, onSuccess }: AddBranchDial
     defaultValues: {
       name: "",
       location: "",
+      phone: "",
       heroImageUrl: "",
       receiptFooter: "",
     },
@@ -87,6 +90,7 @@ export function AddBranchDialog({ open, onOpenChange, onSuccess }: AddBranchDial
                 tenant_id: user.tenant_id,
                 name: data.name,
                 location: data.location,
+                phone: data.phone || null,
                 heroImageUrl: data.heroImageUrl || null,
                 receiptFooter: data.receiptFooter || null,
                 createdAt: serverTimestamp(),
@@ -158,6 +162,19 @@ export function AddBranchDialog({ open, onOpenChange, onSuccess }: AddBranchDial
                   <FormLabel>Lokasi</FormLabel>
                   <FormControl>
                     <Input type="text" placeholder="cth. Tangerang" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="phone"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Nomor Telepon (Opsional)</FormLabel>
+                  <FormControl>
+                    <Input type="tel" placeholder="cth. 021-555-1234" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

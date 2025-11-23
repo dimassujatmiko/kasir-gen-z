@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React from "react";
@@ -102,7 +103,7 @@ export default function BranchesPage() {
                 <TableRow>
                   <TableHead>Nama Cabang</TableHead>
                   <TableHead>Lokasi</TableHead>
-                  <TableHead>Ukuran Struk</TableHead>
+                  <TableHead>Telepon</TableHead>
                   <TableHead>
                     <span className="sr-only">Aksi</span>
                   </TableHead>
@@ -113,7 +114,7 @@ export default function BranchesPage() {
                   <TableRow key={branch.id}>
                     <TableCell className="font-medium">{branch.name}</TableCell>
                     <TableCell>{branch.location}</TableCell>
-                    <TableCell>{branch.receipt_size || 'Default (80mm)'}</TableCell>
+                    <TableCell>{branch.phone || '-'}</TableCell>
                     <TableCell className="text-right">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>

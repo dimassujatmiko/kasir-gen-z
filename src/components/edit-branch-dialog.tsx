@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import * as React from "react";
@@ -34,6 +35,7 @@ import { Textarea } from "./ui/textarea";
 const editBranchSchema = z.object({
   name: z.string().min(1, { message: "Nama cabang wajib diisi." }),
   location: z.string().min(1, { message: "Lokasi wajib diisi." }),
+  phone: z.string().optional(),
   receipt_size: z.enum(['58mm', '80mm']).optional(),
   heroImageUrl: z.string().url({ message: "Harap masukkan URL yang valid." }).optional().or(z.literal('')),
   receiptFooter: z.string().optional(),
@@ -61,6 +63,7 @@ export function EditBranchDialog({ branch, open, onOpenChange, onSuccess }: Edit
       form.reset({
         name: branch.name,
         location: branch.location,
+        phone: branch.phone || '',
         receipt_size: branch.receipt_size || '80mm',
         heroImageUrl: branch.heroImageUrl || '',
         receiptFooter: branch.receiptFooter || '',
@@ -78,6 +81,7 @@ export function EditBranchDialog({ branch, open, onOpenChange, onSuccess }: Edit
         await updateDoc(branchRef, {
             name: data.name,
             location: data.location,
+            phone: data.phone || null,
             receipt_size: data.receipt_size,
             heroImageUrl: data.heroImageUrl || null,
             receiptFooter: data.receiptFooter || null,
@@ -138,6 +142,19 @@ export function EditBranchDialog({ branch, open, onOpenChange, onSuccess }: Edit
                   <FormLabel>Lokasi</FormLabel>
                   <FormControl>
                     <Input type="text" placeholder="cth. Tangerang" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="phone"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Nomor Telepon (Opsional)</FormLabel>
+                  <FormControl>
+                    <Input type="tel" placeholder="cth. 021-555-1234" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React from 'react';
@@ -45,7 +46,7 @@ const ReceiptContent = React.forwardRef<HTMLDivElement, { order: Order; activeBr
                 </div>
                 <h3 className="text-lg font-bold">{activeBranch?.name}</h3>
                 <p className="text-xs">{activeBranch?.location}</p>
-                <p className="text-xs">No. Telp 0812345678</p>
+                {activeBranch?.phone && <p className="text-xs">No. Telp {activeBranch.phone}</p>}
             </div>
             
             <Separator className="my-2 border-t-2 border-dashed border-black bg-transparent" />
