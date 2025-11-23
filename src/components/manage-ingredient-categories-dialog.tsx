@@ -51,7 +51,7 @@ export function ManageIngredientCategoriesDialog({ open, onOpenChange, children 
   const [isConfirmDeleteDialogOpen, setConfirmDeleteDialogOpen] = React.useState(false);
 
   React.useEffect(() => {
-    const tenantId = '...'; // Placeholder for user.tenant_id
+    const tenantId = '...'; // Placeholder, needs to be fetched from user profile
     if (!tenantId) return;
     
     const q = query(collection(db, "ingredientCategories"), where("tenant_id", "==", tenantId));

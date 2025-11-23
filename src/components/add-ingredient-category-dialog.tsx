@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import * as React from "react";
@@ -61,7 +62,7 @@ export function AddIngredientCategoryDialog({ open, onOpenChange, onSuccess }: A
         toast({ variant: "destructive", title: "Kesalahan Autentikasi", description: "Anda harus masuk." });
         return;
     }
-    const tenantId = '...'; // user.tenant_id
+    const tenantId = '...'; // This needs to be fetched from the user's profile in Firestore
     
     setIsSubmitting(true);
     

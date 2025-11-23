@@ -86,58 +86,56 @@ export default function SignupPage() {
         photoURL: `https://picsum.photos/seed/${data.name.split(' ')[0]}/100/100`
       });
       
-      // Step 3: Create Tenant, Branch, and User documents in Firestore
-      const newTenantId = `tenant-${firebaseUser.uid}`;
-      const userDocRef = doc(db, "users", firebaseUser.uid);
-      const tenantDocRef = doc(db, "tenants", newTenantId);
-      const branchDocRef = doc(collection(db, "branches"));
+      // Step 3: Create Tenant, Branch, and User documents in Firestore using a transaction
+      await runTransaction(db, async (transaction) => {
+        const newTenantId = `tenant-${firebaseUser.uid}`;
+        const userDocRef = doc(db, "users", firebaseUser.uid);
+        const tenantDocRef = doc(db, "tenants", newTenantId);
+        const branchDocRef = doc(collection(db, "branches"));
 
-      // Prepare documents
-      const newUserDoc: User = {
-        id: firebaseUser.uid,
-        name: data.name,
-        email: data.email,
-        phone: data.phone,
-        role: 'owner',
-        tenant_id: newTenantId,
-        branch_ids: [branchDocRef.id],
-        avatarUrl: `https://picsum.photos/seed/${data.name.split(' ')[0]}/100/100`,
-        subscriptionStatus: 'trial',
-        trialEndsAt: new Date(new Date().setDate(new Date().getDate() + 7)).getTime(), // 7-day trial
-        status: 'active',
-      };
+        const newUserDoc: User = {
+          id: firebaseUser.uid,
+          name: data.name,
+          email: data.email,
+          phone: data.phone,
+          role: 'owner',
+          tenant_id: newTenantId,
+          branch_ids: [branchDocRef.id],
+          avatarUrl: `https://picsum.photos/seed/${data.name.split(' ')[0]}/100/100`,
+          subscriptionStatus: 'trial',
+          trialEndsAt: new Date(new Date().setDate(new Date().getDate() + 7)).getTime(), // 7-day trial
+          status: 'active',
+        };
 
-      const newTenantDoc = {
-        id: newTenantId,
-        name: data.businessName,
-        ownerId: firebaseUser.uid,
-        createdAt: serverTimestamp(),
-      };
+        const newTenantDoc = {
+          id: newTenantId,
+          name: data.businessName,
+          ownerId: firebaseUser.uid,
+          createdAt: serverTimestamp(),
+        };
 
-      const newBranchDoc: Omit<Branch, 'id'> = {
-        tenant_id: newTenantId,
-        name: "Cabang Utama",
-        location: data.businessName,
-        createdAt: serverTimestamp(),
-      };
-
-      // Use a batch write for atomicity
-      const batch = writeBatch(db);
-      batch.set(userDocRef, newUserDoc);
-      batch.set(tenantDocRef, newTenantDoc);
-      batch.set(branchDocRef, newBranchDoc);
-
-      await batch.commit().catch(serverError => {
+        const newBranchDoc: Omit<Branch, 'id'> = {
+          tenant_id: newTenantId,
+          name: "Cabang Utama",
+          location: data.businessName,
+          createdAt: serverTimestamp(),
+          heroImageUrl: `https://picsum.photos/seed/${data.businessName.replace(/\s/g, '')}/1200/400`,
+        };
+        
+        transaction.set(userDocRef, newUserDoc);
+        transaction.set(tenantDocRef, newTenantDoc);
+        transaction.set(branchDocRef, newBranchDoc);
+        
+        localStorage.setItem("active_branch_id", branchDocRef.id);
+      }).catch(serverError => {
         const permissionError = new FirestorePermissionError({
-          path: userDocRef.path,
-          operation: 'create',
-          requestResourceData: newUserDoc,
+            path: `users/${firebaseUser.uid}`,
+            operation: 'create',
+            requestResourceData: "Redacted for brevity",
         });
         errorEmitter.emit('permission-error', permissionError);
-        throw serverError;
+        throw serverError; // Re-throw the original server error
       });
-
-      localStorage.setItem("active_branch_id", branchDocRef.id);
 
       toast({
         title: "Akun Dibuat!",
@@ -147,20 +145,14 @@ export default function SignupPage() {
       router.push("/dashboard");
 
     } catch (error: any) {
-       if (!(error instanceof FirestorePermissionError) && firebaseUser) {
+       if (!(error instanceof FirestorePermissionError)) {
         toast({
             variant: "destructive",
             title: "Pendaftaran Gagal",
             description: error.code === 'auth/email-already-in-use' 
             ? 'Email ini sudah terdaftar. Silakan gunakan email lain atau masuk.'
-            : "Terjadi kesalahan saat menyimpan data. Silakan coba lagi.",
+            : error.message || "Terjadi kesalahan tak terduga.",
         });
-       } else if (!(error instanceof FirestorePermissionError)) {
-         toast({
-            variant: "destructive",
-            title: "Pendaftaran Gagal",
-            description: error.message || "Terjadi kesalahan tak terduga."
-         })
        }
     } finally {
       setIsLoading(false);
