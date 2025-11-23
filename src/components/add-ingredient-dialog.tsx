@@ -17,7 +17,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
   Form,
@@ -199,12 +198,6 @@ export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngred
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogTrigger asChild>
-        <Button>
-          <PlusCircle className="mr-2 h-4 w-4" />
-          Tambah Bahan
-        </Button>
-      </DialogTrigger>
       <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Tambah Bahan Baku Baru</DialogTitle>
@@ -401,4 +394,3 @@ export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngred
     </Dialog>
   );
 }
-

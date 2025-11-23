@@ -125,6 +125,7 @@ export default function InventoryPage() {
       }}
       onSuccess={handleRestockSuccess}
     />
+    <AddIngredientDialog open={isAddIngredientDialogOpen} onOpenChange={setAddIngredientDialogOpen} />
     <div className="space-y-8">
       <div className="flex items-center justify-between">
         <div>
@@ -142,7 +143,10 @@ export default function InventoryPage() {
                     Kelola Kategori
                 </Button>
             </ManageIngredientCategoriesDialog>
-          <AddIngredientDialog open={isAddIngredientDialogOpen} onOpenChange={setAddIngredientDialogOpen} />
+          <Button onClick={() => setAddIngredientDialogOpen(true)}>
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Tambah Bahan
+          </Button>
         </div>
       </div>
 
