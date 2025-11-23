@@ -39,6 +39,7 @@ import { useBranch } from "@/hooks/use-branch";
 import { Checkbox } from "./ui/checkbox";
 import { useUser, useFirestore } from "@/firebase";
 import { doc, getDoc }from "firebase/firestore";
+import { inviteUserServerAction } from "@/server/actions";
 
 
 const inviteSchema = z.object({
@@ -103,19 +104,9 @@ export function InviteUserDialog({ open, onOpenChange }: InviteUserDialogProps) 
     setIsSubmitting(true);
     
     try {
-        const idToken = await user.getIdToken();
-        const response = await fetch('/api/invite-user', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${idToken}`,
-            },
-            body: JSON.stringify({ ...data, tenantId }),
-        });
+        const result = await inviteUserServerAction({ ...data, tenantId });
 
-        const result = await response.json();
-
-        if (response.ok) {
+        if (result.success) {
             toast({
               title: "Pengguna Diundang",
               description: result.message,
@@ -123,7 +114,7 @@ export function InviteUserDialog({ open, onOpenChange }: InviteUserDialogProps) 
             onOpenChange(false);
             form.reset();
         } else {
-            throw new Error(result.message || "Gagal mengundang pengguna.");
+            throw new Error(result.message);
         }
         
     } catch (error: any) {
