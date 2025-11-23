@@ -146,7 +146,7 @@ export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngred
           conversion_factor: data.conversion_factor,
           cost_per_unit: costPerUsageUnit,
           last_purchase_price: total_purchase_price,
-          supplierId: data.supplierId || null,
+          supplierId: data.supplierId === 'none' ? null : data.supplierId,
           min_stock_alert: data.min_stock_alert,
           createdAt: serverTimestamp(),
       });
@@ -361,7 +361,7 @@ export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngred
                       </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                      <SelectItem value="">Tanpa Pemasok</SelectItem>
+                      <SelectItem value="none">Tanpa Pemasok</SelectItem>
                       {suppliers.map((sup) => (
                           <SelectItem key={sup.id} value={sup.id}>
                           {sup.name}
