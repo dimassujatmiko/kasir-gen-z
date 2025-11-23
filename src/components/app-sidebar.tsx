@@ -218,16 +218,6 @@ export function AppSidebar() {
             </div>
           </div>
           <SidebarSeparator />
-          <div className="px-3 py-2 group-data-[collapsible=icon]:hidden">
-              <p className="text-xs text-muted-foreground uppercase font-semibold mb-1">Cabang Aktif</p>
-              <div className="flex items-center gap-2">
-                <Store className="h-5 w-5 text-primary"/>
-                <div>
-                  <p className="font-semibold text-sm">{activeBranch?.name}</p>
-                  <p className="text-xs text-muted-foreground -mt-0.5">{activeBranch?.location}</p>
-                </div>
-              </div>
-          </div>
       </SidebarHeader>
       
       <SidebarContent className="p-2">
