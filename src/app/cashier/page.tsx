@@ -185,10 +185,14 @@ export default function CashierPage() {
     return mockMenuItems.filter(item => {
       const categoryMatch = !selectedCategory || item.category === selectedCategory;
       const searchMatch = item.name.toLowerCase().includes(searchTerm.toLowerCase());
-      if (activeBranch?.id === 'branch-2') {
-         return categoryMatch && searchMatch;
+      
+      // Simulate branch-specific menu availability.
+      // In a real app, this would be based on ingredient stock for the item's recipe in the active branch.
+      if (activeBranch?.id !== 'branch-2' && item.category === 'Juice') {
+        return false;
       }
-      return item.category !== 'Juice' && categoryMatch && searchMatch;
+      
+      return categoryMatch && searchMatch;
     });
   }, [selectedCategory, searchTerm, activeBranch, mockMenuItems]);
 
@@ -369,3 +373,5 @@ export default function CashierPage() {
     </div>
   );
 }
+
+    
