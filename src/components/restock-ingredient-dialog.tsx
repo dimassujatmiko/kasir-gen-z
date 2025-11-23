@@ -61,8 +61,8 @@ export function RestockIngredientDialog({ ingredient, open, onOpenChange, onSucc
   React.useEffect(() => {
     if (ingredient) {
       reset({
-        quantityAdded: undefined,
-        newPurchasePrice: ingredient.last_purchase_price,
+        quantityAdded: '' as any, // Initialize with an empty string to avoid uncontrolled to controlled error
+        newPurchasePrice: ingredient.last_purchase_price || 0,
       });
     }
   }, [ingredient, reset]);
@@ -179,5 +179,3 @@ export function RestockIngredientDialog({ ingredient, open, onOpenChange, onSucc
     </Dialog>
   );
 }
-
-    
