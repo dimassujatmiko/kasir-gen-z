@@ -34,6 +34,7 @@ import { useAuth } from "@/contexts/auth-context";
 const addBranchSchema = z.object({
   name: z.string().min(1, { message: "Nama cabang wajib diisi." }),
   location: z.string().min(1, { message: "Lokasi wajib diisi." }),
+  heroImageUrl: z.string().url({ message: "Harap masukkan URL yang valid." }).optional().or(z.literal('')),
 });
 
 type AddBranchFormValues = z.infer<typeof addBranchSchema>;
@@ -54,6 +55,7 @@ export function AddBranchDialog({ open, onOpenChange, onSuccess }: AddBranchDial
     defaultValues: {
       name: "",
       location: "",
+      heroImageUrl: "",
     },
   });
 
@@ -82,6 +84,7 @@ export function AddBranchDialog({ open, onOpenChange, onSuccess }: AddBranchDial
                 tenant_id: user.tenant_id,
                 name: data.name,
                 location: data.location,
+                heroImageUrl: data.heroImageUrl || null,
                 createdAt: serverTimestamp(),
             });
 
@@ -121,7 +124,7 @@ export function AddBranchDialog({ open, onOpenChange, onSuccess }: AddBranchDial
             Tambah Cabang
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Tambah cabang baru</DialogTitle>
           <DialogDescription>
@@ -156,7 +159,20 @@ export function AddBranchDialog({ open, onOpenChange, onSuccess }: AddBranchDial
                 </FormItem>
               )}
             />
-             <DialogFooter>
+            <FormField
+              control={form.control}
+              name="heroImageUrl"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>URL Gambar Hero (Opsional)</FormLabel>
+                  <FormControl>
+                    <Input type="url" placeholder="https://..." {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+             <DialogFooter className="pt-4">
                 <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Batal</Button>
                 <Button type="submit" disabled={isSubmitting}>
                     {isSubmitting ? "Menyimpan..." : "Tambah Cabang"}

@@ -222,7 +222,7 @@ export default function PublicMenuPage() {
 
       <div className="relative w-full h-64 rounded-xl overflow-hidden my-8 shadow-lg">
         <Image
-            src="https://picsum.photos/seed/coffeeshop/1200/400"
+            src={branch?.heroImageUrl || "https://picsum.photos/seed/coffeeshop/1200/400"}
             alt="Coffee shop atmosphere"
             fill
             className="object-cover"

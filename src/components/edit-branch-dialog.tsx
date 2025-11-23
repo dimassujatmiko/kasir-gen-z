@@ -34,6 +34,7 @@ const editBranchSchema = z.object({
   name: z.string().min(1, { message: "Nama cabang wajib diisi." }),
   location: z.string().min(1, { message: "Lokasi wajib diisi." }),
   receipt_size: z.enum(['58mm', '80mm']).optional(),
+  heroImageUrl: z.string().url({ message: "Harap masukkan URL yang valid." }).optional().or(z.literal('')),
 });
 
 type EditBranchFormValues = z.infer<typeof editBranchSchema>;
@@ -59,6 +60,7 @@ export function EditBranchDialog({ branch, open, onOpenChange, onSuccess }: Edit
         name: branch.name,
         location: branch.location,
         receipt_size: branch.receipt_size || '80mm',
+        heroImageUrl: branch.heroImageUrl || '',
       });
     }
   }, [branch, form]);
@@ -74,6 +76,7 @@ export function EditBranchDialog({ branch, open, onOpenChange, onSuccess }: Edit
             name: data.name,
             location: data.location,
             receipt_size: data.receipt_size,
+            heroImageUrl: data.heroImageUrl || null,
             updatedAt: serverTimestamp(),
         });
 
@@ -131,6 +134,19 @@ export function EditBranchDialog({ branch, open, onOpenChange, onSuccess }: Edit
                   <FormLabel>Lokasi</FormLabel>
                   <FormControl>
                     <Input type="text" placeholder="cth. Tangerang" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+             <FormField
+              control={form.control}
+              name="heroImageUrl"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>URL Gambar Hero (Opsional)</FormLabel>
+                  <FormControl>
+                    <Input type="url" placeholder="https://..." {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
