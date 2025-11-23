@@ -26,6 +26,7 @@ import {
   FileText,
   DollarSign,
   Activity,
+  AlertCircle,
 } from "lucide-react";
 import { useUser } from "@/firebase";
 import {
@@ -129,10 +130,13 @@ const navGroups = {
     },
   ],
   superadmin: [
+    { href: "/admin", icon: LayoutDashboard, label: "Dashboard" },
     { href: "/admin/tenants", icon: Building, label: "Tenants" },
+    { href: "/admin/users", icon: Users, label: "Users"},
     { href: "/admin/billing", icon: FileText, label: "Billing" },
     { href: "/admin/payments", icon: DollarSign, label: "Payments" },
-    { href: "/admin/logs", icon: Activity, label: "Logs" },
+    { href: "/admin/logs", icon: Activity, label: "Activity Logs" },
+    { href: "/admin/errors", icon: AlertCircle, label: "Error Logs" },
   ]
 };
 
@@ -142,10 +146,7 @@ export function AppSidebar() {
   const { activeBranch } = useBranch();
   const [openItems, setOpenItems] = React.useState<string[]>([]);
   
-  // This is a placeholder until we get the real user object from Firebase
-  const currentUser = { role: 'superadmin' };
-
-  if (!currentUser) return null;
+  if (!user) return null;
 
   const isActive = (href: string) => {
     return pathname === href;
@@ -162,7 +163,7 @@ export function AppSidebar() {
   }, [pathname]);
 
   const userHasAccess = (item: { roles?: string[] }) => {
-    return !item.roles || item.roles.includes(currentUser.role);
+    return !item.roles || item.roles.includes(user.role);
   };
   
   const renderNavGroup = (items: (typeof navGroups.main | typeof navGroups.operations | typeof navGroups.management | typeof navGroups.setup)[number][]) => {
@@ -235,7 +236,7 @@ export function AppSidebar() {
       </SidebarHeader>
       
       <SidebarContent className="p-2">
-        {currentUser.role === 'superadmin' ? (
+        {user.role === 'superadmin' ? (
           <SidebarGroup>
             <SidebarGroupLabel>Super Admin</SidebarGroupLabel>
             <SidebarMenu>
@@ -244,7 +245,7 @@ export function AppSidebar() {
                   <SidebarMenuButton
                     asChild
                     size="lg"
-                    isActive={isActive(item.href)}
+                    isActive={isParentActive(item.href)}
                     tooltip={item.label}
                   >
                     <Link href={item.href}>

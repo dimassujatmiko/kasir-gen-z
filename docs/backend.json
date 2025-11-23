@@ -98,35 +98,6 @@
         "email"
       ]
     },
-    "Menu": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Menu",
-      "type": "object",
-      "description": "Represents a menu for a tenant.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the menu."
-        },
-        "tenantId": {
-          "type": "string",
-          "description": "Reference to Tenant. (Relationship: Tenant 1:N Menu)"
-        },
-        "name": {
-          "type": "string",
-          "description": "The name of the menu."
-        },
-        "description": {
-          "type": "string",
-          "description": "Description of the menu."
-        }
-      },
-      "required": [
-        "id",
-        "tenantId",
-        "name"
-      ]
-    },
     "MenuItem": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "MenuItem",
@@ -290,22 +261,6 @@
             {
               "name": "userId",
               "description": "The unique identifier of the user."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/menus/{menuId}",
-        "definition": {
-          "entityName": "Menu",
-          "schema": {
-            "$ref": "#/backend/entities/Menu"
-          },
-          "description": "Stores menu information. Includes denormalized 'tenantId' for authorization independence.",
-          "params": [
-            {
-              "name": "menuId",
-              "description": "The unique identifier of the menu."
             }
           ]
         }
