@@ -109,6 +109,12 @@ export function AddMenuItemDialog({ open, onOpenChange, categories, recipes }: A
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogTrigger asChild>
+        <Button>
+          <PlusCircle className="mr-2 h-4 w-4" />
+          Tambah Item
+        </Button>
+      </DialogTrigger>
       <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Tambah item menu baru</DialogTitle>

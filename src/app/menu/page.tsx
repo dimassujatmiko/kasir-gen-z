@@ -166,7 +166,7 @@ export default function MenuPage() {
                 onOpenChange={setAddDialogOpen} 
                 categories={categories}
                 recipes={recipes}
-                />
+              />
           </div>
         </div>
 
