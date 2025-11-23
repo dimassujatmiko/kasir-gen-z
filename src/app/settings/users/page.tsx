@@ -37,7 +37,6 @@ import { collection, query, where, onSnapshot, doc, getDoc } from "firebase/fire
 import { useFirestore, useUser } from "@/firebase";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { useToast } from "@/hooks/use-toast";
-import { deleteUserServerAction } from "@/server/actions";
 
 const roleVariant: Record<UserRole, "default" | "secondary" | "outline"> = {
     owner: "default",
@@ -140,16 +139,26 @@ export default function UsersPage() {
     if (!deleteTarget || !user) return;
 
     try {
-      const result = await deleteUserServerAction(deleteTarget.id);
-
-      if (result.success) {
-        toast({
-          title: "Pengguna Dihapus",
-          description: result.message,
+        const idToken = await user.getIdToken();
+        const response = await fetch('/api/delete-user', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${idToken}`,
+            },
+            body: JSON.stringify({ uid: deleteTarget.id }),
         });
-      } else {
-        throw new Error(result.message);
-      }
+
+        const result = await response.json();
+
+        if (response.ok) {
+            toast({
+                title: "Pengguna Dihapus",
+                description: result.message,
+            });
+        } else {
+            throw new Error(result.message);
+        }
     } catch (error: any) {
       console.error("Error deleting user: ", error);
       toast({

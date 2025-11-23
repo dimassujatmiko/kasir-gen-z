@@ -39,7 +39,6 @@ import { useBranch } from "@/hooks/use-branch";
 import { Checkbox } from "./ui/checkbox";
 import { useUser, useFirestore } from "@/firebase";
 import { doc, getDoc }from "firebase/firestore";
-import { inviteUserServerAction } from "@/server/actions";
 
 
 const inviteSchema = z.object({
@@ -104,9 +103,19 @@ export function InviteUserDialog({ open, onOpenChange }: InviteUserDialogProps) 
     setIsSubmitting(true);
     
     try {
-        const result = await inviteUserServerAction({ ...data, tenantId });
+        const idToken = await user.getIdToken();
+        const response = await fetch('/api/invite-user', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${idToken}`
+            },
+            body: JSON.stringify({ ...data, tenantId }),
+        });
 
-        if (result.success) {
+        const result = await response.json();
+
+        if (response.ok) {
             toast({
               title: "Pengguna Diundang",
               description: result.message,
