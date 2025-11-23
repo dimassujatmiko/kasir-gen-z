@@ -40,8 +40,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <AppSidebar />
         <SidebarInset>
           <AppHeader />
-          <main className="flex-1 p-3 sm:p-6 lg:p-8 overflow-y-auto">
-            <div className="max-w-screen-2xl mx-auto">
+          <main className="flex-1 p-3 sm:p-6 lg:p-8 overflow-y-auto h-screen">
+            <div className="max-w-screen-2xl mx-auto h-full">
               {!activeBranch ? (
                  <div className="flex h-[calc(100vh-10rem)] w-full items-center justify-center">
                     <div className="flex flex-col items-center gap-4 text-center">
@@ -61,5 +61,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
     
 
+
+    
 
     
