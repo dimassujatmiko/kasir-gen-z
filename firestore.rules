@@ -163,8 +163,9 @@ service cloud.firestore {
     match /branches/{branchId} {
       allow get: if isSignedIn();
       allow list: if isSignedIn();
-      // Allow create if the user is a member of the tenant they are creating the branch for.
-      allow create: if userIsMemberOfTenant(request.resource.data.tenant_id);
+      // Allow create if the user is a member of the tenant, OR if they are creating a tenant where they are the owner.
+      allow create: if userIsMemberOfTenant(request.resource.data.tenant_id) || 
+                      get(/databases/$(database)/documents/tenants/$(request.resource.data.tenant_id)).data.ownerId == request.auth.uid;
       allow update: if resource != null && userIsMemberOfTenant(resource.data.tenant_id);
       allow delete: if resource != null && userIsMemberOfTenant(resource.data.tenant_id);
     }
