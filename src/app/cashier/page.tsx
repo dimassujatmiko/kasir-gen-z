@@ -342,7 +342,7 @@ export default function CashierPage() {
       {/* Menu Items Column */}
       <div className="md:col-span-7 flex flex-col h-full">
         <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-sm pt-4 pb-2">
-          <div className="space-y-4">
+          <div className="space-y-4 px-1">
             <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                 <Input
@@ -360,8 +360,8 @@ export default function CashierPage() {
               }}
               className="w-full"
             >
-              <CarouselContent>
-                <CarouselItem className="basis-auto">
+              <CarouselContent className="-ml-1">
+                <CarouselItem className="basis-auto pl-1">
                   <Button
                     variant={!selectedCategory ? 'default' : 'outline'}
                     onClick={() => setSelectedCategory(null)}
@@ -370,7 +370,7 @@ export default function CashierPage() {
                   </Button>
                 </CarouselItem>
                 {menuCategories.map((category) => (
-                  <CarouselItem key={category.id} className="basis-auto">
+                  <CarouselItem key={category.id} className="basis-auto pl-1">
                     <Button
                       variant={selectedCategory === category.name ? 'default' : 'outline'}
                       onClick={() => setSelectedCategory(category.name)}
