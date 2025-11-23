@@ -7,7 +7,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import Link from "next/link";
-
+import { initiateEmailSignIn } from "@/firebase";
+import { useUser, useAuth } from "@/firebase/provider";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -20,8 +21,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { initiateEmailSignIn } from "@/firebase";
-import { useUser, useAuth } from "@/firebase/provider";
+import { FirebaseError } from "firebase/app";
 
 const loginSchema = z.object({
   email: z.string().email({ message: "Silakan masukkan alamat email yang valid." }),
@@ -32,7 +32,7 @@ type LoginFormValues = z.infer<typeof loginSchema>;
 
 export default function LoginPage() {
   const auth = useAuth();
-  const { user } = useUser();
+  const { user, userError, isUserLoading } = useUser();
   const router = useRouter();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = React.useState(false);
@@ -46,25 +46,40 @@ export default function LoginPage() {
   });
 
   React.useEffect(() => {
-    if (user) {
+    if (!isUserLoading && user) {
       router.push("/dashboard");
     }
-  }, [user, router]);
+  }, [user, isUserLoading, router]);
 
-  const onSubmit = async (data: LoginFormValues) => {
-    setIsLoading(true);
-    try {
-      initiateEmailSignIn(auth, data.email, data.password);
-    } catch (error) {
+  React.useEffect(() => {
+    if (userError) {
+      let description = "Terjadi kesalahan. Silakan coba lagi.";
+      if (userError instanceof FirebaseError) {
+        if (userError.code === 'auth/invalid-credential' || userError.code === 'auth/user-not-found' || userError.code === 'auth/wrong-password') {
+          description = "Email atau kata sandi yang Anda masukkan salah.";
+        }
+      }
       toast({
         variant: "destructive",
         title: "Gagal Masuk",
-        description: (error as Error).message,
+        description,
       });
-    } finally {
       setIsLoading(false);
     }
+  }, [userError, toast]);
+
+  const onSubmit = async (data: LoginFormValues) => {
+    setIsLoading(true);
+    initiateEmailSignIn(auth, data.email, data.password);
   };
+
+  if (isUserLoading || (!isUserLoading && user)) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center">
+        <p>Memuat...</p>
+      </div>
+    );
+  }
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center p-4 bg-muted/40">

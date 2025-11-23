@@ -2,9 +2,9 @@
 "use client";
 
 import * as React from "react";
-import { collection, onSnapshot, query, where } from "firebase/firestore";
+import { collection, onSnapshot, query, where, doc, getDoc } from "firebase/firestore";
 import { useUser, useFirestore } from "@/firebase";
-import type { Branch } from "@/lib/types";
+import type { Branch, User } from "@/lib/types";
 
 interface BranchContextType {
   availableBranches: Branch[];
@@ -24,14 +24,32 @@ export function useBranch(): BranchContextType {
   const [isLoading, setIsLoading] = React.useState(true);
 
   const fetchBranches = React.useCallback(async (force = false) => {
-    if ((isAuthLoading && !force) || !user || !firestore) return;
+    if ((isAuthLoading && !force) || !user || !firestore) {
+      if (!isAuthLoading) {
+        setIsLoading(false);
+      }
+      return;
+    }
 
     setIsLoading(true);
 
-    if (user.branch_ids && user.branch_ids.length > 0) {
+    // Fetch the full user profile from Firestore to get branch_ids
+    const userDocRef = doc(firestore, "users", user.uid);
+    const userDocSnap = await getDoc(userDocRef);
+
+    if (!userDocSnap.exists()) {
+      console.error("User profile document not found in Firestore.");
+      setIsLoading(false);
+      return;
+    }
+
+    const userData = userDocSnap.data() as User;
+    const branchIds = userData.branch_ids;
+
+    if (branchIds && branchIds.length > 0) {
       const q = query(
         collection(firestore, "branches"),
-        where("__name__", "in", user.branch_ids)
+        where("__name__", "in", branchIds)
       );
 
       const unsubscribe = onSnapshot(q, (querySnapshot) => {
@@ -42,7 +60,7 @@ export function useBranch(): BranchContextType {
         
         let initialBranch: Branch | undefined;
 
-        if (storedBranchId && user.branch_ids.includes(storedBranchId)) {
+        if (storedBranchId && branchIds.includes(storedBranchId)) {
             initialBranch = branches.find(b => b.id === storedBranchId);
         }
         
@@ -77,9 +95,17 @@ export function useBranch(): BranchContextType {
   }, [user, isAuthLoading, firestore]);
 
   React.useEffect(() => {
-    const unsub = fetchBranches();
+    let unsubscribe: (() => void) | undefined;
+    fetchBranches().then(unsub => {
+      if (unsub) {
+        unsubscribe = unsub;
+      }
+    });
+
     return () => {
-        unsub?.then(u => u && u());
+        if (unsubscribe) {
+          unsubscribe();
+        }
     }
   }, [fetchBranches]);
 

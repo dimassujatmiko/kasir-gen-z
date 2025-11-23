@@ -7,7 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import Link from "next/link";
-
+import { doc, setDoc, runTransaction, collection, serverTimestamp, getDoc, updateProfile, writeBatch } from "firebase/firestore";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -20,14 +20,15 @@ import {
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { useUser, useAuth } from "@/firebase/provider";
+import { useUser, useAuth, useFirestore } from "@/firebase/provider";
 import { createUserWithEmailAndPassword } from "firebase/auth";
+import type { User, Branch } from "@/lib/types";
+
 
 const signupSchema = z.object({
   name: z.string().min(1, { message: "Nama wajib diisi." }),
   businessName: z.string().min(1, { message: "Nama bisnis wajib diisi." }),
   email: z.string().email({ message: "Silakan masukkan alamat email yang valid." }),
-  phone: z.string().min(1, { message: "Nomor telepon wajib diisi." }),
   password: z.string().min(8, { message: "Kata sandi minimal 8 karakter." }),
 });
 
@@ -35,6 +36,7 @@ type SignupFormValues = z.infer<typeof signupSchema>;
 
 export default function SignupPage() {
   const auth = useAuth();
+  const db = useFirestore();
   const { user } = useUser();
   const router = useRouter();
   const { toast } = useToast();
@@ -46,7 +48,6 @@ export default function SignupPage() {
       name: "",
       businessName: "",
       email: "",
-      phone: "",
       password: "",
     },
   });
@@ -60,23 +61,81 @@ export default function SignupPage() {
   const onSubmit = async (data: SignupFormValues) => {
     setIsLoading(true);
     try {
-      // This is a simplified signup flow. In a real app, you'd have more complex logic,
-      // especially for handling tenants, branches, and roles.
-      await createUserWithEmailAndPassword(auth, data.email, data.password);
+      // Step 1: Create user in Firebase Auth
+      const userCredential = await createUserWithEmailAndPassword(auth, data.email, data.password);
+      const firebaseUser = userCredential.user;
+
+      if (!firebaseUser) {
+        throw new Error("Gagal membuat pengguna di Firebase Auth.");
+      }
       
-      // The onAuthStateChanged listener in the provider will handle fetching user profile
-      // and redirecting.
+      // Step 2: Update Firebase Auth profile
+      await updateProfile(firebaseUser, {
+        displayName: data.name,
+        photoURL: `https://picsum.photos/seed/${data.name.split(' ')[0]}/100/100`
+      });
       
-      router.push("/dashboard");
+      // Step 3: Create Tenant, Branch, and User documents in Firestore
+      const newTenantId = `tenant-${firebaseUser.uid}`;
+      const userDocRef = doc(db, "users", firebaseUser.uid);
+      const tenantDocRef = doc(db, "tenants", newTenantId);
+      const branchDocRef = doc(collection(db, "branches"));
+
+      // Prepare documents
+      const newUserDoc: User = {
+        id: firebaseUser.uid,
+        name: data.name,
+        email: data.email,
+        role: 'owner',
+        tenant_id: newTenantId,
+        branch_ids: [branchDocRef.id],
+        avatarUrl: `https://picsum.photos/seed/${data.name.split(' ')[0]}/100/100`,
+        subscriptionStatus: 'trial',
+        trialEndsAt: new Date(new Date().setDate(new Date().getDate() + 7)).getTime(), // 7-day trial
+        status: 'active',
+      };
+
+      const newTenantDoc = {
+        id: newTenantId,
+        name: data.businessName,
+        ownerId: firebaseUser.uid,
+        createdAt: serverTimestamp(),
+      };
+
+      const newBranchDoc: Omit<Branch, 'id'> = {
+        tenant_id: newTenantId,
+        name: "Cabang Utama",
+        location: data.businessName,
+        createdAt: serverTimestamp(),
+      };
+
+      // Use a batch write for atomicity
+      const batch = writeBatch(db);
+      batch.set(userDocRef, newUserDoc);
+      batch.set(tenantDocRef, newTenantDoc);
+      batch.set(branchDocRef, newBranchDoc);
+
+      await batch.commit();
+
+      // Set the newly created branch as active for the new user
+      localStorage.setItem("active_branch_id", branchDocRef.id);
+
       toast({
         title: "Akun Dibuat!",
-        description: "Selamat datang di dasbor baru Anda.",
+        description: `Selamat datang, ${data.name}! Bisnis Anda "${data.businessName}" telah dibuat.`,
       });
-    } catch (error) {
+      
+      // The onAuthStateChanged listener will handle the redirect.
+      // We can also redirect manually if needed.
+      router.push("/dashboard");
+
+    } catch (error: any) {
       toast({
         variant: "destructive",
         title: "Pendaftaran Gagal",
-        description: (error as Error).message,
+        description: error.code === 'auth/email-already-in-use' 
+          ? 'Email ini sudah terdaftar. Silakan gunakan email lain atau masuk.'
+          : error.message,
       });
     } finally {
       setIsLoading(false);
@@ -138,19 +197,6 @@ export default function SignupPage() {
                     </FormItem>
                   )}
                 />
-                 <FormField
-                  control={form.control}
-                  name="phone"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Nomor Telepon</FormLabel>
-                      <FormControl>
-                        <Input placeholder="cth. 081234567890" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
                 <FormField
                   control={form.control}
                   name="password"
@@ -170,8 +216,9 @@ export default function SignupPage() {
               </form>
             </Form>
           </CardContent>
-          <CardFooter className="text-center text-sm text-muted-foreground">
-            Sudah punya akun? <Link href="/" className="underline ml-1">Masuk</Link>
+          <CardFooter className="flex justify-center text-sm text-muted-foreground">
+             <p>Sudah punya akun?</p>
+             <Link href="/" className="underline ml-1">Masuk</Link>
           </CardFooter>
         </Card>
       </div>
