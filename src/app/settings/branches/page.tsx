@@ -31,11 +31,14 @@ import { useRouter } from "next/navigation";
 import { AddBranchDialog } from "@/components/add-branch-dialog";
 import type { Branch } from "@/lib/types";
 import { useBranch } from "@/contexts/branch-context";
+import { EditBranchDialog } from "@/components/edit-branch-dialog";
 
 export default function BranchesPage() {
   const { user } = useAuth();
   const router = useRouter();
   const [isAddBranchDialogOpen, setAddBranchDialogOpen] = React.useState(false);
+  const [isEditBranchDialogOpen, setEditBranchDialogOpen] = React.useState(false);
+  const [selectedBranch, setSelectedBranch] = React.useState<Branch | null>(null);
   const { availableBranches, refreshBranches } = useBranch();
 
   React.useEffect(() => {
@@ -56,6 +59,11 @@ export default function BranchesPage() {
     }
   }
 
+  const handleEditClick = (branch: Branch) => {
+    setSelectedBranch(branch);
+    setEditBranchDialogOpen(true);
+  }
+
   return (
       <div className="space-y-8">
         <div className="flex items-center justify-between">
@@ -74,6 +82,13 @@ export default function BranchesPage() {
           />
         </div>
 
+        <EditBranchDialog
+          branch={selectedBranch}
+          open={isEditBranchDialogOpen}
+          onOpenChange={setEditBranchDialogOpen}
+          onSuccess={handleSuccess}
+        />
+
         <Card>
           <CardHeader>
             <CardTitle>Cabang Anda</CardTitle>
@@ -87,6 +102,7 @@ export default function BranchesPage() {
                 <TableRow>
                   <TableHead>Nama Cabang</TableHead>
                   <TableHead>Lokasi</TableHead>
+                  <TableHead>Ukuran Struk</TableHead>
                   <TableHead>
                     <span className="sr-only">Aksi</span>
                   </TableHead>
@@ -97,6 +113,7 @@ export default function BranchesPage() {
                   <TableRow key={branch.id}>
                     <TableCell className="font-medium">{branch.name}</TableCell>
                     <TableCell>{branch.location}</TableCell>
+                    <TableCell>{branch.receipt_size || 'Default (80mm)'}</TableCell>
                     <TableCell className="text-right">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -107,11 +124,11 @@ export default function BranchesPage() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuLabel>Aksi</DropdownMenuLabel>
-                          <DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => handleEditClick(branch)}>
                               <Edit className="mr-2 h-4 w-4" />
                               <span>Ubah</span>
                           </DropdownMenuItem>
-                          <DropdownMenuItem className="text-destructive focus:text-destructive">
+                          <DropdownMenuItem className="text-destructive focus:text-destructive" disabled>
                               <Trash2 className="mr-2 h-4 w-4" />
                               <span>Hapus</span>
                           </DropdownMenuItem>
@@ -122,7 +139,7 @@ export default function BranchesPage() {
                 ))}
                  {availableBranches.length === 0 && (
                     <TableRow>
-                        <TableCell colSpan={3} className="text-center h-24">
+                        <TableCell colSpan={4} className="text-center h-24">
                             Tidak ada cabang yang ditemukan.
                         </TableCell>
                     </TableRow>

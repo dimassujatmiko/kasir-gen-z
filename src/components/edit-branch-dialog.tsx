@@ -1,0 +1,180 @@
+
+"use client";
+
+import * as React from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import * as z from "zod";
+import { doc, updateDoc, serverTimestamp } from "firebase/firestore";
+import { db } from "@/lib/firebase";
+
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { useToast } from "@/hooks/use-toast";
+import { Branch } from "@/lib/types";
+import { RadioGroup, RadioGroupItem } from "./ui/radio-group";
+
+const editBranchSchema = z.object({
+  name: z.string().min(1, { message: "Nama cabang wajib diisi." }),
+  location: z.string().min(1, { message: "Lokasi wajib diisi." }),
+  receipt_size: z.enum(['58mm', '80mm']).optional(),
+});
+
+type EditBranchFormValues = z.infer<typeof editBranchSchema>;
+
+interface EditBranchDialogProps {
+  branch: Branch | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSuccess?: () => void;
+}
+
+export function EditBranchDialog({ branch, open, onOpenChange, onSuccess }: EditBranchDialogProps) {
+  const { toast } = useToast();
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
+  
+  const form = useForm<EditBranchFormValues>({
+    resolver: zodResolver(editBranchSchema),
+  });
+
+  React.useEffect(() => {
+    if (branch) {
+      form.reset({
+        name: branch.name,
+        location: branch.location,
+        receipt_size: branch.receipt_size || '80mm',
+      });
+    }
+  }, [branch, form]);
+
+  const onSubmit = async (data: EditBranchFormValues) => {
+    if (!branch) return;
+
+    setIsSubmitting(true);
+    
+    try {
+        const branchRef = doc(db, "branches", branch.id);
+        await updateDoc(branchRef, {
+            name: data.name,
+            location: data.location,
+            receipt_size: data.receipt_size,
+            updatedAt: serverTimestamp(),
+        });
+
+        toast({
+            title: "Cabang Diperbarui",
+            description: `Informasi untuk cabang ${data.name} telah diperbarui.`,
+        });
+        
+        onSuccess?.();
+        onOpenChange(false);
+
+    } catch (error) {
+        console.error("Error updating branch:", error);
+        toast({
+            variant: "destructive",
+            title: "Gagal Memperbarui Cabang",
+            description: "Terjadi kesalahan saat menyimpan data. Silakan coba lagi.",
+        });
+    } finally {
+        setIsSubmitting(false);
+    }
+  };
+
+  if (!branch) return null;
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Ubah Cabang: {branch.name}</DialogTitle>
+          <DialogDescription>
+            Perbarui detail untuk cabang ini.
+          </DialogDescription>
+        </DialogHeader>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Nama Cabang</FormLabel>
+                  <FormControl>
+                    <Input placeholder="cth. Kafe Gading Serpong" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="location"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Lokasi</FormLabel>
+                  <FormControl>
+                    <Input type="text" placeholder="cth. Tangerang" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="receipt_size"
+              render={({ field }) => (
+                <FormItem className="space-y-3">
+                  <FormLabel>Ukuran Kertas Struk</FormLabel>
+                  <FormControl>
+                    <RadioGroup
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                      className="flex space-x-4"
+                    >
+                      <FormItem className="flex items-center space-x-2 space-y-0">
+                        <FormControl>
+                          <RadioGroupItem value="58mm" />
+                        </FormControl>
+                        <FormLabel className="font-normal">58mm</FormLabel>
+                      </FormItem>
+                      <FormItem className="flex items-center space-x-2 space-y-0">
+                        <FormControl>
+                          <RadioGroupItem value="80mm" />
+                        </FormControl>
+                        <FormLabel className="font-normal">80mm</FormLabel>
+                      </FormItem>
+                    </RadioGroup>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+             <DialogFooter className="pt-4">
+                <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Batal</Button>
+                <Button type="submit" disabled={isSubmitting}>
+                    {isSubmitting ? "Menyimpan..." : "Simpan Perubahan"}
+                </Button>
+            </DialogFooter>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
+  );
+}
