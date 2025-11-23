@@ -226,7 +226,7 @@ export default function OrdersPage() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>ID Pesanan</TableHead>
+                    <TableHead>No.</TableHead>
                     <TableHead>Pelanggan</TableHead>
                     <TableHead>Meja</TableHead>
                     <TableHead>Status</TableHead>
@@ -241,10 +241,10 @@ export default function OrdersPage() {
                            Memuat data pesanan...
                         </TableCell>
                     </TableRow>
-                  ) : filteredOrders.map((order) => (
+                  ) : filteredOrders.map((order, index) => (
                     <TableRow key={order.id} onClick={() => handleOrderRowClick(order)} className="cursor-pointer">
                       <TableCell className="font-medium">
-                        {order.id.split("-")[0]}...
+                        #{orders.length - index}
                       </TableCell>
                       <TableCell>{order.customerName}</TableCell>
                       <TableCell>{getTableName(order.tableId)}</TableCell>
@@ -279,7 +279,7 @@ export default function OrdersPage() {
             <div className="md:hidden space-y-4">
               {isLoading ? (
                   <p className="text-center text-muted-foreground py-10">Memuat data pesanan...</p>
-              ) : filteredOrders.map((order) => (
+              ) : filteredOrders.map((order, index) => (
                 <Card key={order.id} onClick={() => handleOrderRowClick(order)} className="cursor-pointer">
                   <CardHeader>
                     <div className="flex justify-between items-start">
@@ -294,7 +294,7 @@ export default function OrdersPage() {
                      <CardDescription>{getTableName(order.tableId)} &bull; {order.createdAt.toLocaleDateString()}</CardDescription>
                   </CardHeader>
                   <CardContent className="flex justify-between items-center">
-                    <p className="text-sm text-muted-foreground">ID: {order.id.split("-")[0]}...</p>
+                    <p className="text-sm text-muted-foreground">No. #{orders.length - index}</p>
                     <p className="font-semibold text-lg">{formatCurrency(order.total)}</p>
                   </CardContent>
                 </Card>
