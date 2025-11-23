@@ -126,4 +126,10 @@ export function TableOrdersDialog({
               {index < orders.length - 1 && <Separator className="mt-4" />}
             </div>
           )) : (
-            <p className="text-center text-muted-foreground py-8">Tidak ada pesanan aktif
+            <p className="text-center text-muted-foreground py-8">Tidak ada pesanan aktif</p>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
