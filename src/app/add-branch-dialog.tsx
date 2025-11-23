@@ -30,9 +30,9 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { Textarea } from "./ui/textarea";
+import { Textarea } from "@/components/ui/textarea";
 import { useImageUploader } from "@/hooks/use-image-uploader";
-import { Progress } from "./ui/progress";
+import { Progress } from "@/components/ui/progress";
 
 const addBranchSchema = z.object({
   name: z.string().min(1, { message: "Nama cabang wajib diisi." }),

@@ -34,10 +34,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Textarea } from "./ui/textarea";
+import { Textarea } from "@/components/ui/textarea";
 import { MenuCategory, MenuItem, Recipe } from "@/lib/types";
 import { useImageUploader } from "@/hooks/use-image-uploader";
-import { Progress } from "./ui/progress";
+import { Progress } from "@/components/ui/progress";
 import Image from "next/image";
 import { ImageIcon } from "lucide-react";
 

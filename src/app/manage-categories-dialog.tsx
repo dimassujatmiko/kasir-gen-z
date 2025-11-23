@@ -38,7 +38,7 @@ import { MenuCategory } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
 import { addDoc, collection, serverTimestamp, doc, deleteDoc, updateDoc, onSnapshot, query, where } from "firebase/firestore";
 import { useFirestore, useUser } from "@/firebase";
-import { ConfirmationDialog } from "./ui/confirmation-dialog";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 
 const categorySchema = z.object({
   name: z.string().min(2, { message: "Nama kategori minimal 2 karakter." }),

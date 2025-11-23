@@ -34,7 +34,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Textarea } from "./ui/textarea";
+import { Textarea } from "@/components/ui/textarea";
 import { MenuCategory, MenuItem, Recipe } from "@/lib/types";
 
 const editMenuItemSchema = z.object({

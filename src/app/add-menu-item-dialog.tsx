@@ -35,10 +35,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Textarea } from "./ui/textarea";
+import { Textarea } from "@/components/ui/textarea";
 import { MenuCategory, Recipe } from "@/lib/types";
 import { useImageUploader } from "@/hooks/use-image-uploader";
-import { Progress } from "./ui/progress";
+import { Progress } from "@/components/ui/progress";
 import Image from "next/image";
 
 const addMenuItemSchema = z.object({

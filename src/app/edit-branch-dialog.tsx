@@ -32,7 +32,7 @@ import { Branch } from "@/lib/types";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
 import { useImageUploader } from "@/hooks/use-image-uploader";
-import { Progress } from "./ui/progress";
+import { Progress } from "@/components/ui/progress";
 import { ImageIcon } from "lucide-react";
 
 const editBranchSchema = z.object({

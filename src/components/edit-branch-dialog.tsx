@@ -30,7 +30,7 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { Branch } from "@/lib/types";
 import { RadioGroup, RadioGroupItem } from "./ui/radio-group";
-import { Textarea } from "./ui/textarea";
+import { Textarea } from "@/components/ui/textarea";
 
 const editBranchSchema = z.object({
   name: z.string().min(1, { message: "Nama cabang wajib diisi." }),
