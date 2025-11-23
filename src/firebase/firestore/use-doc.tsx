@@ -83,6 +83,7 @@ export function useDoc<T = any>(
 
         // trigger global error propagation
         errorEmitter.emit('permission-error', contextualError);
+        return;
       }
     );
 
