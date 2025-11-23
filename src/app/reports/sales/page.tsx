@@ -42,7 +42,7 @@ import { Badge } from "@/components/ui/badge";
 import { Order, OrderStatus, MenuItem } from "@/lib/types";
 import { useBranch } from "@/contexts/branch-context";
 import { useAuth } from "@/contexts/auth-context";
-import { collection, onSnapshot, query, where } from "firebase/firestore";
+import { collection, onSnapshot, query, where, orderBy } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 
 const statusVariant: Record<
@@ -73,7 +73,8 @@ export default function SalesReportPage() {
       collection(db, "orders"), 
       where("branch_id", "==", activeBranch.id),
       where("createdAt", ">=", date.from),
-      where("createdAt", "<=", date.to)
+      where("createdAt", "<=", date.to),
+      orderBy("createdAt", "desc")
     );
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
@@ -337,7 +338,7 @@ export default function SalesReportPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>ID Pesanan</TableHead>
+                <TableHead>No. Pesanan</TableHead>
                 <TableHead>Pelanggan</TableHead>
                 <TableHead>Tanggal</TableHead>
                 <TableHead>Status</TableHead>
@@ -345,9 +346,9 @@ export default function SalesReportPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {completedOrders.map((order) => (
+              {completedOrders.map((order, index) => (
                 <TableRow key={order.id}>
-                  <TableCell className="font-medium">{order.id.substring(0, 7)}</TableCell>
+                  <TableCell className="font-medium">#{orders.length - index}</TableCell>
                   <TableCell>{order.customerName}</TableCell>
                   <TableCell>{format(order.createdAt, 'PP')}</TableCell>
                   <TableCell>
