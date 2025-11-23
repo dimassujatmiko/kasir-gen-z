@@ -25,6 +25,8 @@ import { ReceiptDialog } from "@/components/receipt-dialog";
 import { useBranch } from "@/contexts/branch-context";
 import { collection, query, where, onSnapshot, orderBy } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { Input } from "@/components/ui/input";
+import { Search } from "lucide-react";
 
 const statusVariant: Record<
   OrderStatus,
@@ -53,6 +55,7 @@ export default function OrdersPage() {
   const [orders, setOrders] = React.useState<Order[]>([]);
   const [tables, setTables] = React.useState<TableType[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
+  const [searchTerm, setSearchTerm] = React.useState("");
 
   React.useEffect(() => {
     if (!activeBranch) {
@@ -93,6 +96,17 @@ export default function OrdersPage() {
         unsubOrders();
     };
   }, [activeBranch]);
+
+  const filteredOrders = React.useMemo(() => {
+    if (!searchTerm) {
+      return orders;
+    }
+    return orders.filter(
+      (order) =>
+        order.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        order.id.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  }, [orders, searchTerm]);
 
 
   const getTableName = (tableId: string | undefined) => {
@@ -186,12 +200,25 @@ export default function OrdersPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="font-headline text-2xl">
-              Pesanan Terkini
-            </CardTitle>
-            <CardDescription>
-              Daftar pesanan terbaru di {activeBranch?.name}.
-            </CardDescription>
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div>
+                <CardTitle className="font-headline text-2xl">
+                  Pesanan Terkini
+                </CardTitle>
+                <CardDescription>
+                  Daftar pesanan terbaru di {activeBranch?.name}.
+                </CardDescription>
+              </div>
+              <div className="relative sm:w-64">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                <Input
+                  placeholder="Cari nama atau ID pesanan..."
+                  className="pl-10"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
+              </div>
+            </div>
           </CardHeader>
           <CardContent>
             {/* Desktop Table */}
@@ -214,7 +241,7 @@ export default function OrdersPage() {
                            Memuat data pesanan...
                         </TableCell>
                     </TableRow>
-                  ) : orders.map((order) => (
+                  ) : filteredOrders.map((order) => (
                     <TableRow key={order.id} onClick={() => handleOrderRowClick(order)} className="cursor-pointer">
                       <TableCell className="font-medium">
                         {order.id.split("-")[0]}...
@@ -237,10 +264,10 @@ export default function OrdersPage() {
                       </TableCell>
                     </TableRow>
                   ))}
-                  {!isLoading && orders.length === 0 && (
+                  {!isLoading && filteredOrders.length === 0 && (
                       <TableRow>
                           <TableCell colSpan={6} className="text-center h-24">
-                              Tidak ada pesanan untuk cabang ini.
+                              {searchTerm ? "Pesanan tidak ditemukan." : "Tidak ada pesanan untuk cabang ini."}
                           </TableCell>
                       </TableRow>
                   )}
@@ -252,7 +279,7 @@ export default function OrdersPage() {
             <div className="md:hidden space-y-4">
               {isLoading ? (
                   <p className="text-center text-muted-foreground py-10">Memuat data pesanan...</p>
-              ) : orders.map((order) => (
+              ) : filteredOrders.map((order) => (
                 <Card key={order.id} onClick={() => handleOrderRowClick(order)} className="cursor-pointer">
                   <CardHeader>
                     <div className="flex justify-between items-start">
@@ -272,9 +299,9 @@ export default function OrdersPage() {
                   </CardContent>
                 </Card>
               ))}
-               {!isLoading && orders.length === 0 && (
+               {!isLoading && filteredOrders.length === 0 && (
                   <div className="text-center py-10">
-                      <p className="text-muted-foreground">Tidak ada pesanan untuk cabang ini.</p>
+                      <p className="text-muted-foreground">{searchTerm ? "Pesanan tidak ditemukan." : "Tidak ada pesanan untuk cabang ini."}</p>
                   </div>
               )}
             </div>
