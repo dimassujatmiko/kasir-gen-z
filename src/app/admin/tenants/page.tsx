@@ -18,7 +18,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useFirestore } from "@/firebase";
-import { collection, getDocs, doc, getDoc } from "firebase/firestore";
+import { collection, onSnapshot } from "firebase/firestore";
 import type { User, SubscriptionStatus } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { MoreHorizontal } from "lucide-react";
@@ -43,42 +43,44 @@ const statusVariant: Record<SubscriptionStatus, "default" | "secondary" | "destr
 }
 
 export default function AdminTenantsPage() {
-    const [tenants, setTenants] = useState<TenantWithDetails[]>([]);
+    const [tenants, setTenants] = useState<Tenant[]>([]);
+    const [users, setUsers] = useState<User[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const db = useFirestore();
 
     useEffect(() => {
-        const fetchTenantsAndOwners = async () => {
-            if (!db) return;
-            setIsLoading(true);
-            try {
-                const tenantsSnapshot = await getDocs(collection(db, "tenants"));
-                const tenantsData = tenantsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Tenant));
+        if (!db) return;
+        setIsLoading(true);
 
-                const tenantsWithDetails = await Promise.all(
-                    tenantsData.map(async (tenant) => {
-                        let owner: User | null = null;
-                        if (tenant.ownerId) {
-                            const ownerDoc = await getDoc(doc(db, "users", tenant.ownerId));
-                            if (ownerDoc.exists()) {
-                                owner = { id: ownerDoc.id, ...ownerDoc.data() } as User;
-                            }
-                        }
-                        return { ...tenant, owner };
-                    })
-                );
-                
-                setTenants(tenantsWithDetails);
+        const unsubTenants = onSnapshot(collection(db, "tenants"), (snapshot) => {
+            const tenantsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Tenant));
+            setTenants(tenantsData);
+        }, (error) => {
+            console.error("Error fetching tenants:", error);
+            setIsLoading(false);
+        });
+        
+        const unsubUsers = onSnapshot(collection(db, "users"), (snapshot) => {
+            const usersData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
+            setUsers(usersData);
+            setIsLoading(false);
+        }, (error) => {
+            console.error("Error fetching users:", error);
+            setIsLoading(false);
+        });
 
-            } catch (error) {
-                console.error("Error fetching tenants:", error);
-            } finally {
-                setIsLoading(false);
-            }
+        return () => {
+            unsubTenants();
+            unsubUsers();
         };
-
-        fetchTenantsAndOwners();
     }, [db]);
+
+    const tenantsWithDetails = React.useMemo(() => {
+        return tenants.map(tenant => {
+            const owner = users.find(u => u.id === tenant.ownerId) || null;
+            return { ...tenant, owner };
+        });
+    }, [tenants, users]);
   
   return (
     <div className="space-y-8">
@@ -116,8 +118,8 @@ export default function AdminTenantsPage() {
                             Memuat data tenant...
                         </TableCell>
                     </TableRow>
-                ) : tenants.length > 0 ? (
-                    tenants.map(tenant => (
+                ) : tenantsWithDetails.length > 0 ? (
+                    tenantsWithDetails.map(tenant => (
                         <TableRow key={tenant.id}>
                             <TableCell className="font-medium">{tenant.name}</TableCell>
                             <TableCell>
