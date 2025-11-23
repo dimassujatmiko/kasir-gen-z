@@ -3,15 +3,15 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@/contexts/auth-context";
+import { useUser } from "@/firebase";
 import { SidebarProvider, Sidebar, SidebarInset } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { AppHeader } from "@/components/app-header";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useBranch } from "@/contexts/branch-context";
+import { useBranch } from "@/hooks/use-branch";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
-  const { user, isLoading: isAuthLoading } = useAuth();
+  const { user, isUserLoading: isAuthLoading } = useUser();
   const { activeBranch, isLoading: isBranchLoading } = useBranch();
   const router = useRouter();
 
@@ -58,10 +58,3 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     </SidebarProvider>
   );
 }
-
-    
-
-
-    
-
-    

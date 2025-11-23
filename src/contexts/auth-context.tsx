@@ -12,7 +12,7 @@ import {
   sendPasswordResetEmail,
   type User as FirebaseUser,
 } from "firebase/auth";
-import { doc, setDoc, getDoc, serverTimestamp, runTransaction, collection } from "firebase/firestore";
+import { doc, setDoc, getDoc, serverTimestamp, runTransaction, collection, query, where, getDocs, updateDoc } from "firebase/firestore";
 import type { User, Branch, SubscriptionStatus } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
 
@@ -97,41 +97,71 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!firebaseUser) {
         throw new Error("Gagal membuat pengguna.");
       }
-      
-      const newTenantId = `tenant-${firebaseUser.uid}`;
-      const trialEndsAt = new Date();
-      trialEndsAt.setDate(trialEndsAt.getDate() + 7);
-      
-      await runTransaction(db, async (transaction) => {
+
+      // Check if an invited user document already exists
+      const usersRef = collection(db, "users");
+      const q = query(usersRef, where("email", "==", email), where("status", "==", "invited"));
+      const querySnapshot = await getDocs(q);
+
+      if (!querySnapshot.empty) {
+        // Invited user exists, update their document
+        const invitedUserDoc = querySnapshot.docs[0];
         const userDocRef = doc(db, "users", firebaseUser.uid);
-        const newBranchRef = doc(collection(db, "branches"));
-
-        const newUser: Omit<User, 'id'> = {
-            name,
-            email,
-            phone,
-            role: 'owner',
-            tenant_id: newTenantId,
-            branch_ids: [newBranchRef.id],
-            avatarUrl: `https://picsum.photos/seed/${name.split(' ')[0]}/100/100`,
-            subscriptionStatus: 'trial',
-            trialEndsAt: trialEndsAt.getTime(),
-        };
         
-        const newBranch: Omit<Branch, 'id'> = {
-            tenant_id: newTenantId,
-            name: businessName,
-            location: 'Cabang Utama'
-        };
+        // We need to delete the placeholder doc and create a new one with the correct ID
+        await runTransaction(db, async (transaction) => {
+            const existingData = invitedUserDoc.data();
+            transaction.delete(invitedUserDoc.ref);
+            transaction.set(userDocRef, {
+                ...existingData,
+                id: firebaseUser.uid,
+                name,
+                phone,
+                status: 'active', // Update status to active
+                createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp(),
+            });
+        });
+        
+        const updatedUserData = (await getDoc(userDocRef)).data() as Omit<User, 'id'>;
+        setUser({ id: firebaseUser.uid, ...updatedUserData });
 
-        transaction.set(userDocRef, { ...newUser, createdAt: serverTimestamp() });
-        transaction.set(newBranchRef, { ...newBranch, createdAt: serverTimestamp() });
+      } else {
+        // This is a new owner registration
+        const newTenantId = `tenant-${firebaseUser.uid}`;
+        const trialEndsAt = new Date();
+        trialEndsAt.setDate(trialEndsAt.getDate() + 7);
+        
+        await runTransaction(db, async (transaction) => {
+          const userDocRef = doc(db, "users", firebaseUser.uid);
+          const newBranchRef = doc(collection(db, "branches"));
 
-        const fullUser = { id: firebaseUser.uid, ...newUser };
-        setUser(fullUser);
-        localStorage.setItem("active_branch_id", newBranchRef.id);
-      });
+          const newUser: Omit<User, 'id'> = {
+              name,
+              email,
+              phone,
+              role: 'owner',
+              tenant_id: newTenantId,
+              branch_ids: [newBranchRef.id],
+              avatarUrl: `https://picsum.photos/seed/${name.split(' ')[0]}/100/100`,
+              subscriptionStatus: 'trial',
+              trialEndsAt: trialEndsAt.getTime(),
+          };
+          
+          const newBranch: Omit<Branch, 'id'> = {
+              tenant_id: newTenantId,
+              name: businessName,
+              location: 'Cabang Utama'
+          };
 
+          transaction.set(userDocRef, { ...newUser, createdAt: serverTimestamp() });
+          transaction.set(newBranchRef, { ...newBranch, createdAt: serverTimestamp() });
+
+          const fullUser = { id: firebaseUser.uid, ...newUser };
+          setUser(fullUser);
+          localStorage.setItem("active_branch_id", newBranchRef.id);
+        });
+      }
   };
 
   const logout = async () => {

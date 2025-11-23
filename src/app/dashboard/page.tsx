@@ -23,7 +23,7 @@ import { TableOrdersDialog } from "@/components/table-orders-dialog";
 import { useBranch } from "@/contexts/branch-context";
 import { isToday, subDays, format, eachDayOfInterval } from "date-fns";
 import { collection, query, where, onSnapshot } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { useFirestore } from "@/firebase";
 
 const chartConfig = {
   sales: {
@@ -42,6 +42,7 @@ const statusColor: Record<OrderStatus | 'empty', string> = {
 
 export default function DashboardPage() {
   const { user } = useAuth();
+  const db = useFirestore();
   const { activeBranch } = useBranch();
   const [selectedTable, setSelectedTable] = React.useState<Table | null>(null);
 
@@ -87,7 +88,7 @@ export default function DashboardPage() {
       unsubTables();
       unsubOrders();
     };
-  }, [activeBranch]);
+  }, [activeBranch, db]);
 
 
   const dashboardStats = React.useMemo(() => {
@@ -145,7 +146,6 @@ export default function DashboardPage() {
     <TableOrdersDialog 
         table={selectedTable}
         orders={selectedTableOrders}
-        menuItems={mockMenuItems}
         open={!!selectedTable}
         onOpenChange={(open) => {
             if (!open) {

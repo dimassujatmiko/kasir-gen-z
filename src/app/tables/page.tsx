@@ -3,7 +3,7 @@
 
 import React from "react";
 import { collection, query, where, onSnapshot, doc, deleteDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { useFirestore } from "@/firebase";
 import { MoreHorizontal, Edit, Trash2, QrCode } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -41,6 +41,7 @@ export default function TablesPage() {
   const { user } = useAuth();
   const { activeBranch } = useBranch();
   const router = useRouter();
+  const db = useFirestore();
   const { toast } = useToast();
   const [selectedTableForQr, setSelectedTableForQr] = React.useState<TableType | null>(null);
   const [isAddTableDialogOpen, setAddTableDialogOpen] = React.useState(false);
@@ -71,7 +72,7 @@ export default function TablesPage() {
     });
 
     return () => unsubscribe();
-  }, [activeBranch]);
+  }, [activeBranch, db]);
 
 
   if (!user || (user.role !== 'owner' && user.role !== 'admin')) {

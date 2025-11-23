@@ -15,7 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatCurrency } from "@/lib/utils";
 import { type MenuItem, type MenuCategory, type Branch, type OrderItem as OrderItemType } from "@/lib/types";
 import { collection, query, where, getDocs, doc, getDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { useFirestore } from "@/firebase";
 import { Button } from "@/components/ui/button";
 import { Carousel, CarouselContent, CarouselItem } from "@/components/ui/carousel";
 import { Input } from "@/components/ui/input";
@@ -44,6 +44,7 @@ export default function PublicMenuPage() {
   const branchId = searchParams.get("branch");
   const tableName = searchParams.get("table");
   const { toast } = useToast();
+  const db = useFirestore();
 
   const [menuItems, setMenuItems] = React.useState<MenuItem[]>([]);
   const [categories, setCategories] = React.useState<MenuCategory[]>([]);
@@ -109,7 +110,7 @@ export default function PublicMenuPage() {
     };
 
     fetchMenuData();
-  }, [tenantId, branchId]);
+  }, [tenantId, branchId, db]);
 
   const handleAddItem = (item: MenuItem) => {
     setOrderItems((prevItems) => {

@@ -30,7 +30,7 @@ import { useAuth } from "@/contexts/auth-context";
 import { useRouter } from "next/navigation";
 import { Supplier } from "@/lib/types";
 import { collection, onSnapshot, query, where, doc, deleteDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { useFirestore } from "@/firebase";
 import { AddSupplierDialog } from "@/components/add-supplier-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
@@ -39,6 +39,7 @@ import { useToast } from "@/hooks/use-toast";
 export default function SuppliersPage() {
   const { user, isAuthLoading } = useAuth();
   const router = useRouter();
+  const db = useFirestore();
   const { toast } = useToast();
   const [suppliers, setSuppliers] = React.useState<Supplier[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
@@ -71,7 +72,7 @@ export default function SuppliersPage() {
     });
 
     return () => unsubscribe();
-  }, [user?.tenant_id, isAuthLoading]);
+  }, [user?.tenant_id, isAuthLoading, db]);
 
 
   if (isAuthLoading) {

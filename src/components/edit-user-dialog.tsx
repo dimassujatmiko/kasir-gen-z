@@ -5,6 +5,8 @@ import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
+import { doc, updateDoc } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -75,26 +77,33 @@ export function EditUserDialog({ userToEdit, open, onOpenChange, onUserUpdate }:
 
     setIsSubmitting(true);
 
-    const updatedUser: User = {
-        ...userToEdit,
-        role: data.role,
-        branch_ids: data.branchIds,
-    };
+    try {
+        const userRef = doc(db, "users", userToEdit.id);
+        await updateDoc(userRef, {
+            role: data.role,
+            branch_ids: data.branchIds,
+        });
 
-    // In a real app, you would save this to your database.
-    console.log("Memperbarui pengguna:", updatedUser);
-    
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    toast({
-      title: "Pengguna Diperbarui",
-      description: `Peran dan akses cabang ${userToEdit.name} telah diperbarui.`,
-    });
-    
-    onUserUpdate(updatedUser);
-    setIsSubmitting(false);
-    onOpenChange(false);
+        toast({
+          title: "Pengguna Diperbarui",
+          description: `Peran dan akses cabang ${userToEdit.name} telah diperbarui.`,
+        });
+        
+        // The onSnapshot listener in the parent page will handle the UI update.
+        // onUserUpdate is kept for potential optimistic updates in the future.
+        onUserUpdate({ ...userToEdit, role: data.role, branch_ids: data.branchIds });
+
+        onOpenChange(false);
+    } catch (error) {
+        console.error("Error updating user:", error);
+        toast({
+            variant: "destructive",
+            title: "Gagal Memperbarui",
+            description: "Terjadi kesalahan saat memperbarui data pengguna.",
+        });
+    } finally {
+        setIsSubmitting(false);
+    }
   };
   
   if (!userToEdit) return null;
@@ -199,5 +208,4 @@ export function EditUserDialog({ userToEdit, open, onOpenChange, onUserUpdate }:
     </Dialog>
   );
 }
-
     

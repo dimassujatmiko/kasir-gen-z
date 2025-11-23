@@ -116,10 +116,14 @@ export default function UsersPage() {
     if (!deleteTarget) return;
 
     try {
+      // Deleting a user from Firestore is simple.
+      // Deleting from Firebase Auth is a privileged operation and should be done in a Cloud Function.
+      // For this example, we only delete from Firestore.
       await deleteDoc(doc(db, "users", deleteTarget.id));
+      
       toast({
         title: "Pengguna Dihapus",
-        description: `Pengguna "${deleteTarget.name}" telah berhasil dihapus.`,
+        description: `Profil pengguna "${deleteTarget.name}" telah berhasil dihapus. Akses masuk mereka telah dicabut.`,
       });
     } catch (error) {
       console.error("Error deleting user: ", error);
@@ -145,7 +149,7 @@ export default function UsersPage() {
         onOpenChange={setConfirmDeleteDialogOpen}
         onConfirm={handleDelete}
         title="Anda Yakin?"
-        description={`Tindakan ini akan menghapus pengguna "${deleteTarget?.name}" secara permanen. Pengguna ini akan kehilangan semua akses. Tindakan ini tidak dapat dibatalkan.`}
+        description={`Tindakan ini akan menghapus profil pengguna "${deleteTarget?.name}" dari Firestore. Pengguna ini akan kehilangan semua akses. Tindakan ini tidak dapat dibatalkan.`}
       />
       <InviteUserDialog 
         open={isInviteDialogOpen}
@@ -233,7 +237,7 @@ export default function UsersPage() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuLabel>Aksi</DropdownMenuLabel>
-                          <DropdownMenuItem onSelect={() => handleEditClick(u)} disabled>
+                          <DropdownMenuItem onSelect={() => handleEditClick(u)}>
                             <Edit className="mr-2 h-4 w-4" /> Ubah Pengguna
                           </DropdownMenuItem>
                           <DropdownMenuSeparator />

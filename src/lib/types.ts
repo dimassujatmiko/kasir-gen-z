@@ -6,6 +6,7 @@
 export type UserRole = 'owner' | 'admin' | 'hr' | 'kasir' | 'barista' | 'waiter';
 
 export type SubscriptionStatus = 'trial' | 'active' | 'expired';
+export type UserStatus = 'invited' | 'active';
 
 // A "tenant" is a single business entity (e.g., a specific coffeeshop brand) that subscribes to your application.
 export interface User {
@@ -22,6 +23,7 @@ export interface User {
   salary?: number;
   subscriptionStatus?: SubscriptionStatus;
   trialEndsAt?: number; // Unix timestamp
+  status?: UserStatus;
 }
 
 export interface Branch {

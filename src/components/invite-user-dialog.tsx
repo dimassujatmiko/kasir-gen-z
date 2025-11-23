@@ -6,6 +6,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { PlusCircle } from "lucide-react";
+import { addDoc, collection, serverTimestamp } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -89,25 +91,42 @@ export function InviteUserDialog({ open, onOpenChange }: InviteUserDialogProps) 
 
 
   const onSubmit = async (data: InviteFormValues) => {
+    if (!user || !user.tenant_id) {
+        toast({ variant: "destructive", title: "Error", description: "Tidak ada sesi pengguna atau ID tenant." });
+        return;
+    }
     setIsSubmitting(true);
-    // In a real app, you would send an invitation email or add the user to a database.
-    console.log("Mengundang pengguna:", data);
     
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    toast({
-      title: "Undangan Terkirim",
-      description: `Undangan telah dikirim ke ${data.email}.`,
-    });
-    setIsSubmitting(false);
-    onOpenChange(false);
-    form.reset();
+    try {
+        await addDoc(collection(db, "users"), {
+            email: data.email,
+            role: data.role,
+            branch_ids: data.branchIds,
+            tenant_id: user.tenant_id,
+            status: "invited", // Mark as invited
+            createdAt: serverTimestamp(),
+            // Default placeholder values, user will update on first login
+            name: data.email.split('@')[0], 
+            avatarUrl: `https://picsum.photos/seed/${data.email}/100/100`,
+        });
+
+        toast({
+          title: "Pengguna Diundang",
+          description: `Pengguna untuk ${data.email} telah dibuat. Mereka harus mendaftar menggunakan email ini untuk mendapatkan akses.`,
+        });
+        setIsSubmitting(false);
+        onOpenChange(false);
+        form.reset();
+    } catch (error) {
+        console.error("Error inviting user: ", error);
+        toast({ variant: "destructive", title: "Gagal Mengundang", description: "Terjadi kesalahan saat menyimpan data undangan." });
+        setIsSubmitting(false);
+    }
   };
   
   const descriptionText = user?.role === 'owner' 
     ? "Undang anggota baru dan tugaskan mereka ke satu atau lebih cabang." 
-    : `Undang anggota baru ke ${activeBranch?.name}. Mereka akan menerima email untuk mengatur akun mereka.`;
+    : `Undang anggota baru ke ${activeBranch?.name}. Mereka harus mendaftar dengan email yang sama untuk mendapatkan akses.`;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -225,5 +244,3 @@ export function InviteUserDialog({ open, onOpenChange }: InviteUserDialogProps) 
     </Dialog>
   );
 }
-
-    

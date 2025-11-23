@@ -24,7 +24,7 @@ import { useAuth } from "@/contexts/auth-context";
 import { useRouter } from "next/navigation";
 import { useBranch } from "@/contexts/branch-context";
 import { collection, doc, onSnapshot, query, updateDoc, where } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { useFirestore } from "@/firebase";
 
 
 const statusStyles: Record<OrderStatus, { variant: "secondary" | "outline"; className: string, icon: React.ReactNode }> = {
@@ -120,6 +120,7 @@ function OrderCard({ order, onStatusChange, tables, menuItems }: { order: Order,
 export default function KitchenDisplayPage() {
     const { toast } = useToast();
     const { user } = useAuth();
+    const db = useFirestore();
     const { activeBranch } = useBranch();
     const router = useRouter();
     const [orders, setOrders] = React.useState<Order[]>([]);
@@ -172,7 +173,7 @@ export default function KitchenDisplayPage() {
 
         return () => unsubs.forEach(unsub => unsub());
 
-    }, [user?.tenant_id, activeBranch?.id]);
+    }, [user?.tenant_id, activeBranch?.id, db]);
 
     
     React.useEffect(() => {

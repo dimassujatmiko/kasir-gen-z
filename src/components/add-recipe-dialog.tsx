@@ -37,7 +37,7 @@ import { Separator } from "@/components/ui/separator";
 import { Ingredient } from "@/lib/types";
 import { useAuth } from "@/contexts/auth-context";
 import { useBranch } from "@/contexts/branch-context";
-import { addDoc, collection, onSnapshot, query, serverTimestamp, where } from "firebase/firestore";
+import { addDocumentNonBlocking, collection, onSnapshot, query, serverTimestamp, where } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 
 const recipeSchema = z.object({
@@ -95,7 +95,7 @@ export function AddRecipeDialog({ open, onOpenChange }: AddRecipeDialogProps) {
     setIsSubmitting(true);
     
     try {
-        await addDoc(collection(db, "recipes"), {
+        addDocumentNonBlocking(collection(db, "recipes"), {
             ...data,
             tenant_id: user.tenant_id,
             createdAt: serverTimestamp(),

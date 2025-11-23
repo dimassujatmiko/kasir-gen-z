@@ -40,7 +40,7 @@ import { useAuth } from "@/contexts/auth-context";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useBranch } from "@/contexts/branch-context";
 import { collection, query, where, onSnapshot, addDoc, serverTimestamp, orderBy } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { useFirestore } from "@/firebase";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Carousel, CarouselContent, CarouselItem } from "@/components/ui/carousel";
 import { cn } from "@/lib/utils";
@@ -193,6 +193,7 @@ export default function CashierPage() {
   const router = useRouter();
   const { toast } = useToast();
   const { user } = useAuth();
+  const db = useFirestore();
   const { activeBranch } = useBranch();
   const { addNotification } = useNotification();
   
@@ -255,7 +256,7 @@ export default function CashierPage() {
 
     return () => unsubs.forEach(unsub => unsub());
 
-  }, [user, activeBranch]);
+  }, [user, activeBranch, db]);
 
 
   const handleAddItem = (item: MenuItem) => {
@@ -456,6 +457,7 @@ export default function CashierPage() {
         activeBranch={activeBranch}
         change={change > 0 ? change : 0}
         cashReceived={Number(cashReceived)}
+        orderNumber={lastCompletedOrder ? parseInt(lastCompletedOrder.id.substring(0, 6), 16) : undefined}
     />
     <PaymentSuccessDialog
         open={isPaymentSuccessDialogOpen}
