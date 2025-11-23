@@ -2,19 +2,22 @@
 import * as React from "react"
 
 import { cn } from "@/lib/utils"
+import GlassSurface from "./GlassSurface"
 
 const Card = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) => (
-  <div
-    ref={ref}
-    className={cn(
-      "rounded-lg border bg-card/90 text-card-foreground shadow-sm backdrop-blur-lg dark:bg-card/75",
-      className
-    )}
-    {...props}
-  />
+>(({ className, children, ...props }, ref) => (
+  <div ref={ref} className={cn("rounded-lg border bg-card text-card-foreground shadow-sm bg-transparent border-none", className)} {...props}>
+     <GlassSurface
+        className="border border-border/80 h-full"
+        borderRadius={10}
+        backgroundOpacity={0.05}
+        blur={10}
+      >
+        {children}
+      </GlassSurface>
+  </div>
 ))
 Card.displayName = "Card"
 

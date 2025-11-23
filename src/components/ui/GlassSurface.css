@@ -1,0 +1,36 @@
+
+.glass-surface {
+    position: relative;
+    overflow: hidden;
+}
+
+.glass-surface__filter {
+    position: absolute;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+}
+
+.glass-surface__content {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    z-index: 1;
+}
+
+/* Fallback for browsers that don't support SVG filters in backdrop-filter (Safari, Firefox) */
+.glass-surface--fallback {
+    backdrop-filter: blur(var(--glass-fallback-blur));
+    background-color: var(--glass-fallback-bg);
+}
+
+/* For browsers that support it (Chrome, Edge) */
+.glass-surface--svg {
+    backdrop-filter: var(--filter-id) saturate(var(--glass-saturation));
+    background-color: hsla(0, 0%, 100%, var(--glass-frost));
+}
+
+/* Ensure the background is slightly visible for the effect */
+.dark .glass-surface--svg {
+    background-color: hsla(0, 0%, 0%, var(--glass-frost));
+}
