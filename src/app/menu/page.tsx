@@ -118,7 +118,7 @@ export default function MenuPage() {
                     <Skeleton className="h-10 w-32" />
                 </div>
             </div>
-            <div className="grid grid-cols-2 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
                 {Array.from({ length: 4 }).map((_, i) => (
                     <Card key={i} className="flex flex-col">
                         <CardHeader className="p-0">
@@ -193,7 +193,7 @@ export default function MenuPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {isLoading ? (
             Array.from({ length: 4 }).map((_, i) => (
               <Card key={i} className="flex flex-col">
