@@ -103,7 +103,15 @@ export default function InventoryPage() {
     });
 
     const unsubMovements = onSnapshot(movementsQuery, snapshot => {
-      setStockMovements(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data(), createdAt: doc.data().createdAt.toDate() } as StockMovement)));
+      const movementsData = snapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          ...data,
+          createdAt: data.createdAt ? data.createdAt.toDate() : new Date(),
+        } as StockMovement;
+      });
+      setStockMovements(movementsData);
     });
 
     const unsubSuppliers = onSnapshot(suppliersQuery, snapshot => {
