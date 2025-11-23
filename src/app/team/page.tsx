@@ -33,6 +33,8 @@ import { InviteUserDialog } from "@/components/invite-user-dialog";
 import { useBranch } from "@/contexts/branch-context";
 import { useAuth } from "@/contexts/auth-context";
 import { useRouter } from "next/navigation";
+import { collection, query, where, onSnapshot } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 
 const roleVariant: Record<UserRole, "default" | "secondary" | "outline"> = {
     owner: "default",
@@ -50,12 +52,33 @@ export default function TeamPage() {
   const { activeBranch } = useBranch();
   const [isInviteDialogOpen, setInviteDialogOpen] = React.useState(false);
   const [users, setUsers] = React.useState<User[]>([]);
+  const [isLoading, setIsLoading] = React.useState(true);
 
   React.useEffect(() => {
     if (user && !['owner', 'admin', 'hr'].includes(user.role)) {
       router.push('/dashboard');
     }
   }, [user, router]);
+
+  React.useEffect(() => {
+    if (!user?.tenant_id) {
+        setIsLoading(false);
+        return;
+    };
+    
+    setIsLoading(true);
+
+    const usersQuery = query(collection(db, "users"), where("tenant_id", "==", user.tenant_id));
+    
+    const unsubUsers = onSnapshot(usersQuery, (snapshot) => {
+      const usersData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
+      setUsers(usersData);
+      setIsLoading(false);
+    });
+
+    return () => unsubUsers();
+  }, [user?.tenant_id]);
+
 
   const branchUsers = React.useMemo(() => {
     if (!activeBranch) return [];
@@ -101,7 +124,13 @@ export default function TeamPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {branchUsers.map((user) => (
+                {isLoading ? (
+                    <TableRow>
+                        <TableCell colSpan={3} className="h-24 text-center">
+                            Memuat data tim...
+                        </TableCell>
+                    </TableRow>
+                ) : branchUsers.map((user) => (
                   <TableRow key={user.id}>
                     <TableCell className="font-medium">
                       <div className="flex items-center gap-3">
@@ -139,7 +168,7 @@ export default function TeamPage() {
                     </TableCell>
                   </TableRow>
                 ))}
-                {branchUsers.length === 0 && (
+                {!isLoading && branchUsers.length === 0 && (
                     <TableRow>
                         <TableCell colSpan={3} className="text-center h-24">
                             Tidak ada anggota tim untuk cabang ini.
@@ -154,5 +183,3 @@ export default function TeamPage() {
     </>
   );
 }
-
-    

@@ -28,11 +28,13 @@ import {
     DropdownMenuLabel,
     DropdownMenuTrigger,
   } from "@/components/ui/dropdown-menu"
-import { UserRole, User } from "@/lib/types";
+import { UserRole, User, Branch } from "@/lib/types";
 import { InviteUserDialog } from "@/components/invite-user-dialog";
 import { useAuth } from "@/contexts/auth-context";
 import { useRouter } from "next/navigation";
 import { EditUserDialog } from "@/components/edit-user-dialog";
+import { collection, query, where, onSnapshot } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 
 const roleVariant: Record<UserRole, "default" | "secondary" | "outline"> = {
     owner: "default",
@@ -51,6 +53,9 @@ export default function UsersPage() {
   const [isEditDialogOpen, setEditDialogOpen] = React.useState(false);
   const [selectedUser, setSelectedUser] = React.useState<User | null>(null);
   const [users, setUsers] = React.useState<User[]>([]);
+  const [branches, setBranches] = React.useState<Branch[]>([]);
+  const [isLoading, setIsLoading] = React.useState(true);
+
 
   React.useEffect(() => {
     if (user && user.role !== 'owner') {
@@ -58,13 +63,47 @@ export default function UsersPage() {
     }
   }, [user, router]);
   
+  React.useEffect(() => {
+    if (!user?.tenant_id) {
+        setIsLoading(false);
+        return;
+    };
+    
+    setIsLoading(true);
+
+    const usersQuery = query(collection(db, "users"), where("tenant_id", "==", user.tenant_id));
+    const branchesQuery = query(collection(db, "branches"), where("tenant_id", "==", user.tenant_id));
+
+    const unsubUsers = onSnapshot(usersQuery, (snapshot) => {
+      const usersData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
+      setUsers(usersData);
+      setIsLoading(false);
+    });
+
+    const unsubBranches = onSnapshot(branchesQuery, (snapshot) => {
+      const branchesData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Branch));
+      setBranches(branchesData);
+    });
+
+    return () => {
+      unsubUsers();
+      unsubBranches();
+    };
+  }, [user?.tenant_id]);
+
+
+  const getBranchName = (branchId: string) => {
+    return branches.find(b => b.id === branchId)?.name || branchId;
+  }
+  
   const handleEditClick = (userToEdit: User) => {
     setSelectedUser(userToEdit);
     setEditDialogOpen(true);
   }
 
   const handleUpdateUser = (updatedUser: User) => {
-    setUsers(prevUsers => prevUsers.map(u => u.id === updatedUser.id ? updatedUser : u));
+    // This will be handled by the onSnapshot listener, but we can do it optimistically too
+    // setUsers(prevUsers => prevUsers.map(u => u.id === updatedUser.id ? updatedUser : u));
   }
 
   if (!user || user.role !== 'owner') {
@@ -117,7 +156,13 @@ export default function UsersPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {users.map((u) => (
+                {isLoading ? (
+                    <TableRow>
+                        <TableCell colSpan={4} className="h-24 text-center">
+                            Memuat data pengguna...
+                        </TableCell>
+                    </TableRow>
+                ) : users.map((u) => (
                   <TableRow key={u.id}>
                     <TableCell className="font-medium">
                       <div className="flex items-center gap-3">
@@ -140,7 +185,7 @@ export default function UsersPage() {
                     </TableCell>
                      <TableCell>
                         <div className="flex flex-wrap gap-1">
-                            {u.branch_ids.map(id => <Badge key={id} variant="outline">{id}</Badge>)}
+                            {u.branch_ids.map(id => <Badge key={id} variant="outline">{getBranchName(id)}</Badge>)}
                         </div>
                     </TableCell>
                     <TableCell className="text-right">
@@ -161,7 +206,7 @@ export default function UsersPage() {
                     </TableCell>
                   </TableRow>
                 ))}
-                {users.length === 0 && (
+                {!isLoading && users.length === 0 && (
                     <TableRow>
                         <TableCell colSpan={4} className="text-center h-24">
                             Tidak ada pengguna yang ditemukan.
@@ -176,5 +221,3 @@ export default function UsersPage() {
     </>
   );
 }
-
-    
