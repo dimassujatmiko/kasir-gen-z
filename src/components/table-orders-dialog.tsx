@@ -26,7 +26,6 @@ import { formatCurrency } from "@/lib/utils";
 interface TableOrdersDialogProps {
   table: Table | null;
   orders: Order[];
-  menuItems: MenuItem[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -41,7 +40,7 @@ const statusVariant: Record<
   cancelled: "destructive",
 };
 
-function OrderCard({ order, menuItems }: { order: Order, menuItems: MenuItem[] }) {
+function OrderCard({ order }: { order: Order }) {
   const [timeAgo, setTimeAgo] = React.useState(() =>
     formatDistanceToNow(order.createdAt, { addSuffix: true })
   );
@@ -53,10 +52,6 @@ function OrderCard({ order, menuItems }: { order: Order, menuItems: MenuItem[] }
 
     return () => clearInterval(interval);
   }, [order.createdAt]);
-  
-  const getMenuItem = (itemId: string): MenuItem | undefined => {
-    return menuItems.find((item) => item.id === itemId);
-  };
 
   return (
     <>
@@ -64,7 +59,7 @@ function OrderCard({ order, menuItems }: { order: Order, menuItems: MenuItem[] }
         <div className="flex justify-between items-center">
           <h3 className="font-semibold">Pesanan untuk {order.customerName}</h3>
           <Badge variant={statusVariant[order.status]} className="capitalize">
-            {order.status}
+            {order.status.replace('-', ' ')}
           </Badge>
         </div>
         <p className="text-sm text-muted-foreground">
@@ -82,11 +77,10 @@ function OrderCard({ order, menuItems }: { order: Order, menuItems: MenuItem[] }
         </TableHeader>
         <TableBody>
           {order.items.map((item) => {
-            const menuItem = getMenuItem(item.menuItemId);
             return (
-              <TableRow key={item.id}>
+              <TableRow key={item.menuItemId}>
                 <TableCell className="font-medium">
-                  {menuItem?.name || "Item Tidak Dikenal"}
+                  {item.name || "Item Tidak Dikenal"}
                 </TableCell>
                 <TableCell className="text-center">{item.quantity}</TableCell>
                 <TableCell className="text-right">
@@ -108,7 +102,6 @@ function OrderCard({ order, menuItems }: { order: Order, menuItems: MenuItem[] }
 export function TableOrdersDialog({
   table,
   orders,
-  menuItems,
   open,
   onOpenChange,
 }: TableOrdersDialogProps) {
@@ -128,7 +121,7 @@ export function TableOrdersDialog({
         <div className="flex flex-col gap-4 py-4 max-h-[60vh] overflow-y-auto">
           {sortedOrders.length > 0 ? sortedOrders.map((order, index) => (
             <div key={order.id}>
-              <OrderCard order={order} menuItems={menuItems} />
+              <OrderCard order={order} />
               {index < orders.length - 1 && <Separator className="mt-4" />}
             </div>
           )) : (
@@ -139,5 +132,3 @@ export function TableOrdersDialog({
     </Dialog>
   );
 }
-
-    

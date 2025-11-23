@@ -18,7 +18,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import type { Order, OrderStatus, MenuItem, Table } from "@/lib/types";
+import type { Order, OrderStatus } from "@/lib/types";
 import { formatCurrency } from "@/lib/utils";
 import { Separator } from "./ui/separator";
 
@@ -43,19 +43,8 @@ export function OrderDetailsDialog({
   open,
   onOpenChange,
 }: OrderDetailsDialogProps) {
-  const [menuItems, setMenuItems] = React.useState<MenuItem[]>([]);
-  const [tables, setTables] = React.useState<Table[]>([]);
   
   if (!order) return null;
-
-  const getMenuItem = (itemId: string): MenuItem | undefined => {
-    return menuItems.find((item) => item.id === itemId);
-  };
-  
-  const getTableName = (tableId: string | undefined) => {
-    if (!tableId) return "Bawa Pulang";
-    return tables.find((t) => t.id === tableId)?.name || "Meja Tidak Dikenal";
-  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -74,11 +63,11 @@ export function OrderDetailsDialog({
                 </div>
                  <div>
                     <p className="text-muted-foreground">Meja</p>
-                    <p className="font-semibold">{getTableName(order.tableId)}</p>
+                    <p className="font-semibold">{order.tableName || 'Bawa Pulang'}</p>
                 </div>
                  <div>
                     <p className="text-muted-foreground">Status</p>
-                    <Badge variant={statusVariant[order.status]} className="capitalize font-semibold">{order.status}</Badge>
+                    <Badge variant={statusVariant[order.status]} className="capitalize font-semibold">{order.status.replace('-', ' ')}</Badge>
                 </div>
             </div>
 
@@ -91,12 +80,11 @@ export function OrderDetailsDialog({
                 </TableRow>
                 </TableHeader>
                 <TableBody>
-                {order.items.map((item) => {
-                    const menuItem = getMenuItem(item.menuItemId);
+                {order.items.map((item, index) => {
                     return (
-                    <TableRow key={item.id}>
+                    <TableRow key={index}>
                         <TableCell>
-                            <p className="font-medium">{menuItem?.name || "Item Tidak Dikenal"}</p>
+                            <p className="font-medium">{item.name || "Item Tidak Dikenal"}</p>
                             <p className="text-xs text-muted-foreground">{formatCurrency(item.price)}</p>
                         </TableCell>
                         <TableCell className="text-center">{item.quantity}</TableCell>
@@ -117,11 +105,11 @@ export function OrderDetailsDialog({
                     <span>{formatCurrency(order.subtotal)}</span>
                 </div>
                  <div className="flex justify-between items-center">
-                    <span className="text-muted-foreground">Pajak ({order.tax > 0 ? order.tax / order.subtotal * 100 : 11}%)</span>
+                    <span className="text-muted-foreground">Pajak ({order.tax > 0 ? ((order.tax / order.subtotal) * 100).toFixed(0) : 11}%)</span>
                     <span>{formatCurrency(order.tax)}</span>
                 </div>
                  <div className="flex justify-between items-center">
-                    <span className="text-muted-foreground">Servis ({order.serviceCharge > 0 ? order.serviceCharge / order.subtotal * 100 : 5}%)</span>
+                    <span className="text-muted-foreground">Servis ({order.serviceCharge > 0 ? ((order.serviceCharge / order.subtotal) * 100).toFixed(0) : 5}%)</span>
                     <span>{formatCurrency(order.serviceCharge)}</span>
                 </div>
             </div>
@@ -135,5 +123,3 @@ export function OrderDetailsDialog({
     </Dialog>
   );
 }
-
-    

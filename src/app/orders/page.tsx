@@ -23,7 +23,7 @@ import { cn, formatCurrency } from "@/lib/utils";
 import { TableOrdersDialog } from "@/components/table-orders-dialog";
 import { OrderDetailsDialog } from "@/components/order-details-dialog";
 import { useBranch } from "@/contexts/branch-context";
-import { collection, query, where, onSnapshot } from "firebase/firestore";
+import { collection, query, where, onSnapshot, orderBy } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 
 const statusVariant: Record<
@@ -50,27 +50,50 @@ export default function OrdersPage() {
   const [selectedTable, setSelectedTable] = React.useState<TableType | null>(null);
   const [selectedOrder, setSelectedOrder] = React.useState<Order | null>(null);
   
-  const [mockOrders, setMockOrders] = React.useState<Order[]>([]);
+  const [orders, setOrders] = React.useState<Order[]>([]);
   const [tables, setTables] = React.useState<TableType[]>([]);
+  const [isLoading, setIsLoading] = React.useState(true);
 
   React.useEffect(() => {
-    if (!activeBranch) return;
+    if (!activeBranch) {
+        setIsLoading(false);
+        return;
+    }
 
-    const q = query(collection(db, "tables"), where("branch_id", "==", activeBranch.id));
+    setIsLoading(true);
+
+    const tablesQuery = query(collection(db, "tables"), where("branch_id", "==", activeBranch.id));
+    const ordersQuery = query(collection(db, "orders"), where("branch_id", "==", activeBranch.id), orderBy("createdAt", "desc"));
     
-    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+    const unsubTables = onSnapshot(tablesQuery, (querySnapshot) => {
       const tablesData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as TableType));
       setTables(tablesData);
     }, (error) => {
       console.error("Error fetching tables:", error);
     });
+    
+    const unsubOrders = onSnapshot(ordersQuery, (querySnapshot) => {
+        const ordersData = querySnapshot.docs.map(doc => {
+            const data = doc.data();
+            return {
+                id: doc.id,
+                ...data,
+                createdAt: data.createdAt.toDate(),
+            } as Order
+        });
+        setOrders(ordersData);
+        setIsLoading(false);
+    }, (error) => {
+      console.error("Error fetching orders:", error);
+      setIsLoading(false);
+    });
 
-    return () => unsubscribe();
+    return () => {
+        unsubTables();
+        unsubOrders();
+    };
   }, [activeBranch]);
 
-  const branchOrders = React.useMemo(() => {
-    return mockOrders.filter((o) => o.branch_id === activeBranch?.id).sort((a,b) => b.createdAt.getTime() - a.createdAt.getTime());
-  }, [activeBranch, mockOrders]);
 
   const getTableName = (tableId: string | undefined) => {
     if (!tableId) return "Bawa Pulang";
@@ -78,7 +101,7 @@ export default function OrdersPage() {
   };
   
   const getTableOrders = (tableId: string) => {
-    return branchOrders.filter(
+    return orders.filter(
       (order) => order.tableId === tableId && (order.status === "in-progress" || order.status === "pending")
     );
   }
@@ -184,7 +207,13 @@ export default function OrdersPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {branchOrders.map((order) => (
+                  {isLoading ? (
+                     <TableRow>
+                        <TableCell colSpan={6} className="text-center h-24">
+                           Memuat data pesanan...
+                        </TableCell>
+                    </TableRow>
+                  ) : orders.map((order) => (
                     <TableRow key={order.id} onClick={() => handleOrderRowClick(order)} className="cursor-pointer">
                       <TableCell className="font-medium">
                         {order.id.split("-")[0]}...
@@ -196,7 +225,7 @@ export default function OrdersPage() {
                           variant={statusVariant[order.status]}
                           className="capitalize"
                         >
-                          {order.status}
+                          {order.status.replace('-',' ')}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">
@@ -207,7 +236,7 @@ export default function OrdersPage() {
                       </TableCell>
                     </TableRow>
                   ))}
-                  {branchOrders.length === 0 && (
+                  {!isLoading && orders.length === 0 && (
                       <TableRow>
                           <TableCell colSpan={6} className="text-center h-24">
                               Tidak ada pesanan untuk cabang ini.
@@ -220,7 +249,9 @@ export default function OrdersPage() {
             
             {/* Mobile Card List */}
             <div className="md:hidden space-y-4">
-              {branchOrders.map((order) => (
+              {isLoading ? (
+                  <p className="text-center text-muted-foreground py-10">Memuat data pesanan...</p>
+              ) : orders.map((order) => (
                 <Card key={order.id} onClick={() => handleOrderRowClick(order)} className="cursor-pointer">
                   <CardHeader>
                     <div className="flex justify-between items-start">
@@ -229,7 +260,7 @@ export default function OrdersPage() {
                           variant={statusVariant[order.status]}
                           className="capitalize"
                         >
-                          {order.status}
+                          {order.status.replace('-',' ')}
                         </Badge>
                     </div>
                      <CardDescription>{getTableName(order.tableId)} &bull; {order.createdAt.toLocaleDateString()}</CardDescription>
@@ -240,7 +271,7 @@ export default function OrdersPage() {
                   </CardContent>
                 </Card>
               ))}
-               {branchOrders.length === 0 && (
+               {!isLoading && orders.length === 0 && (
                   <div className="text-center py-10">
                       <p className="text-muted-foreground">Tidak ada pesanan untuk cabang ini.</p>
                   </div>
