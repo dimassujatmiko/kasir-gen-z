@@ -40,6 +40,8 @@ import { useToast } from "@/hooks/use-toast";
 import { IngredientCategory, Supplier } from "@/lib/types";
 import { useBranch } from "@/contexts/branch-context";
 import { useAuth } from "@/contexts/auth-context";
+import { formatCurrency } from "@/lib/utils";
+import { Card } from "./ui/card";
 
 const addIngredientSchema = z.object({
   name: z.string().min(1, "Name is required"),
@@ -48,7 +50,7 @@ const addIngredientSchema = z.object({
   purchase_unit: z.string().min(1, "Purchase unit is required"),
   conversion_factor: z.coerce.number().positive("Conversion must be a positive number"),
   initial_purchase_quantity: z.coerce.number().positive("Initial quantity must be a positive number."),
-  total_purchase_price: z.coerce.number().positive("Total price must be a positive number."),
+  price_per_purchase_unit: z.coerce.number().positive("Price must be a positive number."),
   supplierId: z.string().min(1, "Supplier is required"),
   min_stock_alert: z.coerce.number().min(0, "Min stock must be 0 or more"),
 });
@@ -77,11 +79,21 @@ export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngred
       purchase_unit: "",
       conversion_factor: undefined,
       initial_purchase_quantity: undefined,
-      total_purchase_price: undefined,
+      price_per_purchase_unit: undefined,
       supplierId: "",
       min_stock_alert: 10,
     }
   });
+
+  const { watch } = form;
+  const initialPurchaseQuantity = watch("initial_purchase_quantity");
+  const pricePerPurchaseUnit = watch("price_per_purchase_unit");
+  const totalPurchasePrice = React.useMemo(() => {
+    const quantity = initialPurchaseQuantity || 0;
+    const price = pricePerPurchaseUnit || 0;
+    return quantity * price;
+  }, [initialPurchaseQuantity, pricePerPurchaseUnit]);
+
 
   React.useEffect(() => {
     if (!user?.tenant_id) return;
@@ -113,15 +125,17 @@ export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngred
     
     try {
       const batch = writeBatch(db);
+      const total_purchase_price = data.initial_purchase_quantity * data.price_per_purchase_unit;
 
       // Calculate initial stock in usage units
       const initialStock = data.initial_purchase_quantity * data.conversion_factor;
       // Calculate cost per usage unit (HPP)
-      const costPerUsageUnit = data.total_purchase_price / initialStock;
+      const costPerUsageUnit = total_purchase_price / initialStock;
 
       // 1. Create the ingredient document
-      const ingredientRef = collection(db, "ingredients");
-      batch.set(ingredientRef.doc(), {
+      const ingredientColRef = collection(db, "ingredients");
+      const newIngredientRef = doc(ingredientColRef); // Create a reference with a new ID
+      batch.set(newIngredientRef, {
           branch_id: activeBranch.id,
           tenant_id: user.tenant_id,
           name: data.name,
@@ -131,28 +145,30 @@ export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngred
           purchase_unit: data.purchase_unit,
           conversion_factor: data.conversion_factor,
           cost_per_unit: costPerUsageUnit,
-          last_purchase_price: data.total_purchase_price,
+          last_purchase_price: total_purchase_price,
           supplierId: data.supplierId,
           min_stock_alert: data.min_stock_alert,
           createdAt: serverTimestamp(),
       });
 
       // 2. Create an expense record
-      const expenseRef = collection(db, "expenses");
-      batch.set(expenseRef.doc(), {
+      const expenseColRef = collection(db, "expenses");
+      const newExpenseRef = doc(expenseColRef);
+      batch.set(newExpenseRef, {
           date: new Date(),
           category: 'Pembelian Bahan Baku',
           description: `Pembelian awal: ${data.initial_purchase_quantity} ${data.purchase_unit} ${data.name}`,
-          amount: data.total_purchase_price,
+          amount: total_purchase_price,
           branch_id: activeBranch.id,
           tenant_id: user.tenant_id,
           createdAt: serverTimestamp(),
       });
 
       // 3. Create a stock movement record
-      const stockMovementRef = collection(db, "stockMovements");
-      batch.set(stockMovementRef.doc(), {
-          ingredientId: ingredientRef.doc().id,
+      const stockMovementColRef = collection(db, "stockMovements");
+      const newStockMovementRef = doc(stockMovementColRef);
+      batch.set(newStockMovementRef, {
+          ingredientId: newIngredientRef.id,
           userId: user.id,
           type: 'stock-in',
           quantity: initialStock,
@@ -300,7 +316,7 @@ export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngred
                     name="initial_purchase_quantity"
                     render={({ field }) => (
                         <FormItem>
-                        <FormLabel>Initial Purchase Qty</FormLabel>
+                        <FormLabel>Purchase Qty</FormLabel>
                         <FormControl>
                             <Input type="number" placeholder="e.g. 1" {...field} />
                         </FormControl>
@@ -311,19 +327,26 @@ export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngred
                 />
                  <FormField
                     control={form.control}
-                    name="total_purchase_price"
+                    name="price_per_purchase_unit"
                     render={({ field }) => (
                         <FormItem>
-                        <FormLabel>Total Purchase Price (Rp)</FormLabel>
+                        <FormLabel>Price / Purchase Unit</FormLabel>
                         <FormControl>
                             <Input type="number" placeholder="e.g. 200000" {...field} />
                         </FormControl>
-                        <FormDescription>Total price for this purchase.</FormDescription>
+                        <FormDescription>Price for one purchase unit.</FormDescription>
                         <FormMessage />
                         </FormItem>
                     )}
                 />
             </div>
+            <Card className="bg-muted/50 p-4">
+                <div className="flex justify-between items-center">
+                    <p className="text-sm font-medium">Total Purchase Price</p>
+                    <p className="text-sm font-bold">{formatCurrency(totalPurchasePrice)}</p>
+                </div>
+                <p className="text-xs text-muted-foreground mt-1">This amount will be recorded as an expense.</p>
+            </Card>
 
             <FormField
               control={form.control}
