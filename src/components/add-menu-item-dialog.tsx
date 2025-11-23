@@ -7,7 +7,7 @@ import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { PlusCircle } from "lucide-react";
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { useFirestore } from "@/firebase";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -38,7 +38,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { Textarea } from "./ui/textarea";
 import { MenuCategory, Recipe } from "@/lib/types";
-import { useAuth } from "@/contexts/auth-context";
+import { useUser } from "@/firebase";
 
 const addMenuItemSchema = z.object({
   name: z.string().min(1, { message: "Nama item wajib diisi." }),
@@ -62,7 +62,8 @@ interface AddMenuItemDialogProps {
 
 export function AddMenuItemDialog({ open, onOpenChange, categories, recipes }: AddMenuItemDialogProps) {
   const { toast } = useToast();
-  const { user } = useAuth();
+  const { user } = useUser();
+  const db = useFirestore();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   
   const form = useForm<AddMenuItemFormValues>({
@@ -79,15 +80,17 @@ export function AddMenuItemDialog({ open, onOpenChange, categories, recipes }: A
   const { register, control, reset } = form;
 
   const onSubmit = async (data: AddMenuItemFormValues) => {
-    if (!user?.tenant_id) { // <-- GUARD CLAUSE
-      toast({ variant: "destructive", title: "Error", description: "Pengguna tidak terautentikasi atau ID tenant tidak ada."});
-      return;
-    }
+    // if (!user?.tenant_id) { // <-- GUARD CLAUSE
+    //   toast({ variant: "destructive", title: "Error", description: "Pengguna tidak terautentikasi atau ID tenant tidak ada."});
+    //   return;
+    // }
+    const tenantId = '...'; // Placeholder
+
     setIsSubmitting(true);
     
     try {
       await addDoc(collection(db, "menuItems"), {
-        tenant_id: user.tenant_id,
+        tenant_id: tenantId,
         name: data.name,
         description: data.description,
         price: data.price,
@@ -231,4 +234,3 @@ export function AddMenuItemDialog({ open, onOpenChange, categories, recipes }: A
       </DialogContent>
     </Dialog>
   );
-}

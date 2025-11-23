@@ -8,7 +8,7 @@ import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { PlusCircle } from "lucide-react";
 import { doc, runTransaction, collection, serverTimestamp } from "firebase/firestore";
-import { useFirestore } from "@/firebase";
+import { useFirestore, useUser } from "@/firebase";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -30,7 +30,6 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { useAuth } from "@/contexts/auth-context";
 import { Textarea } from "./ui/textarea";
 
 const addBranchSchema = z.object({
@@ -51,7 +50,7 @@ interface AddBranchDialogProps {
 
 export function AddBranchDialog({ open, onOpenChange, onSuccess }: AddBranchDialogProps) {
   const { toast } = useToast();
-  const { user } = useAuth();
+  const { user } = useUser();
   const db = useFirestore();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   
@@ -67,28 +66,31 @@ export function AddBranchDialog({ open, onOpenChange, onSuccess }: AddBranchDial
   });
 
   const onSubmit = async (data: AddBranchFormValues) => {
-    if (!user || user.role !== 'owner') {
-        toast({ variant: "destructive", title: "Akses Ditolak", description: "Hanya pemilik yang dapat membuat cabang baru." });
+    if (!user) {
+        toast({ variant: "destructive", title: "Akses Ditolak", description: "Anda harus masuk untuk membuat cabang baru." });
         return;
     }
+    // TODO: Add role check if needed, maybe get user profile from a different hook
 
     setIsSubmitting(true);
     
     try {
         await runTransaction(db, async (transaction) => {
             const newBranchRef = doc(collection(db, "branches"));
-            const userRef = doc(db, "users", user.id);
+            const userRef = doc(db, "users", user.uid);
 
-            // 1. Baca data pengguna terlebih dahulu (READ FIRST)
             const userDoc = await transaction.get(userRef);
             if (!userDoc.exists()) {
                 throw "Dokumen pengguna tidak ditemukan!";
             }
 
-            // 2. Lakukan semua operasi tulis (WRITE SECOND)
-            // Buat cabang baru
+            const tenantId = userDoc.data().tenant_id;
+            if (!tenantId) {
+                 throw "Tenant ID pengguna tidak ditemukan!";
+            }
+
             transaction.set(newBranchRef, {
-                tenant_id: user.tenant_id,
+                tenant_id: tenantId,
                 name: data.name,
                 location: data.location,
                 phone: data.phone || null,
@@ -97,7 +99,6 @@ export function AddBranchDialog({ open, onOpenChange, onSuccess }: AddBranchDial
                 createdAt: serverTimestamp(),
             });
 
-            // Perbarui branch_ids pemilik
             const currentBranchIds = userDoc.data().branch_ids || [];
             transaction.update(userRef, { 
                 branch_ids: [...currentBranchIds, newBranchRef.id] 

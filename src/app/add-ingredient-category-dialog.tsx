@@ -30,8 +30,8 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { useAuth } from "@/contexts/auth-context";
 import { IngredientCategory } from "@/lib/types";
+import { useUser } from "@/firebase";
 
 const addCategorySchema = z.object({
   name: z.string().min(2, { message: "Nama kategori minimal 2 karakter." }),
@@ -47,7 +47,7 @@ interface AddIngredientCategoryDialogProps {
 
 export function AddIngredientCategoryDialog({ open, onOpenChange, onSuccess }: AddIngredientCategoryDialogProps) {
   const { toast } = useToast();
-  const { user } = useAuth();
+  const { user } = useUser();
   const db = useFirestore();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   
@@ -63,12 +63,13 @@ export function AddIngredientCategoryDialog({ open, onOpenChange, onSuccess }: A
         toast({ variant: "destructive", title: "Kesalahan Autentikasi", description: "Anda harus masuk." });
         return;
     }
+    const tenantId = '...'; // user.tenant_id
     
     setIsSubmitting(true);
     
     try {
         const docRef = await addDoc(collection(db, "ingredientCategories"), {
-            tenant_id: user.tenant_id,
+            tenant_id: tenantId,
             name: data.name,
             createdAt: serverTimestamp(),
         });
@@ -76,7 +77,7 @@ export function AddIngredientCategoryDialog({ open, onOpenChange, onSuccess }: A
         const newCategory: IngredientCategory = {
             id: docRef.id,
             name: data.name,
-            tenant_id: user.tenant_id,
+            tenant_id: tenantId,
         };
 
         toast({

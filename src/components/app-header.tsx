@@ -1,4 +1,3 @@
-
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
@@ -14,13 +13,12 @@ import { Button } from "@/components/ui/button";
 import { LogOut, User as UserIcon, Bell, Moon, Sun, ChevronsUpDown, Store, Check } from "lucide-react";
 import { SidebarTrigger } from "./ui/sidebar";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
-import { useNotification } from "@/contexts/notification-context";
 import { useTheme } from "next-themes";
 import React from "react";
-import { useAuth } from "@/contexts/auth-context";
-import { useBranch } from "@/contexts/branch-context";
+import { useBranch } from "@/hooks/use-branch";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { Skeleton } from "./ui/skeleton";
+import { useUser } from "@/firebase";
 
 function BranchSwitcher() {
     const { availableBranches, activeBranch, setActiveBranch, isLoading } = useBranch();
@@ -72,111 +70,87 @@ function BranchSwitcher() {
 }
 
 export function AppHeader() {
-  const { notifications, markAsRead } = useNotification();
+  const { notifications, markAsRead } = { notifications: [], markAsRead: () => {} }; // useNotification();
   const { setTheme, theme } = useTheme();
-  const { logout, user } = useAuth();
   const router = useRouter();
-  const unreadCount = notifications.filter(n => !n.read).length;
+  const pathname = usePathname();
+  const { signOut, user, isUserLoading } = useUser();
 
-  const getInitials = (name: string) => {
-    if (!name) return "";
-    const names = name.split(" ");
-    if (names.length > 1) {
-      return names[0][0] + names[names.length - 1][0];
-    }
-    return name.substring(0, 2);
+  const onSignOut = async () => {
+    await signOut();
+    router.push("/");
   };
-  
-  if (!user) {
-    return null; // Should not happen in a protected route, but good practice
-  }
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background/90 px-4 backdrop-blur-lg sm:px-6">
-      <SidebarTrigger />
-
-      <BranchSwitcher />
-
-      <div className="flex-1" />
-
-      <Button
-        variant="outline"
-        size="icon"
-        className="h-9 w-9 rounded-full"
-        onClick={() => setTheme(theme === "light" ? "dark" : "light")}
-      >
-        <Sun className="h-5 w-5 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
-        <Moon className="absolute h-5 w-5 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
-        <span className="sr-only">Ganti tema</span>
-      </Button>
-      
-      <Popover onOpenChange={(open) => { if(!open) markAsRead() }}>
-        <PopoverTrigger asChild>
-          <Button variant="outline" size="icon" className="relative h-9 w-9 overflow-visible rounded-full">
-            {unreadCount > 0 && (
-              <span className="absolute -right-1 -top-1 flex h-3 w-3">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-destructive opacity-75"></span>
-                <span className="relative inline-flex h-3 w-3 rounded-full bg-destructive"></span>
-              </span>
-            )}
-            <Bell className="h-5 w-5" />
+    <div className="border-b">
+      <div className="flex h-16 items-center px-4">
+        <SidebarTrigger className="md:hidden mr-4" />
+        <BranchSwitcher />
+        <div className="ml-auto flex items-center space-x-4">
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="ghost" size="icon">
+                <Bell className="h-5 w-5" />
+                <span className="sr-only">View notifications</span>
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-80">
+              <div className="flex flex-col space-y-1">
+                <p className="text-sm font-medium leading-none">Notifications</p>
+                {notifications.length > 0 ? (
+                  notifications.map((notification) => (
+                    <button
+                      key={notification.id}
+                      className="flex items-center justify-between rounded-md px-2 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground"
+                      onClick={() => markAsRead(notification.id)}
+                    >
+                      {notification.label}
+                    </button>
+                  ))
+                ) : (
+                  <p className="text-sm text-muted-foreground">No notifications</p>
+                )}
+              </div>
+            </PopoverContent>
+          </Popover>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+          >
+            <Sun className="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
+            <Moon className="absolute h-[1.2rem] w-[1.2rem] rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
+            <span className="sr-only">Toggle theme</span>
           </Button>
-        </PopoverTrigger>
-        <PopoverContent className="w-80" align="end">
-          <div className="grid gap-4">
-            <div className="space-y-2">
-              <h4 className="font-medium leading-none">Pesanan Baru</h4>
-              <p className="text-sm text-muted-foreground">
-                Anda memiliki {unreadCount} pesanan baru.
-              </p>
-            </div>
-            <div className="grid gap-2">
-              {notifications.length > 0 ? notifications.map((notif) => (
-                <div key={notif.id} className="grid grid-cols-[25px_1fr] items-start pb-4 last:mb-0 last:pb-0">
-                  <span className={`flex h-2 w-2 translate-y-1 rounded-full ${!notif.read ? 'bg-primary' : 'bg-muted'}`} />
-                  <div className="grid gap-1">
-                    <p className="text-sm font-medium leading-none">
-                      Pesanan Baru: {notif.customerName}
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                      Meja: {notif.tableName}
-                    </p>
-                  </div>
-                </div>
-              )) : (
-                <p className="py-4 text-center text-sm text-muted-foreground">Tidak ada notifikasi baru</p>
-              )}
-            </div>
-          </div>
-        </PopoverContent>
-      </Popover>
-      
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full">
-            <Avatar className="h-9 w-9">
-                <AvatarImage src={user.avatarUrl} alt={user.name} />
-                <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
-            </Avatar>
-            <span className="sr-only">Buka menu pengguna</span>
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuLabel>Akun Saya</DropdownMenuLabel>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => router.push('/settings/profile')}>
-            <UserIcon className="mr-2 h-4 w-4" />
-            <span>Profil</span>
-          </DropdownMenuItem>
-          <DropdownMenuItem disabled>Dukungan</DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={logout}>
-            <LogOut className="mr-2 h-4 w-4" />
-            <span>Keluar</span>
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-
-    </header>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" className="h-auto w-auto p-1">
+                {isUserLoading ? (
+                    <Skeleton className="h-8 w-8 rounded-full" />
+                ) : (
+                  <Avatar className="h-8 w-8">
+                    <AvatarImage src={user?.avatarUrl} />
+                    <AvatarFallback>{user?.name?.slice(0, 2).toUpperCase()}</AvatarFallback>
+                  </Avatar>
+                )}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuLabel>My Account</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => router.push("/profile")}>
+                <UserIcon className="mr-2 h-4 w-4" />
+                <span>Profile</span>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={onSignOut}>
+                <LogOut className="mr-2 h-4 w-4" />
+                <span>Log out</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </div>
+    </div>
   );
 }

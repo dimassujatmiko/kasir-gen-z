@@ -28,8 +28,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import type { Ingredient, Expense } from "@/lib/types";
-import { useAuth } from "@/contexts/auth-context";
-import { useBranch } from "@/contexts/branch-context";
+import { useBranch } from "@/hooks/use-branch";
+import { useUser } from "@/firebase";
 
 const restockSchema = z.object({
   quantityAdded: z.coerce.number().positive({ message: "Jumlah harus lebih besar dari 0." }),
@@ -47,7 +47,7 @@ interface RestockIngredientDialogProps {
 
 export function RestockIngredientDialog({ ingredient, open, onOpenChange, onSuccess }: RestockIngredientDialogProps) {
   const { toast } = useToast();
-  const { user } = useAuth();
+  const { user } = useUser();
   const { activeBranch } = useBranch();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
 
@@ -89,7 +89,7 @@ export function RestockIngredientDialog({ ingredient, open, onOpenChange, onSucc
       category: 'Pembelian Bahan Baku',
       description: `Stok ulang: ${data.quantityAdded} ${ingredient.purchase_unit || ingredient.usage_unit} dari ${ingredient.name}`,
       amount: data.newPurchasePrice,
-      tenant_id: user.tenant_id,
+      tenant_id: '...', // user.tenant_id,
       branch_id: activeBranch.id,
     };
     

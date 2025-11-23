@@ -1,4 +1,3 @@
-
 "use client";
 
 import React from "react";
@@ -22,7 +21,7 @@ import type { OrderStatus, Order, Table as TableType } from "@/lib/types";
 import { cn, formatCurrency } from "@/lib/utils";
 import { TableOrdersDialog } from "@/components/table-orders-dialog";
 import { ReceiptDialog } from "@/components/receipt-dialog";
-import { useBranch } from "@/contexts/branch-context";
+import { useBranch } from "@/hooks/use-branch";
 import { collection, query, where, onSnapshot, orderBy } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Input } from "@/components/ui/input";

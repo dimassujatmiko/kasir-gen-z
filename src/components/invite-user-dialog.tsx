@@ -1,4 +1,3 @@
-
 "use client";
 
 import * as React from "react";
@@ -37,9 +36,9 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { UserRole } from "@/lib/types";
-import { useBranch } from "@/contexts/branch-context";
-import { useAuth } from "@/contexts/auth-context";
+import { useBranch } from "@/hooks/use-branch";
 import { Checkbox } from "./ui/checkbox";
+import { useUser } from "@/firebase";
 
 const inviteSchema = z.object({
   email: z.string().email({ message: "Silakan masukkan alamat email yang valid." }),
@@ -66,7 +65,7 @@ interface InviteUserDialogProps {
 
 export function InviteUserDialog({ open, onOpenChange }: InviteUserDialogProps) {
   const { toast } = useToast();
-  const { user } = useAuth();
+  const { user } = useUser();
   const { activeBranch, availableBranches } = useBranch();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   
@@ -80,21 +79,21 @@ export function InviteUserDialog({ open, onOpenChange }: InviteUserDialogProps) 
 
   React.useEffect(() => {
     // For non-owners, automatically set the branch to the active one.
-    if (user?.role !== 'owner' && activeBranch) {
-        form.setValue('branchIds', [activeBranch.id]);
-    }
-     // When dialog opens/closes or user role changes, reset branch selection if needed.
-    if (!open) {
-        form.reset({ email: "", role: undefined, branchIds: user?.role !== 'owner' && activeBranch ? [activeBranch.id] : [] });
-    }
+    // if (user?.role !== 'owner' && activeBranch) {
+    //     form.setValue('branchIds', [activeBranch.id]);
+    // }
+    //  // When dialog opens/closes or user role changes, reset branch selection if needed.
+    // if (!open) {
+    //     form.reset({ email: "", role: undefined, branchIds: user?.role !== 'owner' && activeBranch ? [activeBranch.id] : [] });
+    // }
   }, [user, activeBranch, form, open]);
 
 
   const onSubmit = async (data: InviteFormValues) => {
-    if (!user || !user.tenant_id) {
-        toast({ variant: "destructive", title: "Error", description: "Tidak ada sesi pengguna atau ID tenant." });
-        return;
-    }
+    // if (!user || !user.tenant_id) {
+    //     toast({ variant: "destructive", title: "Error", description: "Tidak ada sesi pengguna atau ID tenant." });
+    //     return;
+    // }
     setIsSubmitting(true);
     
     try {
@@ -102,7 +101,8 @@ export function InviteUserDialog({ open, onOpenChange }: InviteUserDialogProps) 
             email: data.email,
             role: data.role,
             branch_ids: data.branchIds,
-            tenant_id: user.tenant_id,
+            // tenant_id: user.tenant_id,
+            tenant_id: '...',
             status: "invited", // Mark as invited
             createdAt: serverTimestamp(),
             // Default placeholder values, user will update on first login
@@ -124,9 +124,10 @@ export function InviteUserDialog({ open, onOpenChange }: InviteUserDialogProps) 
     }
   };
   
-  const descriptionText = user?.role === 'owner' 
-    ? "Undang anggota baru dan tugaskan mereka ke satu atau lebih cabang." 
-    : `Undang anggota baru ke ${activeBranch?.name}. Mereka harus mendaftar dengan email yang sama untuk mendapatkan akses.`;
+  const descriptionText = "Undang anggota baru dan tugaskan mereka ke satu atau lebih cabang.";
+  // const descriptionText = user?.role === 'owner' 
+  //   ? "Undang anggota baru dan tugaskan mereka ke satu atau lebih cabang." 
+  //   : `Undang anggota baru ke ${activeBranch?.name}. Mereka harus mendaftar dengan email yang sama untuk mendapatkan akses.`;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -181,7 +182,7 @@ export function InviteUserDialog({ open, onOpenChange }: InviteUserDialogProps) 
               )}
             />
 
-            {user?.role === 'owner' && (
+            {true && ( // user?.role === 'owner'
                 <FormField
                     control={form.control}
                     name="branchIds"
@@ -193,39 +194,41 @@ export function InviteUserDialog({ open, onOpenChange }: InviteUserDialogProps) 
                                     Pilih cabang yang dapat diakses oleh pengguna ini.
                                 </p>
                             </div>
-                            {availableBranches.map((branch) => (
-                                <FormField
-                                    key={branch.id}
-                                    control={form.control}
-                                    name="branchIds"
-                                    render={({ field }) => {
-                                        return (
-                                        <FormItem
-                                            key={branch.id}
-                                            className="flex flex-row items-start space-x-3 space-y-0"
-                                        >
-                                            <FormControl>
-                                            <Checkbox
-                                                checked={field.value?.includes(branch.id)}
-                                                onCheckedChange={(checked) => {
-                                                return checked
-                                                    ? field.onChange([...(field.value || []), branch.id])
-                                                    : field.onChange(
-                                                        field.value?.filter(
-                                                        (value) => value !== branch.id
-                                                        )
-                                                    )
-                                                }}
-                                            />
-                                            </FormControl>
-                                            <FormLabel className="font-normal">
-                                                {branch.name} <span className="text-muted-foreground">({branch.location})</span>
-                                            </FormLabel>
-                                        </FormItem>
-                                        )
-                                    }}
-                                />
-                            ))}
+                            <div className="max-h-48 overflow-y-auto space-y-2 pr-2">
+                              {availableBranches.map((branch) => (
+                                  <FormField
+                                      key={branch.id}
+                                      control={form.control}
+                                      name="branchIds"
+                                      render={({ field }) => {
+                                          return (
+                                          <FormItem
+                                              key={branch.id}
+                                              className="flex flex-row items-start space-x-3 space-y-0"
+                                          >
+                                              <FormControl>
+                                              <Checkbox
+                                                  checked={field.value?.includes(branch.id)}
+                                                  onCheckedChange={(checked) => {
+                                                  return checked
+                                                      ? field.onChange([...(field.value || []), branch.id])
+                                                      : field.onChange(
+                                                          field.value?.filter(
+                                                          (value) => value !== branch.id
+                                                          )
+                                                      )
+                                                  }}
+                                              />
+                                              </FormControl>
+                                              <FormLabel className="font-normal">
+                                                  {branch.name} <span className="text-muted-foreground">({branch.location})</span>
+                                              </FormLabel>
+                                          </FormItem>
+                                          )
+                                      }}
+                                  />
+                              ))}
+                            </div>
                             <FormMessage />
                         </FormItem>
                     )}

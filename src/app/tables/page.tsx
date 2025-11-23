@@ -1,4 +1,3 @@
-
 "use client";
 
 import React from "react";
@@ -28,17 +27,17 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useAuth } from "@/contexts/auth-context";
 import { useRouter } from "next/navigation";
 import { QrCodeDialog } from "@/components/qr-code-dialog";
 import type { Table as TableType } from "@/lib/types";
-import { AddTableDialog } from "@/components/add-table-dialog";
-import { useBranch } from "@/contexts/branch-context";
+import { AddTableDialog } from "@/app/add-table-dialog";
+import { useBranch } from "@/hooks/use-branch";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { useToast } from "@/hooks/use-toast";
+import { useUser } from "@/firebase";
 
 export default function TablesPage() {
-  const { user } = useAuth();
+  const { user } = useUser();
   const { activeBranch } = useBranch();
   const router = useRouter();
   const db = useFirestore();
@@ -51,9 +50,9 @@ export default function TablesPage() {
   const [isConfirmDeleteDialogOpen, setConfirmDeleteDialogOpen] = React.useState(false);
 
   React.useEffect(() => {
-    if (user && user.role !== 'owner' && user.role !== 'admin') {
-      router.push('/dashboard');
-    }
+    // if (user && user.role !== 'owner' && user.role !== 'admin') {
+    //   router.push('/dashboard');
+    // }
   }, [user, router]);
 
   React.useEffect(() => {
@@ -75,9 +74,9 @@ export default function TablesPage() {
   }, [activeBranch, db]);
 
 
-  if (!user || (user.role !== 'owner' && user.role !== 'admin')) {
-    return <div className="flex h-full items-center justify-center"><p>Akses Ditolak</p></div>;
-  }
+  // if (!user || (user.role !== 'owner' && user.role !== 'admin')) {
+  //   return <div className="flex h-full items-center justify-center"><p>Akses Ditolak</p></div>;
+  // }
   
   const handleAddSuccess = (newTable: TableType) => {
     // onSnapshot will handle this automatically, but we can optimistically add it

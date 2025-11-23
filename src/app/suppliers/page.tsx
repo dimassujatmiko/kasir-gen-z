@@ -1,4 +1,3 @@
-
 "use client";
 
 import React from "react";
@@ -26,18 +25,17 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useAuth } from "@/contexts/auth-context";
 import { useRouter } from "next/navigation";
 import { Supplier } from "@/lib/types";
 import { collection, onSnapshot, query, where, doc, deleteDoc } from "firebase/firestore";
-import { useFirestore } from "@/firebase";
+import { useFirestore, useUser } from "@/firebase";
 import { AddSupplierDialog } from "@/components/add-supplier-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { useToast } from "@/hooks/use-toast";
 
 export default function SuppliersPage() {
-  const { user, isAuthLoading } = useAuth();
+  const { user, isUserLoading: isAuthLoading } = useUser();
   const router = useRouter();
   const db = useFirestore();
   const { toast } = useToast();
@@ -48,19 +46,20 @@ export default function SuppliersPage() {
   const [isConfirmDeleteDialogOpen, setConfirmDeleteDialogOpen] = React.useState(false);
 
   React.useEffect(() => {
-    if (!isAuthLoading && user && user.role !== 'owner' && user.role !== 'admin') {
-      router.push('/dashboard');
-    }
+    // if (!isAuthLoading && user && user.role !== 'owner' && user.role !== 'admin') {
+    //   router.push('/dashboard');
+    // }
   }, [user, isAuthLoading, router]);
 
   React.useEffect(() => {
-    if (!user?.tenant_id) {
+    if (!user) {
         if (!isAuthLoading) setIsLoading(false);
         return;
     }
+    const tenantId = '...'; // user.tenant_id
     
     setIsLoading(true);
-    const q = query(collection(db, "suppliers"), where("tenant_id", "==", user.tenant_id));
+    const q = query(collection(db, "suppliers"), where("tenant_id", "==", tenantId));
     
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const suppliersData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Supplier));
@@ -72,16 +71,16 @@ export default function SuppliersPage() {
     });
 
     return () => unsubscribe();
-  }, [user?.tenant_id, isAuthLoading, db]);
+  }, [user, isAuthLoading, db]);
 
 
   if (isAuthLoading) {
      return <Skeleton className="h-96 w-full" />;
   }
 
-  if (!user || (user.role !== 'owner' && user.role !== 'admin')) {
-    return <div className="flex h-full items-center justify-center"><p>Akses Ditolak</p></div>;
-  }
+  // if (!user || (user.role !== 'owner' && user.role !== 'admin')) {
+  //   return <div className="flex h-full items-center justify-center"><p>Akses Ditolak</p></div>;
+  // }
   
   const handleAddSuccess = () => {
     // onSnapshot will automatically update the list

@@ -36,10 +36,9 @@ import { useToast } from "@/hooks/use-toast";
 import { PlusCircle, Trash2 } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { Ingredient } from "@/lib/types";
-import { useAuth } from "@/contexts/auth-context";
-import { useBranch } from "@/contexts/branch-context";
+import { useBranch } from "@/hooks/use-branch";
 import { addDoc, collection, onSnapshot, query, serverTimestamp, where } from "firebase/firestore";
-import { useFirestore } from "@/firebase";
+import { useFirestore, useUser } from "@/firebase";
 
 const recipeSchema = z.object({
   name: z.string().min(1, "Nama resep wajib diisi"),
@@ -58,7 +57,7 @@ interface AddRecipeDialogProps {
 
 export function AddRecipeDialog({ open, onOpenChange }: AddRecipeDialogProps) {
   const { toast } = useToast();
-  const { user } = useAuth();
+  const { user } = useUser();
   const db = useFirestore();
   const { activeBranch } = useBranch();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -94,12 +93,14 @@ export function AddRecipeDialog({ open, onOpenChange }: AddRecipeDialogProps) {
         toast({ variant: "destructive", title: "Error", description: "Anda harus login untuk membuat resep." });
         return;
     }
+    const tenantId = '...'; // Placeholder
+
     setIsSubmitting(true);
     
     try {
         await addDoc(collection(db, "recipes"), {
             ...data,
-            tenant_id: user.tenant_id,
+            tenant_id: tenantId,
             createdAt: serverTimestamp(),
         });
 

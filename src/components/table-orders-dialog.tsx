@@ -22,6 +22,7 @@ import type { Order, Table, OrderStatus, MenuItem } from "@/lib/types";
 import { Separator } from "./ui/separator";
 import { formatDistanceToNow } from "date-fns";
 import { formatCurrency } from "@/lib/utils";
+import { useBranch } from "@/hooks/use-branch";
 
 interface TableOrdersDialogProps {
   table: Table | null;
@@ -125,10 +126,4 @@ export function TableOrdersDialog({
               {index < orders.length - 1 && <Separator className="mt-4" />}
             </div>
           )) : (
-            <p className="text-center text-muted-foreground py-8">Tidak ada pesanan aktif untuk meja ini.</p>
-          )}
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-}
+            <p className="text-center text-muted-foreground py-8">Tidak ada pesanan aktif

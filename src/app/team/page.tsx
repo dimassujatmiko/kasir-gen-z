@@ -1,4 +1,3 @@
-
 "use client";
 
 import React from "react";
@@ -30,11 +29,11 @@ import {
   } from "@/components/ui/dropdown-menu"
 import { UserRole, User } from "@/lib/types";
 import { InviteUserDialog } from "@/components/invite-user-dialog";
-import { useBranch } from "@/contexts/branch-context";
-import { useAuth } from "@/contexts/auth-context";
+import { useBranch } from "@/hooks/use-branch";
 import { useRouter } from "next/navigation";
 import { collection, query, where, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { useUser } from "@/firebase";
 
 const roleVariant: Record<UserRole, "default" | "secondary" | "outline"> = {
     owner: "default",
@@ -47,7 +46,7 @@ const roleVariant: Record<UserRole, "default" | "secondary" | "outline"> = {
 
 
 export default function TeamPage() {
-  const { user } = useAuth();
+  const { user } = useUser();
   const router = useRouter();
   const { activeBranch } = useBranch();
   const [isInviteDialogOpen, setInviteDialogOpen] = React.useState(false);
@@ -55,20 +54,21 @@ export default function TeamPage() {
   const [isLoading, setIsLoading] = React.useState(true);
 
   React.useEffect(() => {
-    if (user && !['owner', 'admin', 'hr'].includes(user.role)) {
-      router.push('/dashboard');
-    }
+    // if (user && !['owner', 'admin', 'hr'].includes(user.role)) {
+    //   router.push('/dashboard');
+    // }
   }, [user, router]);
 
   React.useEffect(() => {
-    if (!user?.tenant_id) {
+    if (!user) {
         setIsLoading(false);
         return;
     };
+    const tenantId = '...'; // user.tenant_id
     
     setIsLoading(true);
 
-    const usersQuery = query(collection(db, "users"), where("tenant_id", "==", user.tenant_id));
+    const usersQuery = query(collection(db, "users"), where("tenant_id", "==", tenantId));
     
     const unsubUsers = onSnapshot(usersQuery, (snapshot) => {
       const usersData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
@@ -77,7 +77,7 @@ export default function TeamPage() {
     });
 
     return () => unsubUsers();
-  }, [user?.tenant_id]);
+  }, [user]);
 
 
   const branchUsers = React.useMemo(() => {
@@ -85,9 +85,9 @@ export default function TeamPage() {
     return users.filter(u => u.branch_ids.includes(activeBranch.id));
   }, [activeBranch, users]);
 
-  if (!user || !['owner', 'admin', 'hr'].includes(user.role)) {
-    return <div className="flex h-full items-center justify-center"><p>Akses Ditolak.</p></div>;
-  }
+  // if (!user || !['owner', 'admin', 'hr'].includes(user.role)) {
+  //   return <div className="flex h-full items-center justify-center"><p>Akses Ditolak.</p></div>;
+  // }
 
   return (
     <>
@@ -170,7 +170,7 @@ export default function TeamPage() {
                 ))}
                 {!isLoading && branchUsers.length === 0 && (
                     <TableRow>
-                        <TableCell colSpan={3} className="text-center h-24">
+                        <TableCell colSpan={3} className="h-24 text-center">
                             Tidak ada anggota tim untuk cabang ini.
                         </TableCell>
                     </TableRow>

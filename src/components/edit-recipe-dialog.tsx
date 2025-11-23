@@ -34,10 +34,9 @@ import { useToast } from "@/hooks/use-toast";
 import { PlusCircle, Trash2 } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { Ingredient, Recipe } from "@/lib/types";
-import { useAuth } from "@/contexts/auth-context";
-import { useBranch } from "@/contexts/branch-context";
+import { useBranch } from "@/hooks/use-branch";
 import { collection, onSnapshot, query, where, doc, updateDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { useFirestore, useUser } from "@/firebase";
 
 const recipeSchema = z.object({
   name: z.string().min(1, "Nama resep wajib diisi"),
@@ -57,7 +56,8 @@ interface EditRecipeDialogProps {
 
 export function EditRecipeDialog({ recipe, open, onOpenChange }: EditRecipeDialogProps) {
   const { toast } = useToast();
-  const { user } = useAuth();
+  const { user } = useUser();
+  const db = useFirestore();
   const { activeBranch } = useBranch();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [ingredients, setIngredients] = React.useState<Ingredient[]>([]);
@@ -87,7 +87,7 @@ export function EditRecipeDialog({ recipe, open, onOpenChange }: EditRecipeDialo
         setIngredients(snapshot.docs.map(doc => ({id: doc.id, ...doc.data()} as Ingredient)));
     });
     return () => unsubscribe();
-  }, [activeBranch]);
+  }, [activeBranch, db]);
 
   if (!recipe) return null;
 
@@ -227,9 +227,4 @@ export function EditRecipeDialog({ recipe, open, onOpenChange }: EditRecipeDialo
                         {isSubmitting ? "Menyimpan..." : "Simpan Perubahan"}
                         </Button>
                     </DialogFooter>
-                </form>
-            </Form>
-        </DialogContent>
-    </Dialog>
-  );
-}
+                </form

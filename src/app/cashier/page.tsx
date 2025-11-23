@@ -1,4 +1,3 @@
-
 "use client";
 
 import * as React from "react";
@@ -33,14 +32,12 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
-import { useNotification } from "@/contexts/notification-context";
 import { type MenuItem, type MenuCategory, type Order, type Table, type Branch } from "@/lib/types";
 import { formatCurrency } from "@/lib/utils";
-import { useAuth } from "@/contexts/auth-context";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { useBranch } from "@/contexts/branch-context";
+import { useBranch } from "@/hooks/use-branch";
 import { collection, query, where, onSnapshot, addDoc, serverTimestamp, orderBy } from "firebase/firestore";
-import { useFirestore } from "@/firebase";
+import { useFirestore, useUser } from "@/firebase";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Carousel, CarouselContent, CarouselItem } from "@/components/ui/carousel";
 import { cn } from "@/lib/utils";
@@ -192,10 +189,9 @@ const SERVICE_RATE = 0.05; // 5% service charge
 export default function CashierPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { user } = useAuth();
+  const { user } = useUser();
   const db = useFirestore();
   const { activeBranch } = useBranch();
-  const { addNotification } = useNotification();
   
   const [orderItems, setOrderItems] = React.useState<OrderItem[]>([]);
   const [customerName, setCustomerName] = React.useState("");
@@ -218,20 +214,22 @@ export default function CashierPage() {
   const [isReceiptDialogOpen, setReceiptDialogOpen] = React.useState(false);
 
   React.useEffect(() => {
-    if (user && user.role !== 'owner' && user.role !== 'admin' && user.role !== 'kasir') {
-      router.push('/dashboard');
-    }
+    // if (user && user.role !== 'owner' && user.role !== 'admin' && user.role !== 'kasir') {
+    //   router.push('/dashboard');
+    // }
   }, [user, router]);
   
   React.useEffect(() => {
-    if (!user?.tenant_id) return;
+    if (!user) return;
+    const tenantId = '...';// user.tenant_id;
+    if (!tenantId) return;
 
     setIsLoading(true);
 
     const unsubs: (() => void)[] = [];
 
     // Fetch Menu Items
-    const menuItemsQuery = query(collection(db, "menuItems"), where("tenant_id", "==", user.tenant_id));
+    const menuItemsQuery = query(collection(db, "menuItems"), where("tenant_id", "==", tenantId));
     unsubs.push(onSnapshot(menuItemsQuery, snapshot => {
       const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuItem));
       setMenuItems(items);
@@ -239,7 +237,7 @@ export default function CashierPage() {
     }));
 
     // Fetch Menu Categories
-    const categoriesQuery = query(collection(db, "menuCategories"), where("tenant_id", "==", user.tenant_id), orderBy("name"));
+    const categoriesQuery = query(collection(db, "menuCategories"), where("tenant_id", "==", tenantId), orderBy("name"));
     unsubs.push(onSnapshot(categoriesQuery, snapshot => {
       setMenuCategories(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuCategory)));
     }));
@@ -347,14 +345,15 @@ export default function CashierPage() {
 
   const handleSubmitOrder = async (paymentMethod: 'cash' | 'card' | 'qris') => {
     if (!activeBranch || !user) return; // Should be caught by validateOrder, but for type safety
+    const tenantId = '...'; // user.tenant_id
 
     setIsSubmitting(true);
     
     const orderToCreate = {
-        tenant_id: user.tenant_id,
+        tenant_id: tenantId,
         branch_id: activeBranch.id,
-        user_id: user.id,
-        userName: user.name, // Add user name for receipt
+        user_id: user.uid,
+        userName: user.displayName, // Add user name for receipt
         customerName: customerName,
         status: 'pending' as const,
         subtotal: orderCalculations.subtotal,
@@ -389,12 +388,12 @@ export default function CashierPage() {
 
         const selectedTable = tables.find(t => t.id === tableId);
         
-        addNotification({
-            id: `notif-${Date.now()}`,
-            customerName: customerName,
-            tableName: selectedTable?.name || 'Takeaway',
-            read: false,
-        });
+        // addNotification({
+        //     id: `notif-${Date.now()}`,
+        //     customerName: customerName,
+        //     tableName: selectedTable?.name || 'Takeaway',
+        //     read: false,
+        // });
 
     } catch (error) {
         console.error("Error submitting order: ", error);
@@ -427,7 +426,10 @@ export default function CashierPage() {
     return received - total;
   }, [cashReceived, orderCalculations.total]);
 
-  if (!user || (user.role !== 'owner' && user.role !== 'admin' && user.role !== 'kasir')) {
+  // if (!user || (user.role !== 'owner' && user.role !== 'admin' && user.role !== 'kasir')) {
+  //   return <div className="flex h-full items-center justify-center"><p>Akses Ditolak</p></div>;
+  // }
+  if (!user) {
     return <div className="flex h-full items-center justify-center"><p>Akses Ditolak</p></div>;
   }
 

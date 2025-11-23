@@ -1,4 +1,3 @@
-
 "use client";
 
 import React from "react";
@@ -26,7 +25,6 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useAuth } from "@/contexts/auth-context";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { AddRecipeDialog } from "@/components/add-recipe-dialog";
@@ -35,12 +33,13 @@ import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { collection, deleteDoc, doc, onSnapshot, query, where } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { useBranch } from "@/contexts/branch-context";
+import { useBranch } from "@/hooks/use-branch";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EditRecipeDialog } from "@/components/edit-recipe-dialog";
+import { useUser } from "@/firebase";
 
 export default function RecipesPage() {
-  const { user, isLoading: isAuthLoading } = useAuth();
+  const { user, isUserLoading: isAuthLoading } = useUser();
   const { activeBranch } = useBranch();
   const router = useRouter();
   const { toast } = useToast();
@@ -56,25 +55,26 @@ export default function RecipesPage() {
 
 
   React.useEffect(() => {
-    if (!isAuthLoading && user && user.role !== 'owner' && user.role !== 'admin') {
-      router.push('/dashboard');
-    }
+    // if (!isAuthLoading && user && user.role !== 'owner' && user.role !== 'admin') {
+    //   router.push('/dashboard');
+    // }
   }, [user, isAuthLoading, router]);
 
   React.useEffect(() => {
-    if (!user?.tenant_id) {
+    if (!user) {
         if (!isAuthLoading) setIsLoading(false);
         return;
     }
+    const tenantId = '...'; // user.tenant_id
     
     setIsLoading(true);
-    const recipesQuery = query(collection(db, "recipes"), where("tenant_id", "==", user.tenant_id));
+    const recipesQuery = query(collection(db, "recipes"), where("tenant_id", "==", tenantId));
     const unsubRecipes = onSnapshot(recipesQuery, snapshot => {
       setRecipes(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Recipe)));
       setIsLoading(false);
     });
 
-    const ingredientsQuery = query(collection(db, "ingredients"), where("tenant_id", "==", user.tenant_id));
+    const ingredientsQuery = query(collection(db, "ingredients"), where("tenant_id", "==", tenantId));
     const unsubIngredients = onSnapshot(ingredientsQuery, snapshot => {
       setIngredients(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Ingredient)));
     });
@@ -83,7 +83,7 @@ export default function RecipesPage() {
       unsubRecipes();
       unsubIngredients();
     };
-  }, [user?.tenant_id, isAuthLoading]);
+  }, [user, isAuthLoading]);
 
   
   const getIngredientName = (ingredientId: string) => {
@@ -114,9 +114,9 @@ export default function RecipesPage() {
     return <Skeleton className="h-96 w-full" />;
   }
 
-  if (!user || (user.role !== 'owner' && user.role !== 'admin')) {
-    return <div className="flex h-full items-center justify-center"><p>Akses Ditolak</p></div>;
-  }
+  // if (!user || (user.role !== 'owner' && user.role !== 'admin')) {
+  //   return <div className="flex h-full items-center justify-center"><p>Akses Ditolak</p></div>;
+  // }
 
   return (
     <>

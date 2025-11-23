@@ -27,15 +27,15 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useAuth } from "@/contexts/auth-context";
 import { useRouter } from "next/navigation";
-import { AddBranchDialog } from "@/components/add-branch-dialog";
+import { AddBranchDialog } from "@/app/add-branch-dialog";
 import type { Branch } from "@/lib/types";
-import { useBranch } from "@/contexts/branch-context";
-import { EditBranchDialog } from "@/components/edit-branch-dialog";
+import { useBranch } from "@/hooks/use-branch";
+import { EditBranchDialog } from "@/app/edit-branch-dialog";
+import { useUser } from "@/firebase";
 
 export default function BranchesPage() {
-  const { user } = useAuth();
+  const { user } = useUser();
   const router = useRouter();
   const [isAddBranchDialogOpen, setAddBranchDialogOpen] = React.useState(false);
   const [isEditBranchDialogOpen, setEditBranchDialogOpen] = React.useState(false);
@@ -43,12 +43,15 @@ export default function BranchesPage() {
   const { availableBranches, refreshBranches } = useBranch();
 
   React.useEffect(() => {
-    if (user && user.role !== 'owner') {
-      router.push('/dashboard');
-    }
+    // if (user && user.role !== 'owner') {
+    //   router.push('/dashboard');
+    // }
   }, [user, router]);
 
-  if (!user || user.role !== 'owner') {
+  // if (!user || user.role !== 'owner') {
+  //   return <div className="flex h-full items-center justify-center"><p>Akses ditolak. Hanya pemilik yang dapat mengelola cabang.</p></div>;
+  // }
+  if (!user) {
     return <div className="flex h-full items-center justify-center"><p>Akses ditolak. Hanya pemilik yang dapat mengelola cabang.</p></div>;
   }
 

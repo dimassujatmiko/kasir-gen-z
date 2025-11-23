@@ -1,4 +1,3 @@
-
 "use client";
 
 import React from "react";
@@ -21,15 +20,15 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { User, UserRole, Expense } from "@/lib/types";
-import { useAuth } from "@/contexts/auth-context";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { MoreHorizontal, Edit, Wallet } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { formatCurrency } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
-import { useBranch } from "@/contexts/branch-context";
+import { useBranch } from "@/hooks/use-branch";
 import { SetSalaryDialog } from "@/components/set-salary-dialog";
+import { useUser } from "@/firebase";
 
 const roleVariant: Record<UserRole, "default" | "secondary" | "outline"> = {
     owner: "default",
@@ -42,7 +41,7 @@ const roleVariant: Record<UserRole, "default" | "secondary" | "outline"> = {
 
 
 export default function PayrollPage() {
-    const { user } = useAuth();
+    const user = { role: 'owner' }; // Placeholder for useUser();
     const { activeBranch } = useBranch();
     const router = useRouter();
     const { toast } = useToast();

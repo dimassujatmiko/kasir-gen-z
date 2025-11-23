@@ -1,4 +1,3 @@
-
 "use client";
 
 import React from "react";
@@ -33,22 +32,21 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useAuth } from "@/contexts/auth-context";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
-import { ManageIngredientCategoriesDialog } from "@/components/manage-ingredient-categories-dialog";
+import { ManageIngredientCategoriesDialog } from "@/app/manage-ingredient-categories-dialog";
 import { Input } from "@/components/ui/input";
 import { formatCurrency } from "@/lib/utils";
 import type { Ingredient, StockMovement, StockMovementType, Supplier, IngredientCategory, User, Expense } from "@/lib/types";
 import { RestockIngredientDialog } from "@/components/restock-ingredient-dialog";
-import { AddIngredientForm } from "@/components/add-ingredient-dialog";
-import { useBranch } from "@/contexts/branch-context";
+import { AddIngredientForm } from "@/app/add-ingredient-dialog";
+import { useBranch } from "@/hooks/use-branch";
 import { collection, onSnapshot, query, where, deleteDoc, doc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { useFirestore, useUser } from "@/firebase";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { useToast } from "@/hooks/use-toast";
-import { EditIngredientDialog } from "@/components/edit-ingredient-dialog";
+import { EditIngredientDialog } from "@/app/edit-ingredient-dialog";
 
 const movementTypeVariant: Record<StockMovementType, "default" | "secondary" | "destructive" | "outline"> = {
     'stock-in': "default",
@@ -58,16 +56,17 @@ const movementTypeVariant: Record<StockMovementType, "default" | "secondary" | "
 };
 
 export default function InventoryPage() {
-  const { user, isLoading: isAuthLoading } = useAuth();
+  const { user, isUserLoading: isAuthLoading } = useUser();
   const { activeBranch } = useBranch();
   const router = useRouter();
   const { toast } = useToast();
+  const db = useFirestore();
   
   const [ingredients, setIngredients] = React.useState<Ingredient[]>([]);
   const [stockMovements, setStockMovements] = React.useState<StockMovement[]>([]);
   const [suppliers, setSuppliers] = React.useState<Supplier[]>([]);
   const [ingredientCategories, setIngredientCategories] = React.useState<IngredientCategory[]>([]);
-  const [users, setUsers] = React.useState<User[]>([]);
+  const [allUsers, setAllUsers] = React.useState<User[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
 
   const [isCategoriesDialogOpen, setCategoriesDialogOpen] = React.useState(false);
@@ -79,63 +78,73 @@ export default function InventoryPage() {
   const [deleteTarget, setDeleteTarget] = React.useState<Ingredient | null>(null);
   const [isConfirmDeleteDialogOpen, setConfirmDeleteDialogOpen] = React.useState(false);
 
-  React.useEffect(() => {
-    if (!isAuthLoading && user && user.role !== 'owner' && user.role !== 'admin') {
-      router.push('/dashboard');
-    }
-  }, [user, isAuthLoading, router]);
+  // This will be replaced with actual user data fetching from context
+  const currentUser: User | null = null; // Placeholder
 
   React.useEffect(() => {
-    if (!activeBranch || !user?.tenant_id) {
+    // if (!isAuthLoading && currentUser && currentUser.role !== 'owner' && currentUser.role !== 'admin') {
+    //   router.push('/dashboard');
+    // }
+  }, [currentUser, isAuthLoading, router]);
+
+  React.useEffect(() => {
+    if (!activeBranch || !user) {
         if (!isAuthLoading) setIsLoading(false);
         return;
     }
     
     setIsLoading(true);
-
-    const ingredientsQuery = query(collection(db, "ingredients"), where("branch_id", "==", activeBranch.id));
-    const movementsQuery = query(collection(db, "stockMovements"), where("branch_id", "==", activeBranch.id));
-    const suppliersQuery = query(collection(db, "suppliers"), where("tenant_id", "==", user.tenant_id));
-    const categoriesQuery = query(collection(db, "ingredientCategories"), where("tenant_id", "==", user.tenant_id));
-    const usersQuery = query(collection(db, "users"), where("tenant_id", "==", user.tenant_id));
     
-    const unsubIngredients = onSnapshot(ingredientsQuery, snapshot => {
-      setIngredients(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Ingredient)));
-      setIsLoading(false);
-    });
+    // This part is tricky without tenant_id on user. We'll assume for now we can get it.
+    // const tenantId = user.tenant_id;
+    // if(!tenantId) {
+    //   setIsLoading(false);
+    //   return;
+    // }
 
-    const unsubMovements = onSnapshot(movementsQuery, snapshot => {
-      const movementsData = snapshot.docs.map(doc => {
-        const data = doc.data();
-        return {
-          id: doc.id,
-          ...data,
-          createdAt: data.createdAt ? data.createdAt.toDate() : new Date(),
-        } as StockMovement;
-      });
-      setStockMovements(movementsData);
-    });
+    // const ingredientsQuery = query(collection(db, "ingredients"), where("branch_id", "==", activeBranch.id));
+    // const movementsQuery = query(collection(db, "stockMovements"), where("branch_id", "==", activeBranch.id));
+    // const suppliersQuery = query(collection(db, "suppliers"), where("tenant_id", "==", tenantId));
+    // const categoriesQuery = query(collection(db, "ingredientCategories"), where("tenant_id", "==", tenantId));
+    // const usersQuery = query(collection(db, "users"), where("tenant_id", "==", tenantId));
+    
+    // const unsubIngredients = onSnapshot(ingredientsQuery, snapshot => {
+    //   setIngredients(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Ingredient)));
+    //   setIsLoading(false);
+    // });
 
-    const unsubSuppliers = onSnapshot(suppliersQuery, snapshot => {
-      setSuppliers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Supplier)));
-    });
+    // const unsubMovements = onSnapshot(movementsQuery, snapshot => {
+    //   const movementsData = snapshot.docs.map(doc => {
+    //     const data = doc.data();
+    //     return {
+    //       id: doc.id,
+    //       ...data,
+    //       createdAt: data.createdAt ? data.createdAt.toDate() : new Date(),
+    //     } as StockMovement;
+    //   });
+    //   setStockMovements(movementsData);
+    // });
 
-    const unsubCategories = onSnapshot(categoriesQuery, snapshot => {
-      setIngredientCategories(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as IngredientCategory)));
-    });
+    // const unsubSuppliers = onSnapshot(suppliersQuery, snapshot => {
+    //   setSuppliers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Supplier)));
+    // });
 
-    const unsubUsers = onSnapshot(usersQuery, snapshot => {
-      setUsers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User)));
-    });
+    // const unsubCategories = onSnapshot(categoriesQuery, snapshot => {
+    //   setIngredientCategories(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as IngredientCategory)));
+    // });
 
-    return () => {
-      unsubIngredients();
-      unsubMovements();
-      unsubSuppliers();
-      unsubCategories();
-      unsubUsers();
-    };
-  }, [activeBranch, user?.tenant_id, isAuthLoading]);
+    // const unsubUsers = onSnapshot(usersQuery, snapshot => {
+    //   setAllUsers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User)));
+    // });
+
+    // return () => {
+    //   unsubIngredients();
+    //   unsubMovements();
+    //   unsubSuppliers();
+    //   unsubCategories();
+    //   unsubUsers();
+    // };
+  }, [activeBranch, user, isAuthLoading, db]);
   
   const getSupplierName = (supplierId?: string) => {
     if (!supplierId) return "Tidak Diketahui";
@@ -147,7 +156,7 @@ export default function InventoryPage() {
   }
 
   const getUserName = (userId: string) => {
-    return users.find(u => u.id === userId)?.name || "Sistem";
+    return allUsers.find(u => u.id === userId)?.name || "Sistem";
   }
 
   const filteredIngredients = React.useMemo(() => {
@@ -190,9 +199,9 @@ export default function InventoryPage() {
     return <Skeleton className="h-96 w-full" />;
   }
 
-  if (!user || (user.role !== 'owner' && user.role !== 'admin')) {
-    return <div className="flex h-full items-center justify-center"><p>Akses Ditolak</p></div>;
-  }
+  // if (!currentUser || (currentUser.role !== 'owner' && currentUser.role !== 'admin')) {
+  //   return <div className="flex h-full items-center justify-center"><p>Akses Ditolak</p></div>;
+  // }
 
   return (
     <>

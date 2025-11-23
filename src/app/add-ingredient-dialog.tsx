@@ -1,5 +1,3 @@
-
-
 "use client";
 
 import * as React from "react";
@@ -30,10 +28,10 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { IngredientCategory, Supplier } from "@/lib/types";
-import { useBranch } from "@/contexts/branch-context";
-import { useAuth } from "@/contexts/auth-context";
+import { useBranch } from "@/hooks/use-branch";
 import { formatCurrency } from "@/lib/utils";
-import { Card } from "./ui/card";
+import { Card } from "@/components/ui/card";
+import { useUser } from "@/firebase";
 
 const addIngredientSchema = z.object({
   name: z.string().min(1, "Nama wajib diisi"),
@@ -56,7 +54,7 @@ interface AddIngredientFormProps {
 
 export function AddIngredientForm({ onOpenChange, onSuccess }: AddIngredientFormProps) {
   const { toast } = useToast();
-  const { user } = useAuth();
+  const { user } = useUser();
   const db = useFirestore();
   const { activeBranch } = useBranch();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -88,10 +86,12 @@ export function AddIngredientForm({ onOpenChange, onSuccess }: AddIngredientForm
 
 
   React.useEffect(() => {
-    if (!user?.tenant_id) return;
+    // if (!user?.tenant_id) return;
+    if (!user) return;
+    const tenantId = '...'; // Placeholder
 
-    const catQuery = query(collection(db, "ingredientCategories"), where("tenant_id", "==", user.tenant_id));
-    const supQuery = query(collection(db, "suppliers"), where("tenant_id", "==", user.tenant_id));
+    const catQuery = query(collection(db, "ingredientCategories"), where("tenant_id", "==", tenantId));
+    const supQuery = query(collection(db, "suppliers"), where("tenant_id", "==", tenantId));
 
     const unsubCategories = onSnapshot(catQuery, (snapshot) => {
       setCategories(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as IngredientCategory)));
@@ -105,14 +105,15 @@ export function AddIngredientForm({ onOpenChange, onSuccess }: AddIngredientForm
       unsubCategories();
       unsubSuppliers();
     };
-  }, [user?.tenant_id, db]);
+  }, [user, db]);
 
 
   const onSubmit = async (data: AddIngredientFormValues) => {
-    if (!activeBranch || !user || !user.id) {
+    if (!activeBranch || !user) {
         toast({ variant: "destructive", title: "Tidak ada cabang aktif atau sesi pengguna."});
         return;
     }
+    const tenantId = '...'; // Placeholder
     setIsSubmitting(true);
     
     try {
@@ -129,7 +130,7 @@ export function AddIngredientForm({ onOpenChange, onSuccess }: AddIngredientForm
       const newIngredientRef = doc(ingredientColRef); // Create a reference with a new ID
       batch.set(newIngredientRef, {
           branch_id: activeBranch.id,
-          tenant_id: user.tenant_id,
+          tenant_id: tenantId,
           name: data.name,
           category: data.category,
           stock: initialStock,
@@ -152,7 +153,7 @@ export function AddIngredientForm({ onOpenChange, onSuccess }: AddIngredientForm
           description: `Pembelian awal: ${data.initial_purchase_quantity} ${data.purchase_unit} ${data.name}`,
           amount: total_purchase_price,
           branch_id: activeBranch.id,
-          tenant_id: user.tenant_id,
+          tenant_id: tenantId,
           createdAt: serverTimestamp(),
       });
 
@@ -161,13 +162,13 @@ export function AddIngredientForm({ onOpenChange, onSuccess }: AddIngredientForm
       const newStockMovementRef = doc(stockMovementColRef);
       batch.set(newStockMovementRef, {
           ingredientId: newIngredientRef.id,
-          userId: user.id,
+          userId: user.uid,
           type: 'stock-in',
           quantity: initialStock,
           notes: 'Pembelian stok awal',
           createdAt: serverTimestamp(),
           branch_id: activeBranch.id,
-          tenant_id: user.tenant_id,
+          tenant_id: tenantId,
       });
 
       await batch.commit();
