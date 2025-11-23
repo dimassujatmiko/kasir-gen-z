@@ -33,6 +33,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { EditMenuItemDialog } from "@/components/edit-menu-item-dialog";
+import { Separator } from "@/components/ui/separator";
 
 export default function MenuPage() {
   const { user, isLoading: isAuthLoading } = useAuth();
@@ -261,6 +262,7 @@ export default function MenuPage() {
                   </div>
                   <CardDescription className="mt-2">{item.description}</CardDescription>
                 </CardContent>
+                <Separator />
                 <CardFooter className="p-4 flex justify-between items-center">
                   <p className="text-lg font-semibold">{formatCurrency(item.price)}</p>
                   <DropdownMenu>
