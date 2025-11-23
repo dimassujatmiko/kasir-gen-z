@@ -2,18 +2,15 @@
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { NextRequest, NextResponse } from "next/server";
-import { initializeApp, getApps, App, cert } from "firebase-admin/app";
+import { initializeApp, getApps, App } from "firebase-admin/app";
 
-// Explicitly initialize with the correct project ID to avoid audience mismatch
-const adminApp: App =
-  getApps().length > 0
-    ? getApps()[0]
-    : initializeApp({
-        projectId: "studio-4504437334-70b89",
-      });
+// Use application default credentials to initialize
+if (!getApps().length) {
+  initializeApp();
+}
 
-const adminAuth = getAuth(adminApp);
-const adminDb = getFirestore(adminApp);
+const adminAuth = getAuth();
+const adminDb = getFirestore();
 
 export async function POST(req: NextRequest) {
     try {

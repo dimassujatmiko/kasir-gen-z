@@ -2,18 +2,15 @@
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { NextRequest, NextResponse } from "next/server";
-import { initializeApp, getApps, App, cert } from "firebase-admin/app";
+import { initializeApp, getApps, App } from "firebase-admin/app";
 
-// Explicitly initialize with the correct project ID to avoid audience mismatch
-const adminApp: App =
-  getApps().length > 0
-    ? getApps()[0]
-    : initializeApp({
-        projectId: "studio-4504437334-70b89",
-      });
+// Use application default credentials to initialize
+if (!getApps().length) {
+  initializeApp();
+}
 
-const adminAuth = getAuth(adminApp);
-const adminDb = getFirestore(adminApp);
+const adminAuth = getAuth();
+const adminDb = getFirestore();
 
 export async function POST(req: NextRequest) {
     try {
@@ -51,9 +48,15 @@ export async function POST(req: NextRequest) {
         console.error("Error deleting user:", error);
          if (error.code === 'auth/user-not-found') {
             try {
-                const { uid } = await req.json();
-                await adminDb.collection('users').doc(uid).delete();
-                return NextResponse.json({ success: true, message: "Pengguna (hanya data Firestore) berhasil dihapus." });
+                // If user doesn't exist in Auth, maybe they still exist in Firestore.
+                // This can happen if Auth deletion succeeded but Firestore deletion failed previously.
+                const { uid } = await req.json(); // Re-parse to be safe
+                if (uid) {
+                    await adminDb.collection('users').doc(uid).delete();
+                    return NextResponse.json({ success: true, message: "Pengguna (hanya data Firestore) berhasil dihapus." });
+                }
+                 return NextResponse.json({ message: "Pengguna tidak ditemukan di Auth. UID tidak ada." }, { status: 400 });
+
             } catch (dbError) {
                 return NextResponse.json({ message: "Pengguna tidak ditemukan di Auth, dan gagal dihapus dari Firestore." }, { status: 500 });
             }
