@@ -29,7 +29,7 @@ import type { User } from "@/lib/types";
 import { useAuth } from "@/contexts/auth-context";
 
 const setSalarySchema = z.object({
-  salary: z.coerce.number().min(0, { message: "Salary must be a positive number." }),
+  salary: z.coerce.number().min(0, { message: "Gaji harus angka positif." }),
 });
 
 type SetSalaryFormValues = z.infer<typeof setSalarySchema>;
@@ -60,25 +60,25 @@ export function SetSalaryDialog({ user, open, onOpenChange, onSuccess }: SetSala
 
   const onSubmit = async (data: SetSalaryFormValues) => {
     if (!currentUser) {
-        toast({ variant: "destructive", title: "Authentication Error" });
+        toast({ variant: "destructive", title: "Kesalahan Autentikasi" });
         return;
     }
     if (!['owner', 'admin'].includes(currentUser.role)) {
-        toast({ variant: "destructive", title: "Permission Denied" });
+        toast({ variant: "destructive", title: "Akses Ditolak" });
         return;
     }
 
     setIsSubmitting(true);
     
     // In a real app, you would save this to your database
-    console.log(`Updating salary for ${user.name} to ${data.salary}`);
+    console.log(`Memperbarui gaji untuk ${user.name} menjadi ${data.salary}`);
     
     // Simulate API call
     await new Promise(resolve => setTimeout(resolve, 1000));
     
     toast({
-      title: "Salary Updated",
-      description: `The salary for ${user.name} has been updated.`,
+      title: "Gaji Diperbarui",
+      description: `Gaji untuk ${user.name} telah diperbarui.`,
     });
     
     setIsSubmitting(false);
@@ -89,9 +89,9 @@ export function SetSalaryDialog({ user, open, onOpenChange, onSuccess }: SetSala
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Set Salary for {user.name}</DialogTitle>
+          <DialogTitle>Atur Gaji untuk {user.name}</DialogTitle>
           <DialogDescription>
-            Enter the new monthly salary for this employee.
+            Masukkan gaji bulanan baru untuk karyawan ini.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -101,18 +101,18 @@ export function SetSalaryDialog({ user, open, onOpenChange, onSuccess }: SetSala
               name="salary"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Monthly Salary (IDR)</FormLabel>
+                  <FormLabel>Gaji Bulanan (IDR)</FormLabel>
                   <FormControl>
-                    <Input type="number" placeholder="e.g. 5000000" {...field} />
+                    <Input type="number" placeholder="cth. 5000000" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
             <DialogFooter>
-              <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
+              <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Batal</Button>
               <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? "Saving..." : "Save Salary"}
+                {isSubmitting ? "Menyimpan..." : "Simpan Gaji"}
               </Button>
             </DialogFooter>
           </form>
@@ -121,3 +121,5 @@ export function SetSalaryDialog({ user, open, onOpenChange, onSuccess }: SetSala
     </Dialog>
   );
 }
+
+    

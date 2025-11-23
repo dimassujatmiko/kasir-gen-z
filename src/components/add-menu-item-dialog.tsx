@@ -41,11 +41,11 @@ import { MenuCategory, Recipe } from "@/lib/types";
 import { useAuth } from "@/contexts/auth-context";
 
 const addMenuItemSchema = z.object({
-  name: z.string().min(1, { message: "Item name is required." }),
-  description: z.string().min(1, { message: "Description is required." }),
-  price: z.coerce.number().min(0, { message: "Price must be a positive number." }),
+  name: z.string().min(1, { message: "Nama item wajib diisi." }),
+  description: z.string().min(1, { message: "Deskripsi wajib diisi." }),
+  price: z.coerce.number().min(0, { message: "Harga harus angka positif." }),
   category: z.string({
-    required_error: "Please select a category.",
+    required_error: "Silakan pilih kategori.",
   }),
   image: z.any().optional(), // We are not handling file uploads yet
   recipeId: z.string().optional(),
@@ -74,7 +74,7 @@ export function AddMenuItemDialog({ open, onOpenChange, categories }: AddMenuIte
 
   const onSubmit = async (data: AddMenuItemFormValues) => {
     if (!user?.tenant_id) { // <-- GUARD CLAUSE
-      toast({ variant: "destructive", title: "Error", description: "User not authenticated or tenant ID is missing."});
+      toast({ variant: "destructive", title: "Error", description: "Pengguna tidak terautentikasi atau ID tenant tidak ada."});
       return;
     }
     setIsSubmitting(true);
@@ -94,14 +94,14 @@ export function AddMenuItemDialog({ open, onOpenChange, categories }: AddMenuIte
       });
 
       toast({
-        title: "Menu Item Added",
-        description: `${data.name} has been added to the menu.`,
+        title: "Item Menu Ditambahkan",
+        description: `${data.name} telah ditambahkan ke menu.`,
       });
       onOpenChange(false);
       reset();
     } catch (error) {
       console.error("Error adding menu item: ", error);
-      toast({ variant: "destructive", title: "Error", description: "Could not add menu item." });
+      toast({ variant: "destructive", title: "Error", description: "Tidak dapat menambahkan item menu." });
     } finally {
       setIsSubmitting(false);
     }
@@ -112,14 +112,14 @@ export function AddMenuItemDialog({ open, onOpenChange, categories }: AddMenuIte
       <DialogTrigger asChild>
         <Button>
           <PlusCircle className="mr-2 h-4 w-4" />
-          Add Item
+          Tambah Item
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Add a new menu item</DialogTitle>
+          <DialogTitle>Tambah item menu baru</DialogTitle>
           <DialogDescription>
-            Enter the details for the new item to add it to your menu.
+            Masukkan detail untuk item baru untuk menambahkannya ke menu Anda.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -129,9 +129,9 @@ export function AddMenuItemDialog({ open, onOpenChange, categories }: AddMenuIte
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Name</FormLabel>
+                  <FormLabel>Nama</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g. Iced Latte" {...field} />
+                    <Input placeholder="cth. Iced Latte" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -142,16 +142,16 @@ export function AddMenuItemDialog({ open, onOpenChange, categories }: AddMenuIte
               name="description"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Description</FormLabel>
+                  <FormLabel>Deskripsi</FormLabel>
                   <FormControl>
-                    <Textarea placeholder="Describe the menu item" {...field} />
+                    <Textarea placeholder="Deskripsikan item menu" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
             <FormItem>
-                <FormLabel>Item Image (coming soon)</FormLabel>
+                <FormLabel>Gambar Item (segera hadir)</FormLabel>
                 <FormControl>
                     <Input type="file" {...register("image")} disabled />
                 </FormControl>
@@ -162,9 +162,9 @@ export function AddMenuItemDialog({ open, onOpenChange, categories }: AddMenuIte
               name="price"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Price</FormLabel>
+                  <FormLabel>Harga</FormLabel>
                   <FormControl>
-                    <Input type="number" placeholder="e.g. 25000" {...field} />
+                    <Input type="number" placeholder="cth. 25000" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -175,11 +175,11 @@ export function AddMenuItemDialog({ open, onOpenChange, categories }: AddMenuIte
               name="category"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Category</FormLabel>
+                  <FormLabel>Kategori</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value} disabled={categories.length === 0}>
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue placeholder={categories.length === 0 ? "Please add a category first" : "Select a category"} />
+                        <SelectValue placeholder={categories.length === 0 ? "Harap tambahkan kategori dulu" : "Pilih kategori"} />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
@@ -199,15 +199,15 @@ export function AddMenuItemDialog({ open, onOpenChange, categories }: AddMenuIte
               name="recipeId"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Recipe (optional)</FormLabel>
+                  <FormLabel>Resep (opsional)</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value} disabled={recipes.length === 0}>
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue placeholder="Select a recipe (optional)" />
+                        <SelectValue placeholder="Pilih resep (opsional)" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="none">No Recipe (don't track stock)</SelectItem>
+                      <SelectItem value="none">Tanpa Resep (jangan lacak stok)</SelectItem>
                       {recipes.map((recipe) => (
                         <SelectItem key={recipe.id} value={recipe.id}>
                           {recipe.name}
@@ -221,9 +221,9 @@ export function AddMenuItemDialog({ open, onOpenChange, categories }: AddMenuIte
             />
 
              <DialogFooter className="pt-8">
-                <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
+                <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Batal</Button>
                 <Button type="submit" disabled={isSubmitting}>
-                    {isSubmitting ? "Adding..." : "Add Menu Item"}
+                    {isSubmitting ? "Menambahkan..." : "Tambah Item Menu"}
                 </Button>
             </DialogFooter>
           </form>
@@ -232,3 +232,5 @@ export function AddMenuItemDialog({ open, onOpenChange, categories }: AddMenuIte
     </Dialog>
   );
 }
+
+    

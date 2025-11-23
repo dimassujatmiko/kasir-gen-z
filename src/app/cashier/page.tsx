@@ -122,8 +122,8 @@ export default function CashierPage() {
      if (!activeBranch) {
         toast({
             variant: "destructive",
-            title: "Branch Error",
-            description: "No active branch selected.",
+            title: "Kesalahan Cabang",
+            description: "Tidak ada cabang aktif yang dipilih.",
         });
         return;
     }
@@ -154,15 +154,15 @@ export default function CashierPage() {
     
     // In a real app, this logic would be handled by a backend service or serverless function
     // For now, we are just logging it and not persisting the changes
-    console.log("New Order Payload:", newOrder);
+    console.log("Payload Pesanan Baru:", newOrder);
 
-    console.log(`Submitting order with ${paymentMethod} payment:`, newOrder);
+    console.log(`Mengirim pesanan dengan pembayaran ${paymentMethod}:`, newOrder);
     
     await new Promise(resolve => setTimeout(resolve, 1500));
     
     toast({
-      title: "Order Submitted",
-      description: `New order for ${customerName} has been created successfully.`,
+      title: "Pesanan Terkirim",
+      description: `Pesanan baru untuk ${customerName} telah berhasil dibuat.`,
     });
 
     const selectedTable = branchTables.find(t => t.id === tableId);
@@ -202,7 +202,7 @@ export default function CashierPage() {
   }, [filteredMenuItems, mockMenuCategories]);
 
   if (!user || (user.role !== 'owner' && user.role !== 'admin' && user.role !== 'kasir')) {
-    return <div className="flex h-full items-center justify-center"><p>Access Denied</p></div>;
+    return <div className="flex h-full items-center justify-center"><p>Akses Ditolak</p></div>;
   }
 
   return (
@@ -213,7 +213,7 @@ export default function CashierPage() {
             <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                 <Input
-                    placeholder="Search menu items..."
+                    placeholder="Cari item menu..."
                     className="pl-10"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
@@ -221,10 +221,10 @@ export default function CashierPage() {
             </div>
             <Select onValueChange={(value) => setSelectedCategory(value === 'all' ? null : value)} value={selectedCategory || 'all'}>
                 <SelectTrigger className="w-[180px]">
-                    <SelectValue placeholder="Select Category" />
+                    <SelectValue placeholder="Pilih Kategori" />
                 </SelectTrigger>
                 <SelectContent>
-                    <SelectItem value="all">All Categories</SelectItem>
+                    <SelectItem value="all">Semua Kategori</SelectItem>
                     {mockMenuCategories.map((category) => (
                         <SelectItem key={category.id} value={category.name}>
                             {category.name}
@@ -267,7 +267,7 @@ export default function CashierPage() {
               ))}
                {filteredMenuItems.length === 0 && (
                   <div className="text-center py-10">
-                      <p className="text-muted-foreground">No menu items found.</p>
+                      <p className="text-muted-foreground">Item menu tidak ditemukan.</p>
                   </div>
               )}
           </div>
@@ -278,22 +278,22 @@ export default function CashierPage() {
       <div className="md:col-span-1">
         <Card className="md:sticky md:top-6">
           <CardHeader>
-            <CardTitle className="font-headline">Current Order</CardTitle>
-            <CardDescription>Manage items for {activeBranch?.name}</CardDescription>
+            <CardTitle className="font-headline">Pesanan Saat Ini</CardTitle>
+            <CardDescription>Kelola item untuk {activeBranch?.name}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
                 <Input 
-                    placeholder="Customer Name"
+                    placeholder="Nama Pelanggan"
                     value={customerName}
                     onChange={(e) => setCustomerName(e.target.value)}
                 />
                 <Select onValueChange={setTableId} value={tableId}>
                     <SelectTrigger>
-                        <SelectValue placeholder="Select Table (or Takeaway)" />
+                        <SelectValue placeholder="Pilih Meja (atau Bawa Pulang)" />
                     </SelectTrigger>
                     <SelectContent>
-                        <SelectItem value="takeaway">Takeaway</SelectItem>
+                        <SelectItem value="takeaway">Bawa Pulang</SelectItem>
                         {branchTables.map((table) => (
                             <SelectItem key={table.id} value={table.id}>
                                 {table.name}
@@ -307,7 +307,7 @@ export default function CashierPage() {
             
             <div className="space-y-4 max-h-64 overflow-y-auto pr-2">
               {orderItems.length === 0 ? (
-                 <p className="text-muted-foreground text-center py-8">No items in order yet.</p>
+                 <p className="text-muted-foreground text-center py-8">Belum ada item di pesanan.</p>
               ) : (
                 orderItems.map((item) => (
                   <div key={item.id} className="flex items-center gap-2">
@@ -358,10 +358,10 @@ export default function CashierPage() {
              <p className="text-sm text-muted-foreground mb-2">Pilih Metode Pembayaran</p>
              <div className="grid grid-cols-3 gap-2 w-full">
                 <Button variant="outline" onClick={() => handleSubmitOrder('cash')} disabled={isSubmitting || orderItems.length === 0}>
-                    <CircleDollarSign className="mr-2 h-4 w-4"/> Cash
+                    <CircleDollarSign className="mr-2 h-4 w-4"/> Tunai
                 </Button>
                 <Button variant="outline" onClick={() => handleSubmitOrder('card')} disabled={isSubmitting || orderItems.length === 0}>
-                    <CreditCard className="mr-2 h-4 w-4"/> Card
+                    <CreditCard className="mr-2 h-4 w-4"/> Kartu
                 </Button>
                  <Button variant="outline" onClick={() => handleSubmitOrder('qris')} disabled={isSubmitting || orderItems.length === 0}>
                     <Landmark className="mr-2 h-4 w-4"/> QRIS
@@ -373,5 +373,7 @@ export default function CashierPage() {
     </div>
   );
 }
+
+    
 
     

@@ -82,15 +82,15 @@ export default function InventoryPage() {
   }, [user, router]);
   
   const getSupplierName = (supplierId: string) => {
-    return mockSuppliers.find(s => s.id === supplierId)?.name || "Unknown";
+    return mockSuppliers.find(s => s.id === supplierId)?.name || "Tidak Diketahui";
   }
 
   const getIngredientName = (ingredientId: string) => {
-    return mockIngredients.find(i => i.id === ingredientId)?.name || "Unknown Ingredient";
+    return mockIngredients.find(i => i.id === ingredientId)?.name || "Bahan Tidak Dikenal";
   }
 
   const getUserName = (userId: string) => {
-    return mockUsers.find(u => u.id === userId)?.name || "System";
+    return mockUsers.find(u => u.id === userId)?.name || "Sistem";
   }
 
   const filteredIngredients = React.useMemo(() => {
@@ -104,12 +104,12 @@ export default function InventoryPage() {
   const handleRestockSuccess = (newExpense: Expense) => {
     // In a real app, this would trigger a refetch of both ingredients and expenses.
     // For now, we are just logging it.
-    console.log("Restock successful, new expense created:", newExpense);
-    console.log("Refetching data would happen here.");
+    console.log("Stok ulang berhasil, pengeluaran baru dibuat:", newExpense);
+    console.log("Pengambilan data ulang akan terjadi di sini.");
   };
 
   if (!user || (user.role !== 'owner' && user.role !== 'admin')) {
-    return <div className="flex h-full items-center justify-center"><p>Access Denied</p></div>;
+    return <div className="flex h-full items-center justify-center"><p>Akses Ditolak</p></div>;
   }
 
   return (
@@ -128,17 +128,17 @@ export default function InventoryPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight font-headline">
-            Inventory
+            Inventaris
           </h1>
           <p className="text-muted-foreground">
-            Manage ingredient stock for {activeBranch?.name}.
+            Kelola stok bahan baku untuk {activeBranch?.name}.
           </p>
         </div>
         <div className="flex gap-2">
             <ManageIngredientCategoriesDialog open={isCategoriesDialogOpen} onOpenChange={setCategoriesDialogOpen}>
                 <Button variant="outline">
                     <Tags className="mr-2 h-4 w-4" />
-                    Manage Categories
+                    Kelola Kategori
                 </Button>
             </ManageIngredientCategoriesDialog>
           <AddIngredientDialog open={isAddIngredientDialogOpen} onOpenChange={setAddIngredientDialogOpen} />
@@ -147,15 +147,15 @@ export default function InventoryPage() {
 
       <Tabs defaultValue="stock">
         <TabsList>
-            <TabsTrigger value="stock">Ingredient Stock</TabsTrigger>
-            <TabsTrigger value="history">Stock History</TabsTrigger>
+            <TabsTrigger value="stock">Stok Bahan</TabsTrigger>
+            <TabsTrigger value="history">Riwayat Stok</TabsTrigger>
         </TabsList>
         <TabsContent value="stock" className="space-y-4">
             <div className="flex gap-4 pt-4">
                 <div className="relative flex-1">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                     <Input
-                        placeholder="Search ingredients..."
+                        placeholder="Cari bahan baku..."
                         className="pl-10"
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
@@ -167,7 +167,7 @@ export default function InventoryPage() {
                     variant={!selectedCategory ? 'default' : 'outline'}
                     onClick={() => setSelectedCategory(null)}
                 >
-                    All Categories
+                    Semua Kategori
                 </Button>
                 {mockIngredientCategories.map((category) => (
                     <Button
@@ -182,22 +182,22 @@ export default function InventoryPage() {
 
             <Card>
                 <CardHeader>
-                <CardTitle>Ingredient Stock</CardTitle>
+                <CardTitle>Stok Bahan Baku</CardTitle>
                 <CardDescription>
-                    A list of all ingredients in {activeBranch?.name}.
+                    Daftar semua bahan baku di {activeBranch?.name}.
                 </CardDescription>
                 </CardHeader>
                 <CardContent>
                 <Table>
                     <TableHeader>
                     <TableRow>
-                        <TableHead>Ingredient</TableHead>
-                        <TableHead>Stock</TableHead>
+                        <TableHead>Bahan Baku</TableHead>
+                        <TableHead>Stok</TableHead>
                         <TableHead>Harga Pokok / Unit</TableHead>
                         <TableHead>Harga Beli Terakhir</TableHead>
-                        <TableHead>Supplier</TableHead>
+                        <TableHead>Pemasok</TableHead>
                         <TableHead>
-                        <span className="sr-only">Actions</span>
+                        <span className="sr-only">Aksi</span>
                         </TableHead>
                     </TableRow>
                     </TableHeader>
@@ -214,7 +214,7 @@ export default function InventoryPage() {
                                 <div>
                                     <div className="flex items-center gap-2">
                                         <span className="font-medium">{ingredient.stock} {ingredient.usage_unit}</span>
-                                        {isLowStock && <Badge variant="destructive">Low</Badge>}
+                                        {isLowStock && <Badge variant="destructive">Hampir Habis</Badge>}
                                     </div>
                                     <div className="text-sm text-muted-foreground">Min: {ingredient.min_stock_alert} {ingredient.usage_unit}</div>
                                 </div>
@@ -243,22 +243,22 @@ export default function InventoryPage() {
                                 <DropdownMenuTrigger asChild>
                                 <Button aria-haspopup="true" size="icon" variant="ghost">
                                     <MoreHorizontal className="h-4 w-4" />
-                                    <span className="sr-only">Toggle menu</span>
+                                    <span className="sr-only">Buka menu</span>
                                 </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end">
-                                <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                                <DropdownMenuLabel>Aksi</DropdownMenuLabel>
                                 <DropdownMenuItem onSelect={() => setRestockIngredient(ingredient)}>
                                     <PackagePlus className="mr-2 h-4 w-4" />
-                                    <span>Restock</span>
+                                    <span>Stok Ulang</span>
                                 </DropdownMenuItem>
                                 <DropdownMenuItem>
                                     <Edit className="mr-2 h-4 w-4" />
-                                    <span>Edit</span>
+                                    <span>Ubah</span>
                                 </DropdownMenuItem>
                                 <DropdownMenuItem className="text-destructive focus:text-destructive">
                                     <Trash2 className="mr-2 h-4 w-4" />
-                                    <span>Delete</span>
+                                    <span>Hapus</span>
                                 </DropdownMenuItem>
                                 </DropdownMenuContent>
                             </DropdownMenu>
@@ -269,7 +269,7 @@ export default function InventoryPage() {
                     {filteredIngredients.length === 0 && (
                         <TableRow>
                             <TableCell colSpan={8} className="text-center h-24">
-                                No ingredients found for this branch.
+                                Tidak ada bahan baku untuk cabang ini.
                             </TableCell>
                         </TableRow>
                     )}
@@ -281,21 +281,21 @@ export default function InventoryPage() {
         <TabsContent value="history">
             <Card>
                 <CardHeader>
-                    <CardTitle>Stock Movement History</CardTitle>
+                    <CardTitle>Riwayat Pergerakan Stok</CardTitle>
                     <CardDescription>
-                        A log of all stock adjustments, purchases, and usage for {activeBranch?.name}.
+                        Catatan semua penyesuaian, pembelian, dan penggunaan stok untuk {activeBranch?.name}.
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
                 <Table>
                     <TableHeader>
                         <TableRow>
-                            <TableHead>Date</TableHead>
-                            <TableHead>Ingredient</TableHead>
-                            <TableHead>Type</TableHead>
-                            <TableHead>Quantity</TableHead>
-                            <TableHead>User</TableHead>
-                            <TableHead>Notes</TableHead>
+                            <TableHead>Tanggal</TableHead>
+                            <TableHead>Bahan Baku</TableHead>
+                            <TableHead>Tipe</TableHead>
+                            <TableHead>Jumlah</TableHead>
+                            <TableHead>Pengguna</TableHead>
+                            <TableHead>Catatan</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -312,13 +312,13 @@ export default function InventoryPage() {
                                     {movement.quantity > 0 ? `+${movement.quantity}` : movement.quantity}
                                 </TableCell>
                                 <TableCell>{getUserName(movement.userId)}</TableCell>
-                                <TableCell className="text-sm text-muted-foreground">{movement.notes || (movement.orderId ? `Order: ${movement.orderId.split('-')[0]}`: '-')}</TableCell>
+                                <TableCell className="text-sm text-muted-foreground">{movement.notes || (movement.orderId ? `Pesanan: ${movement.orderId.split('-')[0]}`: '-')}</TableCell>
                             </TableRow>
                         ))}
                          {branchStockMovements.length === 0 && (
                             <TableRow>
                                 <TableCell colSpan={6} className="text-center h-24">
-                                    No stock movements found for this branch.
+                                    Tidak ada pergerakan stok untuk cabang ini.
                                 </TableCell>
                             </TableRow>
                         )}
@@ -332,3 +332,5 @@ export default function InventoryPage() {
     </>
   );
 }
+
+    

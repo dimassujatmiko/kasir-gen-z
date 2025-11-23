@@ -33,8 +33,8 @@ import { Table as TableType } from "@/lib/types";
 import { useAuth } from "@/contexts/auth-context";
 
 const addTableSchema = z.object({
-  name: z.string().min(1, { message: "Table name is required." }),
-  capacity: z.coerce.number().positive({ message: "Capacity must be a positive number." }),
+  name: z.string().min(1, { message: "Nama meja wajib diisi." }),
+  capacity: z.coerce.number().positive({ message: "Kapasitas harus angka positif." }),
 });
 
 type AddTableFormValues = z.infer<typeof addTableSchema>;
@@ -61,7 +61,7 @@ export function AddTableDialog({ open, onOpenChange, onSuccess }: AddTableDialog
 
   const onSubmit = async (data: AddTableFormValues) => {
     if (!activeBranch || !user) {
-        toast({ variant: "destructive", title: "Error", description: "No active branch or user session found."});
+        toast({ variant: "destructive", title: "Error", description: "Tidak ada cabang aktif atau sesi pengguna ditemukan."});
         return;
     }
     setIsSubmitting(true);
@@ -75,8 +75,8 @@ export function AddTableDialog({ open, onOpenChange, onSuccess }: AddTableDialog
         });
         
         toast({
-          title: "Table Added",
-          description: `${data.name} has been added to your layout for ${activeBranch.name}.`,
+          title: "Meja Ditambahkan",
+          description: `${data.name} telah ditambahkan ke tata letak Anda untuk ${activeBranch.name}.`,
         });
 
         if (onSuccess) {
@@ -97,8 +97,8 @@ export function AddTableDialog({ open, onOpenChange, onSuccess }: AddTableDialog
         console.error("Error adding table: ", error);
         toast({
             variant: "destructive",
-            title: "Error adding table",
-            description: "An unexpected error occurred. Please try again.",
+            title: "Error menambah meja",
+            description: "Terjadi kesalahan tak terduga. Silakan coba lagi.",
         });
     } finally {
         setIsSubmitting(false);
@@ -110,14 +110,14 @@ export function AddTableDialog({ open, onOpenChange, onSuccess }: AddTableDialog
       <DialogTrigger asChild>
         <Button>
           <PlusCircle className="mr-2 h-4 w-4" />
-          Add Table
+          Tambah Meja
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Add a new table</DialogTitle>
+          <DialogTitle>Tambah meja baru</DialogTitle>
           <DialogDescription>
-            Enter the details for the new table.
+            Masukkan detail untuk meja baru.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -127,9 +127,9 @@ export function AddTableDialog({ open, onOpenChange, onSuccess }: AddTableDialog
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Table Name</FormLabel>
+                  <FormLabel>Nama Meja</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g. Table 5, VIP Sofa" {...field} />
+                    <Input placeholder="cth. Meja 5, Sofa VIP" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -140,18 +140,18 @@ export function AddTableDialog({ open, onOpenChange, onSuccess }: AddTableDialog
               name="capacity"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Capacity</FormLabel>
+                  <FormLabel>Kapasitas</FormLabel>
                   <FormControl>
-                    <Input type="number" placeholder="e.g. 4" {...field} />
+                    <Input type="number" placeholder="cth. 4" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
              <DialogFooter>
-                <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
+                <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Batal</Button>
                 <Button type="submit" disabled={isSubmitting}>
-                    {isSubmitting ? "Saving..." : "Add Table"}
+                    {isSubmitting ? "Menyimpan..." : "Tambah Meja"}
                 </Button>
             </DialogFooter>
           </form>
@@ -160,3 +160,5 @@ export function AddTableDialog({ open, onOpenChange, onSuccess }: AddTableDialog
     </Dialog>
   );
 }
+
+    

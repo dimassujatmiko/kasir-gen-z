@@ -45,8 +45,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       updatedUser.subscriptionStatus = 'expired';
       toast({
         variant: "destructive",
-        title: "Free Trial Expired",
-        description: "Your 7-day free trial has ended. Please subscribe to continue.",
+        title: "Uji Coba Gratis Berakhir",
+        description: "Uji coba gratis 7 hari Anda telah berakhir. Silakan berlangganan untuk melanjutkan.",
       });
     }
     
@@ -64,12 +64,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           const checkedUser = checkSubscription(userData);
           setUser(checkedUser);
           if(checkedUser.subscriptionStatus === 'expired') {
-            console.log("Subscription expired. Access will be limited.");
+            console.log("Langganan berakhir. Akses akan dibatasi.");
           }
         } else {
           // This case should ideally not happen for a logged-in user
           // but as a fallback, we log them out.
-          console.error("No user profile found in Firestore for logged-in user.");
+          console.error("Tidak ada profil pengguna yang ditemukan di Firestore untuk pengguna yang masuk.");
           setUser(null);
           await signOut(auth);
         }
@@ -93,7 +93,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const firebaseUser = userCredential.user;
 
       if (!firebaseUser) {
-        throw new Error("User creation failed.");
+        throw new Error("Gagal membuat pengguna.");
       }
 
       const newTenantId = `tenant-${firebaseUser.uid}`;
@@ -116,7 +116,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const newBranch: Omit<Branch, 'id'> = {
           tenant_id: newTenantId,
           name: businessName,
-          location: 'Main Branch'
+          location: 'Cabang Utama'
       };
 
       // Create user document and branch document in Firestore
@@ -149,7 +149,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 export const useAuth = () => {
   const context = React.useContext(AuthContext);
   if (context === null) {
-    throw new Error("useAuth must be used within an AuthProvider");
+    throw new Error("useAuth harus digunakan di dalam AuthProvider");
   }
   return context;
 };
+
+    

@@ -73,8 +73,8 @@ export default function OrdersPage() {
   }, [activeBranch, mockOrders]);
 
   const getTableName = (tableId: string | undefined) => {
-    if (!tableId) return "Takeaway";
-    return tables.find((t) => t.id === tableId)?.name || "Unknown Table";
+    if (!tableId) return "Bawa Pulang";
+    return tables.find((t) => t.id === tableId)?.name || "Meja Tidak Dikenal";
   };
   
   const getTableOrders = (tableId: string) => {
@@ -127,9 +127,9 @@ export default function OrdersPage() {
         
         <Card>
             <CardHeader>
-                <CardTitle className="font-headline">Table Status</CardTitle>
+                <CardTitle className="font-headline">Status Meja</CardTitle>
                 <CardDescription>
-                Current status of all tables for {activeBranch?.name}.
+                Status terkini semua meja untuk {activeBranch?.name}.
                 </CardDescription>
             </CardHeader>
             <CardContent>
@@ -147,14 +147,14 @@ export default function OrdersPage() {
                         )}
                     >
                         <p className="font-bold text-lg">{table.name}</p>
-                        <p className="text-sm capitalize">{status === 'empty' ? `${table.capacity} seats` : status.replace('-', ' ')}</p>
+                        <p className="text-sm capitalize">{status === 'empty' ? `${table.capacity} kursi` : status.replace('-', ' ')}</p>
                     </div>
                     );
                 })}
                 </div>
                  {tables.length === 0 && (
                     <div className="text-center py-10">
-                        <p className="text-muted-foreground">No tables found for this branch.</p>
+                        <p className="text-muted-foreground">Tidak ada meja untuk cabang ini.</p>
                     </div>
                 )}
             </CardContent>
@@ -163,22 +163,22 @@ export default function OrdersPage() {
         <Card>
           <CardHeader>
             <CardTitle className="font-headline text-2xl">
-              Recent Orders
+              Pesanan Terkini
             </CardTitle>
             <CardDescription>
-              A list of the most recent orders in {activeBranch?.name}.
+              Daftar pesanan terbaru di {activeBranch?.name}.
             </CardDescription>
           </CardHeader>
           <CardContent>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Order ID</TableHead>
-                  <TableHead>Customer</TableHead>
-                  <TableHead>Table</TableHead>
+                  <TableHead>ID Pesanan</TableHead>
+                  <TableHead>Pelanggan</TableHead>
+                  <TableHead>Meja</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="text-right">Total</TableHead>
-                  <TableHead className="text-right">Date</TableHead>
+                  <TableHead className="text-right">Tanggal</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -208,7 +208,7 @@ export default function OrdersPage() {
                 {branchOrders.length === 0 && (
                     <TableRow>
                         <TableCell colSpan={6} className="text-center h-24">
-                            No orders found for this branch.
+                            Tidak ada pesanan untuk cabang ini.
                         </TableCell>
                     </TableRow>
                 )}
@@ -220,3 +220,5 @@ export default function OrdersPage() {
     </>
   );
 }
+
+    

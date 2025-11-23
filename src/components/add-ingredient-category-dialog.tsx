@@ -33,7 +33,7 @@ import { useAuth } from "@/contexts/auth-context";
 import { IngredientCategory } from "@/lib/types";
 
 const addCategorySchema = z.object({
-  name: z.string().min(2, { message: "Category name must be at least 2 characters." }),
+  name: z.string().min(2, { message: "Nama kategori minimal 2 karakter." }),
 });
 
 type AddCategoryFormValues = z.infer<typeof addCategorySchema>;
@@ -58,7 +58,7 @@ export function AddIngredientCategoryDialog({ open, onOpenChange, onSuccess }: A
 
   const onSubmit = async (data: AddCategoryFormValues) => {
     if (!user) {
-        toast({ variant: "destructive", title: "Authentication Error", description: "You must be logged in." });
+        toast({ variant: "destructive", title: "Kesalahan Autentikasi", description: "Anda harus masuk." });
         return;
     }
     
@@ -78,8 +78,8 @@ export function AddIngredientCategoryDialog({ open, onOpenChange, onSuccess }: A
         };
 
         toast({
-          title: "Category Added",
-          description: `Category "${data.name}" has been successfully added.`,
+          title: "Kategori Ditambahkan",
+          description: `Kategori "${data.name}" telah berhasil ditambahkan.`,
         });
 
         onSuccess?.(newCategory);
@@ -88,7 +88,7 @@ export function AddIngredientCategoryDialog({ open, onOpenChange, onSuccess }: A
 
     } catch (error) {
         console.error("Error adding ingredient category:", error);
-        toast({ variant: "destructive", title: "Error", description: "Could not add ingredient category."});
+        toast({ variant: "destructive", title: "Error", description: "Tidak dapat menambahkan kategori bahan baku."});
     } finally {
         setIsSubmitting(false);
     }
@@ -98,9 +98,9 @@ export function AddIngredientCategoryDialog({ open, onOpenChange, onSuccess }: A
     <Dialog open={open} onOpenChange={(isOpen) => { onOpenChange(isOpen); if(!isOpen) form.reset(); }}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Add Ingredient Category</DialogTitle>
+          <DialogTitle>Tambah Kategori Bahan Baku</DialogTitle>
           <DialogDescription>
-            Enter the name for the new ingredient category.
+            Masukkan nama untuk kategori bahan baku baru.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -110,18 +110,18 @@ export function AddIngredientCategoryDialog({ open, onOpenChange, onSuccess }: A
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Category Name</FormLabel>
+                  <FormLabel>Nama Kategori</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g. Biji Kopi, Sirup, Susu" {...field} />
+                    <Input placeholder="cth. Biji Kopi, Sirup, Susu" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
              <DialogFooter>
-                <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
+                <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Batal</Button>
                 <Button type="submit" disabled={isSubmitting}>
-                    {isSubmitting ? "Saving..." : "Add Category"}
+                    {isSubmitting ? "Menyimpan..." : "Tambah Kategori"}
                 </Button>
             </DialogFooter>
           </form>
@@ -130,3 +130,5 @@ export function AddIngredientCategoryDialog({ open, onOpenChange, onSuccess }: A
     </Dialog>
   );
 }
+
+    

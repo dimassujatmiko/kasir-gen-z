@@ -103,7 +103,7 @@ export default function TaxServicePage() {
                     format(date.from, "LLL dd, y")
                   )
                 ) : (
-                  <span>Pick a date</span>
+                  <span>Pilih rentang tanggal</span>
                 )}
               </Button>
             </PopoverTrigger>
@@ -178,7 +178,7 @@ export default function TaxServicePage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Tanggal</TableHead>
-                <TableHead>Order ID</TableHead>
+                <TableHead>ID Pesanan</TableHead>
                 <TableHead>Pelanggan</TableHead>
                 <TableHead className="text-right">Subtotal</TableHead>
                 <TableHead className="text-right">Pajak</TableHead>
@@ -212,3 +212,5 @@ export default function TaxServicePage() {
     </div>
   );
 }
+
+    

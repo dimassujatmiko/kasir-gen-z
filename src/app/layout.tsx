@@ -12,7 +12,7 @@ const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 
 export const metadata: Metadata = {
   title: 'MultyTenant',
-  description: 'A multi-tenant coffee shop management app.',
+  description: 'Aplikasi manajemen coffee shop multi-cabang.',
 };
 
 export default function RootLayout({
@@ -21,7 +21,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="id" suppressHydrationWarning>
       <body className={`${inter.variable} font-body antialiased`}>
         <ThemeProvider
             attribute="class"
@@ -42,3 +42,5 @@ export default function RootLayout({
     </html>
   );
 }
+
+    

@@ -39,7 +39,7 @@ import { addDoc, collection, serverTimestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 
 const addCategorySchema = z.object({
-  name: z.string().min(2, { message: "Category name must be at least 2 characters." }),
+  name: z.string().min(2, { message: "Nama kategori minimal 2 karakter." }),
 });
 
 type AddCategoryFormValues = z.infer<typeof addCategorySchema>;
@@ -62,7 +62,7 @@ export function ManageCategoriesDialog({ open, onOpenChange, categories }: Manag
 
   const onSubmit = async (data: AddCategoryFormValues) => {
     if (!user?.tenant_id) { // <-- GUARD CLAUSE
-      toast({ variant: "destructive", title: "Error", description: "User not authenticated or tenant ID is missing."});
+      toast({ variant: "destructive", title: "Error", description: "Pengguna tidak terautentikasi atau ID tenant tidak ada."});
       return;
     }
     setIsSubmitting(true);
@@ -75,13 +75,13 @@ export function ManageCategoriesDialog({ open, onOpenChange, categories }: Manag
       });
 
       toast({
-        title: "Category Added",
-        description: `Category "${data.name}" has been successfully added.`,
+        title: "Kategori Ditambahkan",
+        description: `Kategori "${data.name}" telah berhasil ditambahkan.`,
       });
       form.reset();
     } catch (error) {
       console.error("Error adding category: ", error);
-      toast({ variant: "destructive", title: "Error", description: "Could not add category." });
+      toast({ variant: "destructive", title: "Error", description: "Tidak dapat menambahkan kategori." });
     } finally {
       setIsSubmitting(false);
     }
@@ -93,14 +93,14 @@ export function ManageCategoriesDialog({ open, onOpenChange, categories }: Manag
         <DialogTrigger asChild>
             <Button variant="outline">
                 <Tags className="mr-2 h-4 w-4" />
-                Manage Categories
+                Kelola Kategori
             </Button>
         </DialogTrigger>
         <DialogContent className="sm:max-w-lg">
             <DialogHeader>
-                <DialogTitle>Manage Menu Categories</DialogTitle>
+                <DialogTitle>Kelola Kategori Menu</DialogTitle>
                 <DialogDescription>
-                    Create and manage the categories for your menu items.
+                    Buat dan kelola kategori untuk item menu Anda.
                 </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-4">
@@ -112,7 +112,7 @@ export function ManageCategoriesDialog({ open, onOpenChange, categories }: Manag
                       render={({ field }) => (
                         <FormItem className="flex-grow">
                           <FormControl>
-                            <Input placeholder="New category name..." {...field} />
+                            <Input placeholder="Nama kategori baru..." {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -120,7 +120,7 @@ export function ManageCategoriesDialog({ open, onOpenChange, categories }: Manag
                     />
                     <Button type="submit" size="sm" disabled={isSubmitting}>
                         <PlusCircle className="mr-2 h-4 w-4" />
-                        {isSubmitting ? "Adding..." : "Add"}
+                        {isSubmitting ? "Menambahkan..." : "Tambah"}
                     </Button>
                   </form>
                 </Form>
@@ -128,9 +128,9 @@ export function ManageCategoriesDialog({ open, onOpenChange, categories }: Manag
                     <Table>
                         <TableHeader>
                         <TableRow>
-                            <TableHead>Category Name</TableHead>
+                            <TableHead>Nama Kategori</TableHead>
                             <TableHead>
-                            <span className="sr-only">Actions</span>
+                            <span className="sr-only">Aksi</span>
                             </TableHead>
                         </TableRow>
                         </TableHeader>
@@ -143,18 +143,18 @@ export function ManageCategoriesDialog({ open, onOpenChange, categories }: Manag
                                 <DropdownMenuTrigger asChild>
                                     <Button aria-haspopup="true" size="icon" variant="ghost">
                                     <MoreHorizontal className="h-4 w-4" />
-                                    <span className="sr-only">Toggle menu</span>
+                                    <span className="sr-only">Buka menu</span>
                                     </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end">
-                                    <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                                    <DropdownMenuLabel>Aksi</DropdownMenuLabel>
                                     <DropdownMenuItem disabled>
                                         <Edit className="mr-2 h-4 w-4" />
-                                        <span>Edit</span>
+                                        <span>Ubah</span>
                                     </DropdownMenuItem>
                                     <DropdownMenuItem className="text-destructive focus:text-destructive" disabled>
                                         <Trash2 className="mr-2 h-4 w-4" />
-                                        <span>Delete</span>
+                                        <span>Hapus</span>
                                     </DropdownMenuItem>
                                 </DropdownMenuContent>
                                 </DropdownMenu>
@@ -164,7 +164,7 @@ export function ManageCategoriesDialog({ open, onOpenChange, categories }: Manag
                          {categories.length === 0 && (
                             <TableRow>
                                 <TableCell colSpan={2} className="text-center h-24">
-                                    No categories found.
+                                    Tidak ada kategori yang ditemukan.
                                 </TableCell>
                             </TableRow>
                         )}
@@ -176,3 +176,5 @@ export function ManageCategoriesDialog({ open, onOpenChange, categories }: Manag
     </Dialog>
   );
 }
+
+    

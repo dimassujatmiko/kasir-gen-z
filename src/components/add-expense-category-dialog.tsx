@@ -31,7 +31,7 @@ import { useAuth } from "@/contexts/auth-context";
 import { ExpenseCategory } from "@/lib/types";
 
 const addCategorySchema = z.object({
-  name: z.string().min(2, { message: "Category name must be at least 2 characters." }),
+  name: z.string().min(2, { message: "Nama kategori minimal 2 karakter." }),
 });
 
 type AddCategoryFormValues = z.infer<typeof addCategorySchema>;
@@ -56,7 +56,7 @@ export function AddExpenseCategoryDialog({ open, onOpenChange, onSuccess }: AddE
 
   const onSubmit = async (data: AddCategoryFormValues) => {
     if (!user) {
-        toast({ variant: "destructive", title: "Authentication Error", description: "You must be logged in." });
+        toast({ variant: "destructive", title: "Kesalahan Autentikasi", description: "Anda harus masuk." });
         return;
     }
     
@@ -69,14 +69,14 @@ export function AddExpenseCategoryDialog({ open, onOpenChange, onSuccess }: AddE
     };
 
     // In a real app, you would perform a database operation here.
-    console.log("Adding expense category:", newCategory);
+    console.log("Menambahkan kategori pengeluaran:", newCategory);
     
     // Simulate API call
     await new Promise(resolve => setTimeout(resolve, 1000));
     
     toast({
-      title: "Category Added",
-      description: `Category "${data.name}" has been successfully added.`,
+      title: "Kategori Ditambahkan",
+      description: `Kategori "${data.name}" telah berhasil ditambahkan.`,
     });
     setIsSubmitting(false);
     onSuccess?.(newCategory);
@@ -89,14 +89,14 @@ export function AddExpenseCategoryDialog({ open, onOpenChange, onSuccess }: AddE
       <DialogTrigger asChild>
         <Button size="sm">
             <PlusCircle className="mr-2 h-4 w-4" />
-            Add Category
+            Tambah Kategori
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Add Expense Category</DialogTitle>
+          <DialogTitle>Tambah Kategori Pengeluaran</DialogTitle>
           <DialogDescription>
-            Enter the name for the new expense category.
+            Masukkan nama untuk kategori pengeluaran baru.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -106,18 +106,18 @@ export function AddExpenseCategoryDialog({ open, onOpenChange, onSuccess }: AddE
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Category Name</FormLabel>
+                  <FormLabel>Nama Kategori</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g. Utilitas" {...field} />
+                    <Input placeholder="cth. Utilitas" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
              <DialogFooter>
-                <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
+                <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Batal</Button>
                 <Button type="submit" disabled={isSubmitting}>
-                    {isSubmitting ? "Saving..." : "Add Category"}
+                    {isSubmitting ? "Menyimpan..." : "Tambah Kategori"}
                 </Button>
             </DialogFooter>
           </form>
@@ -126,3 +126,5 @@ export function AddExpenseCategoryDialog({ open, onOpenChange, onSuccess }: AddE
     </Dialog>
   );
 }
+
+    

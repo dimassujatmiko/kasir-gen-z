@@ -42,7 +42,7 @@ export default function SuppliersPage() {
   }, [user, router]);
 
   if (!user || (user.role !== 'owner' && user.role !== 'admin')) {
-    return <div className="flex h-full items-center justify-center"><p>Access Denied</p></div>;
+    return <div className="flex h-full items-center justify-center"><p>Akses Ditolak</p></div>;
   }
 
   return (
@@ -50,34 +50,34 @@ export default function SuppliersPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight font-headline">
-            Suppliers
+            Pemasok
           </h1>
           <p className="text-muted-foreground">
-            Manage your ingredient and material suppliers.
+            Kelola pemasok bahan baku dan material Anda.
           </p>
         </div>
         <Button>
           <PlusCircle className="mr-2 h-4 w-4" />
-          Add Supplier
+          Tambah Pemasok
         </Button>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Your Suppliers</CardTitle>
+          <CardTitle>Pemasok Anda</CardTitle>
           <CardDescription>
-            A list of all suppliers for your branch.
+            Daftar semua pemasok untuk cabang Anda.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Supplier Name</TableHead>
-                <TableHead>Contact Person</TableHead>
-                <TableHead>Phone Number</TableHead>
+                <TableHead>Nama Pemasok</TableHead>
+                <TableHead>Narahubung</TableHead>
+                <TableHead>Nomor Telepon</TableHead>
                 <TableHead>
-                  <span className="sr-only">Actions</span>
+                  <span className="sr-only">Aksi</span>
                 </TableHead>
               </TableRow>
             </TableHeader>
@@ -92,18 +92,18 @@ export default function SuppliersPage() {
                       <DropdownMenuTrigger asChild>
                         <Button aria-haspopup="true" size="icon" variant="ghost">
                           <MoreHorizontal className="h-4 w-4" />
-                          <span className="sr-only">Toggle menu</span>
+                          <span className="sr-only">Buka menu</span>
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                        <DropdownMenuLabel>Aksi</DropdownMenuLabel>
                         <DropdownMenuItem>
                             <Edit className="mr-2 h-4 w-4" />
-                            <span>Edit</span>
+                            <span>Ubah</span>
                         </DropdownMenuItem>
                         <DropdownMenuItem className="text-destructive focus:text-destructive">
                             <Trash2 className="mr-2 h-4 w-4" />
-                            <span>Delete</span>
+                            <span>Hapus</span>
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -113,7 +113,7 @@ export default function SuppliersPage() {
                {suppliers.length === 0 && (
                   <TableRow>
                       <TableCell colSpan={4} className="text-center h-24">
-                          No suppliers found.
+                          Tidak ada pemasok yang ditemukan.
                       </TableCell>
                   </TableRow>
               )}
@@ -124,3 +124,5 @@ export default function SuppliersPage() {
     </div>
   );
 }
+
+    

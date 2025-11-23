@@ -200,7 +200,7 @@ export default function ReportsPage() {
                     format(date.from, "LLL dd, y")
                 )
                 ) : (
-                <span>Pick a date</span>
+                <span>Pilih rentang tanggal</span>
                 )}
             </Button>
             </PopoverTrigger>
@@ -321,3 +321,5 @@ export default function ReportsPage() {
     </div>
   );
 }
+
+    

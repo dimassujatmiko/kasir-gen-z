@@ -38,7 +38,7 @@ import { useNotification } from "@/contexts/notification-context";
 import { Table } from "@/lib/types";
 
 const newOrderSchema = z.object({
-  customerName: z.string().min(1, { message: "Customer name is required." }),
+  customerName: z.string().min(1, { message: "Nama pelanggan wajib diisi." }),
   tableId: z.string().optional(),
 });
 
@@ -63,14 +63,14 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
     setIsSubmitting(true);
     // In a real app, you would save this to your database and likely transition
     // to a more detailed order creation screen to add items.
-    console.log("Creating new order:", data);
+    console.log("Membuat pesanan baru:", data);
     
     // Simulate API call
     await new Promise(resolve => setTimeout(resolve, 1000));
     
     toast({
-      title: "Order Created",
-      description: `New order for ${data.customerName} has been started.`,
+      title: "Pesanan Dibuat",
+      description: `Pesanan baru untuk ${data.customerName} telah dimulai.`,
     });
 
     const selectedTable = tables.find(t => t.id === data.tableId);
@@ -79,7 +79,7 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
     addNotification({
         id: `notif-${Date.now()}`,
         customerName: data.customerName,
-        tableName: selectedTable?.name || 'Takeaway',
+        tableName: selectedTable?.name || 'Bawa Pulang',
         read: false,
     })
 
@@ -93,14 +93,14 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
       <DialogTrigger asChild>
         <Button>
           <PlusCircle className="mr-2 h-4 w-4" />
-          New Order
+          Pesanan Baru
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Create a new order</DialogTitle>
+          <DialogTitle>Buat pesanan baru</DialogTitle>
           <DialogDescription>
-            Enter customer details to start a new order. You can add items next.
+            Masukkan detail pelanggan untuk memulai pesanan baru. Anda dapat menambahkan item selanjutnya.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -110,9 +110,9 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
               name="customerName"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Customer Name</FormLabel>
+                  <FormLabel>Nama Pelanggan</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g. John Doe" {...field} />
+                    <Input placeholder="cth. Budi Doremi" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -123,17 +123,17 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
               name="tableId"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Table (Optional)</FormLabel>
+                  <FormLabel>Meja (Opsional)</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue placeholder="Select a table" />
+                        <SelectValue placeholder="Pilih meja" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
                       {tables.map((table) => (
                         <SelectItem key={table.id} value={table.id}>
-                          {table.name} ({table.capacity} seats)
+                          {table.name} ({table.capacity} kursi)
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -144,7 +144,7 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
             />
              <DialogFooter>
                 <Button type="submit" disabled={isSubmitting}>
-                    {isSubmitting ? "Creating..." : "Create Order"}
+                    {isSubmitting ? "Membuat..." : "Buat Pesanan"}
                 </Button>
             </DialogFooter>
           </form>
@@ -153,3 +153,5 @@ export function NewOrderDialog({ open, onOpenChange }: NewOrderDialogProps) {
     </Dialog>
   );
 }
+
+    

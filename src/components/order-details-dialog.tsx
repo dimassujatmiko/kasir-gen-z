@@ -53,15 +53,15 @@ export function OrderDetailsDialog({
   };
   
   const getTableName = (tableId: string | undefined) => {
-    if (!tableId) return "Takeaway";
-    return tables.find((t) => t.id === tableId)?.name || "Unknown Table";
+    if (!tableId) return "Bawa Pulang";
+    return tables.find((t) => t.id === tableId)?.name || "Meja Tidak Dikenal";
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Order Details</DialogTitle>
+          <DialogTitle>Detail Pesanan</DialogTitle>
           <DialogDescription>
             ID: {order.id.split("-")[0]} &bull; {order.createdAt.toLocaleString()}
           </DialogDescription>
@@ -69,11 +69,11 @@ export function OrderDetailsDialog({
         <div className="flex flex-col gap-4 py-4 max-h-[60vh] overflow-y-auto">
             <div className="grid grid-cols-2 gap-4 text-sm">
                 <div>
-                    <p className="text-muted-foreground">Customer</p>
+                    <p className="text-muted-foreground">Pelanggan</p>
                     <p className="font-semibold">{order.customerName}</p>
                 </div>
                  <div>
-                    <p className="text-muted-foreground">Table</p>
+                    <p className="text-muted-foreground">Meja</p>
                     <p className="font-semibold">{getTableName(order.tableId)}</p>
                 </div>
                  <div>
@@ -86,8 +86,8 @@ export function OrderDetailsDialog({
                 <TableHeader>
                 <TableRow>
                     <TableHead>Item</TableHead>
-                    <TableHead className="text-center">Qty</TableHead>
-                    <TableHead className="text-right">Total Price</TableHead>
+                    <TableHead className="text-center">Jml</TableHead>
+                    <TableHead className="text-right">Total Harga</TableHead>
                 </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -96,7 +96,7 @@ export function OrderDetailsDialog({
                     return (
                     <TableRow key={item.id}>
                         <TableCell>
-                            <p className="font-medium">{menuItem?.name || "Unknown Item"}</p>
+                            <p className="font-medium">{menuItem?.name || "Item Tidak Dikenal"}</p>
                             <p className="text-xs text-muted-foreground">{formatCurrency(item.price)}</p>
                         </TableCell>
                         <TableCell className="text-center">{item.quantity}</TableCell>
@@ -135,3 +135,5 @@ export function OrderDetailsDialog({
     </Dialog>
   );
 }
+
+    

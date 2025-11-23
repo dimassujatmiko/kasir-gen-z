@@ -117,7 +117,7 @@ export default function MenuPage() {
   }
 
   if (!user || (user.role !== 'owner' && user.role !== 'admin')) {
-    return <div className="flex h-full items-center justify-center"><p>Access Denied</p></div>;
+    return <div className="flex h-full items-center justify-center"><p>Akses Ditolak</p></div>;
   }
   
   return (
@@ -126,7 +126,7 @@ export default function MenuPage() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight font-headline">Menu</h1>
           <p className="text-muted-foreground">
-            Add, edit, and manage your coffee shop's menu items.
+            Tambah, ubah, dan kelola item menu coffee shop Anda.
           </p>
         </div>
         <div className="flex gap-2">
@@ -191,11 +191,11 @@ export default function MenuPage() {
                 <div className="flex gap-2">
                   <Button variant="ghost" size="icon">
                     <Edit className="h-4 w-4" />
-                    <span className="sr-only">Edit</span>
+                    <span className="sr-only">Ubah</span>
                   </Button>
                   <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive">
                     <Trash2 className="h-4 w-4" />
-                    <span className="sr-only">Delete</span>
+                    <span className="sr-only">Hapus</span>
                   </Button>
                 </div>
               </CardFooter>
@@ -203,10 +203,12 @@ export default function MenuPage() {
           ))
         ) : (
           <div className="md:col-span-4 text-center py-10">
-              <p className="text-muted-foreground">No menu items found. Click "Add Item" to get started.</p>
+              <p className="text-muted-foreground">Item menu tidak ditemukan. Klik "Tambah Item" untuk memulai.</p>
           </div>
         )}
       </div>
     </div>
   );
 }
+
+    

@@ -70,7 +70,7 @@ export default function TablesPage() {
 
 
   if (!user || (user.role !== 'owner' && user.role !== 'admin')) {
-    return <div className="flex h-full items-center justify-center"><p>Access Denied</p></div>;
+    return <div className="flex h-full items-center justify-center"><p>Akses Ditolak</p></div>;
   }
   
   const handleAddSuccess = (newTable: TableType) => {
@@ -89,10 +89,10 @@ export default function TablesPage() {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-3xl font-bold tracking-tight font-headline">
-              Manage Tables
+              Kelola Meja
             </h1>
             <p className="text-muted-foreground">
-              Manage your coffee shop's tables for {activeBranch?.name}.
+              Kelola meja coffee shop Anda untuk {activeBranch?.name}.
             </p>
           </div>
           <AddTableDialog 
@@ -104,20 +104,20 @@ export default function TablesPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Your Tables</CardTitle>
+            <CardTitle>Meja Anda</CardTitle>
             <CardDescription>
-              A list of all tables in your branch.
+              Daftar semua meja di cabang Anda.
             </CardDescription>
           </CardHeader>
           <CardContent>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Table Name</TableHead>
-                  <TableHead>Capacity</TableHead>
-                  <TableHead>QR Code</TableHead>
+                  <TableHead>Nama Meja</TableHead>
+                  <TableHead>Kapasitas</TableHead>
+                  <TableHead>Kode QR</TableHead>
                   <TableHead>
-                    <span className="sr-only">Actions</span>
+                    <span className="sr-only">Aksi</span>
                   </TableHead>
                 </TableRow>
               </TableHeader>
@@ -125,17 +125,17 @@ export default function TablesPage() {
                 {isLoading ? (
                   <TableRow>
                     <TableCell colSpan={4} className="h-24 text-center">
-                      Loading tables...
+                      Memuat data meja...
                     </TableCell>
                   </TableRow>
                 ) : tables.map((table) => (
                   <TableRow key={table.id}>
                     <TableCell className="font-medium">{table.name}</TableCell>
-                    <TableCell>{table.capacity} people</TableCell>
+                    <TableCell>{table.capacity} orang</TableCell>
                     <TableCell>
                       <Button variant="outline" size="sm" onClick={() => setSelectedTable(table)}>
                         <QrCode className="mr-2 h-4 w-4" />
-                        Show QR
+                        Tampilkan QR
                       </Button>
                     </TableCell>
                     <TableCell className="text-right">
@@ -143,18 +143,18 @@ export default function TablesPage() {
                         <DropdownMenuTrigger asChild>
                           <Button aria-haspopup="true" size="icon" variant="ghost">
                             <MoreHorizontal className="h-4 w-4" />
-                            <span className="sr-only">Toggle menu</span>
+                            <span className="sr-only">Buka menu</span>
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                          <DropdownMenuLabel>Aksi</DropdownMenuLabel>
                           <DropdownMenuItem>
                               <Edit className="mr-2 h-4 w-4" />
-                              <span>Edit</span>
+                              <span>Ubah</span>
                           </DropdownMenuItem>
                           <DropdownMenuItem className="text-destructive focus:text-destructive">
                               <Trash2 className="mr-2 h-4 w-4" />
-                              <span>Delete</span>
+                              <span>Hapus</span>
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -164,7 +164,7 @@ export default function TablesPage() {
                  {!isLoading && tables.length === 0 && (
                     <TableRow>
                         <TableCell colSpan={4} className="text-center h-24">
-                            No tables found for this branch. Click "Add Table" to get started.
+                            Tidak ada meja untuk cabang ini. Klik "Tambah Meja" untuk memulai.
                         </TableCell>
                     </TableRow>
                 )}
@@ -176,3 +176,5 @@ export default function TablesPage() {
     </>
   );
 }
+
+    

@@ -23,7 +23,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useToast } from "@/hooks/use-toast";
 
 const forgotPasswordSchema = z.object({
-  email: z.string().email({ message: "Please enter a valid email address." }),
+  email: z.string().email({ message: "Silakan masukkan alamat email yang valid." }),
 });
 
 type ForgotPasswordFormValues = z.infer<typeof forgotPasswordSchema>;
@@ -47,8 +47,8 @@ export default function ForgotPasswordPage() {
     try {
       await sendPasswordReset(data.email);
       toast({
-        title: "Check Your Email",
-        description: `A password reset link has been sent to ${data.email}.`,
+        title: "Periksa Email Anda",
+        description: `Tautan pengaturan ulang kata sandi telah dikirim ke ${data.email}.`,
       });
       setIsSubmitted(true);
     } catch (error) {
@@ -67,17 +67,17 @@ export default function ForgotPasswordPage() {
       <div className="w-full max-w-md">
         <Card className="shadow-lg">
           <CardHeader className="text-center">
-            <CardTitle className="font-headline text-3xl">Forgot Password?</CardTitle>
+            <CardTitle className="font-headline text-3xl">Lupa Kata Sandi?</CardTitle>
             <CardDescription>
               {isSubmitted
-                ? "You can close this page now."
-                : "No worries, we'll send you reset instructions."}
+                ? "Anda dapat menutup halaman ini sekarang."
+                : "Jangan khawatir, kami akan mengirimkan instruksi pengaturan ulang."}
             </CardDescription>
           </CardHeader>
           <CardContent>
             {isSubmitted ? (
                 <div className="text-center text-sm text-muted-foreground p-8">
-                    <p>If the email exists in our system, you will receive a message shortly. Please also check your spam folder.</p>
+                    <p>Jika email terdaftar di sistem kami, Anda akan segera menerima pesan. Mohon periksa juga folder spam Anda.</p>
                 </div>
             ) : (
                 <Form {...form}>
@@ -89,14 +89,14 @@ export default function ForgotPasswordPage() {
                         <FormItem>
                         <FormLabel>Email</FormLabel>
                         <FormControl>
-                            <Input placeholder="name@coffeeshop.com" {...field} />
+                            <Input placeholder="nama@coffeeshop.com" {...field} />
                         </FormControl>
                         <FormMessage />
                         </FormItem>
                     )}
                     />
                     <Button type="submit" className="w-full" disabled={isLoading}>
-                    {isLoading ? "Sending..." : "Send Reset Link"}
+                    {isLoading ? "Mengirim..." : "Kirim Tautan Atur Ulang"}
                     </Button>
                 </form>
                 </Form>
@@ -104,7 +104,7 @@ export default function ForgotPasswordPage() {
           </CardContent>
            <CardHeader className="items-center">
                 <Button variant="link" asChild>
-                    <Link href="/">Back to Sign In</Link>
+                    <Link href="/">Kembali ke Halaman Masuk</Link>
                 </Button>
            </CardHeader>
         </Card>
@@ -112,5 +112,7 @@ export default function ForgotPasswordPage() {
     </main>
   );
 }
+
+    
 
     

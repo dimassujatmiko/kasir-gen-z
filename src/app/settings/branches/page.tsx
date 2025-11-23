@@ -45,7 +45,7 @@ export default function BranchesPage() {
   }, [user, router]);
 
   if (!user || user.role !== 'owner') {
-    return <div className="flex h-full items-center justify-center"><p>Access Denied. Only owners can manage branches.</p></div>;
+    return <div className="flex h-full items-center justify-center"><p>Akses ditolak. Hanya pemilik yang dapat mengelola cabang.</p></div>;
   }
 
   const handleSuccess = () => {
@@ -58,10 +58,10 @@ export default function BranchesPage() {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-3xl font-bold tracking-tight font-headline">
-              Manage Branches
+              Kelola Cabang
             </h1>
             <p className="text-muted-foreground">
-              Add, view, or edit your business branches.
+              Tambah, lihat, atau ubah cabang bisnis Anda.
             </p>
           </div>
           <AddBranchDialog 
@@ -73,19 +73,19 @@ export default function BranchesPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Your Branches</CardTitle>
+            <CardTitle>Cabang Anda</CardTitle>
             <CardDescription>
-              A list of all branches for your business.
+              Daftar semua cabang untuk bisnis Anda.
             </CardDescription>
           </CardHeader>
           <CardContent>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Branch Name</TableHead>
-                  <TableHead>Location</TableHead>
+                  <TableHead>Nama Cabang</TableHead>
+                  <TableHead>Lokasi</TableHead>
                   <TableHead>
-                    <span className="sr-only">Actions</span>
+                    <span className="sr-only">Aksi</span>
                   </TableHead>
                 </TableRow>
               </TableHeader>
@@ -99,18 +99,18 @@ export default function BranchesPage() {
                         <DropdownMenuTrigger asChild>
                           <Button aria-haspopup="true" size="icon" variant="ghost">
                             <MoreHorizontal className="h-4 w-4" />
-                            <span className="sr-only">Toggle menu</span>
+                            <span className="sr-only">Buka menu</span>
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                          <DropdownMenuLabel>Aksi</DropdownMenuLabel>
                           <DropdownMenuItem>
                               <Edit className="mr-2 h-4 w-4" />
-                              <span>Edit</span>
+                              <span>Ubah</span>
                           </DropdownMenuItem>
                           <DropdownMenuItem className="text-destructive focus:text-destructive">
                               <Trash2 className="mr-2 h-4 w-4" />
-                              <span>Delete</span>
+                              <span>Hapus</span>
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -120,7 +120,7 @@ export default function BranchesPage() {
                  {availableBranches.length === 0 && (
                     <TableRow>
                         <TableCell colSpan={3} className="text-center h-24">
-                            No branches found.
+                            Tidak ada cabang yang ditemukan.
                         </TableCell>
                     </TableRow>
                 )}
@@ -131,5 +131,7 @@ export default function BranchesPage() {
       </div>
   );
 }
+
+    
 
     

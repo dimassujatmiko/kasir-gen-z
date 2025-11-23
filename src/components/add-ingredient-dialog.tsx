@@ -44,15 +44,15 @@ import { formatCurrency } from "@/lib/utils";
 import { Card } from "./ui/card";
 
 const addIngredientSchema = z.object({
-  name: z.string().min(1, "Name is required"),
-  category: z.string().min(1, "Category is required"),
+  name: z.string().min(1, "Nama wajib diisi"),
+  category: z.string().min(1, "Kategori wajib diisi"),
   usage_unit: z.enum(['gram', 'ml', 'pcs', 'liter', 'kg']),
-  purchase_unit: z.string().min(1, "Purchase unit is required"),
-  conversion_factor: z.coerce.number().positive("Conversion must be a positive number"),
-  initial_purchase_quantity: z.coerce.number().positive("Initial quantity must be a positive number."),
-  price_per_purchase_unit: z.coerce.number().positive("Price must be a positive number."),
-  supplierId: z.string().min(1, "Supplier is required"),
-  min_stock_alert: z.coerce.number().min(0, "Min stock must be 0 or more"),
+  purchase_unit: z.string().min(1, "Unit pembelian wajib diisi"),
+  conversion_factor: z.coerce.number().positive("Konversi harus angka positif"),
+  initial_purchase_quantity: z.coerce.number().positive("Jumlah awal harus angka positif."),
+  price_per_purchase_unit: z.coerce.number().positive("Harga harus angka positif."),
+  supplierId: z.string().min(1, "Pemasok wajib diisi"),
+  min_stock_alert: z.coerce.number().min(0, "Stok minimum harus 0 atau lebih"),
 });
 
 type AddIngredientFormValues = z.infer<typeof addIngredientSchema>;
@@ -118,7 +118,7 @@ export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngred
 
   const onSubmit = async (data: AddIngredientFormValues) => {
     if (!activeBranch || !user) {
-        toast({ variant: "destructive", title: "No active branch or user session."});
+        toast({ variant: "destructive", title: "Tidak ada cabang aktif atau sesi pengguna."});
         return;
     }
     setIsSubmitting(true);
@@ -172,7 +172,7 @@ export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngred
           userId: user.id,
           type: 'stock-in',
           quantity: initialStock,
-          notes: 'Initial stock purchase',
+          notes: 'Pembelian stok awal',
           createdAt: serverTimestamp(),
           branch_id: activeBranch.id,
           tenant_id: user.tenant_id,
@@ -181,8 +181,8 @@ export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngred
       await batch.commit();
       
       toast({
-        title: "Ingredient Added",
-        description: `${data.name} has been added and the expense has been recorded.`,
+        title: "Bahan Baku Ditambahkan",
+        description: `${data.name} telah ditambahkan dan pengeluaran telah dicatat.`,
       });
 
       onSuccess?.();
@@ -191,7 +191,7 @@ export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngred
 
     } catch (error) {
       console.error("Error adding ingredient:", error);
-      toast({ variant: "destructive", title: "Error", description: "Failed to add ingredient." });
+      toast({ variant: "destructive", title: "Error", description: "Gagal menambahkan bahan baku." });
     } finally {
       setIsSubmitting(false);
     }
@@ -202,14 +202,14 @@ export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngred
       <DialogTrigger asChild>
         <Button>
           <PlusCircle className="mr-2 h-4 w-4" />
-          Add Ingredient
+          Tambah Bahan
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Add a New Ingredient</DialogTitle>
+          <DialogTitle>Tambah Bahan Baku Baru</DialogTitle>
           <DialogDescription>
-            Fill out the form below to add a new ingredient to your inventory.
+            Isi formulir di bawah untuk menambahkan bahan baku baru ke inventaris Anda.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -219,9 +219,9 @@ export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngred
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Ingredient Name</FormLabel>
+                  <FormLabel>Nama Bahan Baku</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g. Biji Kopi Arabika" {...field} />
+                    <Input placeholder="cth. Biji Kopi Arabika" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -233,11 +233,11 @@ export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngred
               name="category"
               render={({ field }) => (
                   <FormItem>
-                  <FormLabel>Category</FormLabel>
+                  <FormLabel>Kategori</FormLabel>
                   <Select onValueChange={field.onChange} value={field.value} disabled={categories.length === 0}>
                       <FormControl>
                       <SelectTrigger>
-                          <SelectValue placeholder={categories.length > 0 ? "Select a category" : "Please add a category first"} />
+                          <SelectValue placeholder={categories.length > 0 ? "Pilih kategori" : "Harap tambahkan kategori terlebih dahulu"} />
                       </SelectTrigger>
                       </FormControl>
                       <SelectContent>
@@ -258,11 +258,11 @@ export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngred
                 name="usage_unit"
                 render={({ field }) => (
                     <FormItem>
-                    <FormLabel>Usage Unit</FormLabel>
+                    <FormLabel>Unit Pemakaian</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
                             <SelectTrigger>
-                                <SelectValue placeholder="Select a unit"/>
+                                <SelectValue placeholder="Pilih unit"/>
                             </SelectTrigger>
                         </FormControl>
                         <SelectContent>
@@ -273,7 +273,7 @@ export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngred
                             <SelectItem value="liter">liter</SelectItem>
                         </SelectContent>
                     </Select>
-                     <FormDescription>Unit used in recipes (e.g., gram, ml).</FormDescription>
+                     <FormDescription>Unit yang digunakan dalam resep (cth. gram, ml).</FormDescription>
                     <FormMessage />
                     </FormItem>
                 )}
@@ -285,11 +285,11 @@ export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngred
                 name="purchase_unit"
                 render={({ field }) => (
                     <FormItem>
-                    <FormLabel>Purchase Unit</FormLabel>
+                    <FormLabel>Unit Pembelian</FormLabel>
                     <FormControl>
-                        <Input placeholder="e.g. dus, box, kg" {...field} />
+                        <Input placeholder="cth. dus, box, kg" {...field} />
                     </FormControl>
-                     <FormDescription>Unit used for buying.</FormDescription>
+                     <FormDescription>Unit yang digunakan untuk membeli.</FormDescription>
                     <FormMessage />
                     </FormItem>
                 )}
@@ -299,11 +299,11 @@ export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngred
                 name="conversion_factor"
                 render={({ field }) => (
                     <FormItem>
-                    <FormLabel>Conversion</FormLabel>
+                    <FormLabel>Konversi</FormLabel>
                     <FormControl>
-                        <Input type="number" placeholder="e.g. 1000" {...field} />
+                        <Input type="number" placeholder="cth. 1000" {...field} />
                     </FormControl>
-                    <FormDescription>How many usage units in 1 purchase unit.</FormDescription>
+                    <FormDescription>Jumlah unit pemakaian dalam 1 unit pembelian.</FormDescription>
                     <FormMessage />
                     </FormItem>
                 )}
@@ -316,11 +316,11 @@ export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngred
                     name="initial_purchase_quantity"
                     render={({ field }) => (
                         <FormItem>
-                        <FormLabel>Purchase Qty</FormLabel>
+                        <FormLabel>Jml Beli</FormLabel>
                         <FormControl>
-                            <Input type="number" placeholder="e.g. 1" {...field} />
+                            <Input type="number" placeholder="cth. 1" {...field} />
                         </FormControl>
-                        <FormDescription>Qty in purchase units.</FormDescription>
+                        <FormDescription>Jumlah dalam unit pembelian.</FormDescription>
                         <FormMessage />
                         </FormItem>
                     )}
@@ -330,11 +330,11 @@ export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngred
                     name="price_per_purchase_unit"
                     render={({ field }) => (
                         <FormItem>
-                        <FormLabel>Price / Purchase Unit</FormLabel>
+                        <FormLabel>Harga / Unit Beli</FormLabel>
                         <FormControl>
-                            <Input type="number" placeholder="e.g. 200000" {...field} />
+                            <Input type="number" placeholder="cth. 200000" {...field} />
                         </FormControl>
-                        <FormDescription>Price for one purchase unit.</FormDescription>
+                        <FormDescription>Harga untuk satu unit pembelian.</FormDescription>
                         <FormMessage />
                         </FormItem>
                     )}
@@ -342,10 +342,10 @@ export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngred
             </div>
             <Card className="bg-muted/50 p-4">
                 <div className="flex justify-between items-center">
-                    <p className="text-sm font-medium">Total Purchase Price</p>
+                    <p className="text-sm font-medium">Total Harga Beli</p>
                     <p className="text-sm font-bold">{formatCurrency(totalPurchasePrice)}</p>
                 </div>
-                <p className="text-xs text-muted-foreground mt-1">This amount will be recorded as an expense.</p>
+                <p className="text-xs text-muted-foreground mt-1">Jumlah ini akan dicatat sebagai pengeluaran.</p>
             </Card>
 
             <FormField
@@ -353,11 +353,11 @@ export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngred
               name="supplierId"
               render={({ field }) => (
                   <FormItem>
-                  <FormLabel>Supplier</FormLabel>
+                  <FormLabel>Pemasok</FormLabel>
                   <Select onValueChange={field.onChange} value={field.value} disabled={suppliers.length === 0}>
                       <FormControl>
                       <SelectTrigger>
-                          <SelectValue placeholder={suppliers.length > 0 ? "Select a supplier" : "Please add a supplier first"} />
+                          <SelectValue placeholder={suppliers.length > 0 ? "Pilih pemasok" : "Harap tambahkan pemasok terlebih dahulu"} />
                       </SelectTrigger>
                       </FormControl>
                       <SelectContent>
@@ -378,20 +378,20 @@ export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngred
               name="min_stock_alert"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Minimum Stock Alert</FormLabel>
+                  <FormLabel>Peringatan Stok Minimum</FormLabel>
                   <FormControl>
-                    <Input type="number" placeholder="e.g. 100" {...field} />
+                    <Input type="number" placeholder="cth. 100" {...field} />
                   </FormControl>
-                  <FormDescription>Receive a warning when stock drops to this level (in usage units).</FormDescription>
+                  <FormDescription>Terima peringatan saat stok mencapai level ini (dalam unit pemakaian).</FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
             />
 
             <DialogFooter className="pt-4">
-                <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
+                <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Batal</Button>
                 <Button type="submit" disabled={isSubmitting}>
-                    {isSubmitting ? "Adding..." : "Add & Record Expense"}
+                    {isSubmitting ? "Menambahkan..." : "Tambah & Catat Pengeluaran"}
                 </Button>
             </DialogFooter>
           </form>
@@ -400,3 +400,5 @@ export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngred
     </Dialog>
   );
 }
+
+    

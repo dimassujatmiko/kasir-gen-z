@@ -37,11 +37,11 @@ import { Separator } from "@/components/ui/separator";
 import { Ingredient } from "@/lib/types";
 
 const recipeSchema = z.object({
-  name: z.string().min(1, "Recipe name is required"),
+  name: z.string().min(1, "Nama resep wajib diisi"),
   ingredients: z.array(z.object({
-    ingredientId: z.string().min(1, "Please select an ingredient."),
-    quantity: z.coerce.number().positive("Quantity must be a positive number."),
-  })).min(1, "A recipe must have at least one ingredient."),
+    ingredientId: z.string().min(1, "Silakan pilih bahan."),
+    quantity: z.coerce.number().positive("Jumlah harus angka positif."),
+  })).min(1, "Resep harus memiliki setidaknya satu bahan."),
 });
 
 type RecipeFormValues = z.infer<typeof recipeSchema>;
@@ -78,11 +78,11 @@ export function AddRecipeDialog({ open, onOpenChange }: AddRecipeDialogProps) {
         tenant_id: 'tenant-1' // This should come from user session
     };
 
-    console.log("New recipe added:", newRecipe);
+    console.log("Resep baru ditambahkan:", newRecipe);
 
     toast({
-      title: "Recipe Created",
-      description: `The recipe "${data.name}" has been successfully created.`,
+      title: "Resep Dibuat",
+      description: `Resep "${data.name}" telah berhasil dibuat.`,
     });
 
     setTimeout(() => {
@@ -102,14 +102,14 @@ export function AddRecipeDialog({ open, onOpenChange }: AddRecipeDialogProps) {
         <DialogTrigger asChild>
             <Button>
                 <PlusCircle className="mr-2 h-4 w-4" />
-                Add Recipe
+                Tambah Resep
             </Button>
         </DialogTrigger>
         <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
             <DialogHeader>
-            <DialogTitle>Add New Recipe</DialogTitle>
+            <DialogTitle>Tambah Resep Baru</DialogTitle>
             <DialogDescription>
-                Define the ingredients and quantities for a new recipe.
+                Tentukan bahan dan takaran untuk resep baru.
             </DialogDescription>
             </DialogHeader>
             <Form {...form}>
@@ -119,9 +119,9 @@ export function AddRecipeDialog({ open, onOpenChange }: AddRecipeDialogProps) {
                         name="name"
                         render={({ field }) => (
                         <FormItem>
-                            <FormLabel>Recipe Name</FormLabel>
+                            <FormLabel>Nama Resep</FormLabel>
                             <FormControl>
-                            <Input placeholder="e.g. Standard Latte" {...field} />
+                            <Input placeholder="cth. Standard Latte" {...field} />
                             </FormControl>
                             <FormMessage />
                         </FormItem>
@@ -131,7 +131,7 @@ export function AddRecipeDialog({ open, onOpenChange }: AddRecipeDialogProps) {
                     <Separator />
 
                     <div>
-                        <h3 className="text-md font-medium mb-3">Ingredients</h3>
+                        <h3 className="text-md font-medium mb-3">Bahan-Bahan</h3>
                         <div className="space-y-4">
                         {fields.map((field, index) => (
                             <div key={field.id} className="flex items-end gap-2">
@@ -140,11 +140,11 @@ export function AddRecipeDialog({ open, onOpenChange }: AddRecipeDialogProps) {
                                 name={`ingredients.${index}.ingredientId`}
                                 render={({ field }) => (
                                 <FormItem className="flex-1">
-                                    <FormLabel className="sr-only">Ingredient</FormLabel>
+                                    <FormLabel className="sr-only">Bahan</FormLabel>
                                     <Select onValueChange={field.onChange} defaultValue={field.value}>
                                     <FormControl>
                                         <SelectTrigger>
-                                        <SelectValue placeholder="Select an ingredient" />
+                                        <SelectValue placeholder="Pilih bahan" />
                                         </SelectTrigger>
                                     </FormControl>
                                     <SelectContent>
@@ -164,10 +164,10 @@ export function AddRecipeDialog({ open, onOpenChange }: AddRecipeDialogProps) {
                                 name={`ingredients.${index}.quantity`}
                                 render={({ field }) => (
                                 <FormItem className="w-40">
-                                    <FormLabel className="sr-only">Quantity</FormLabel>
+                                    <FormLabel className="sr-only">Jumlah</FormLabel>
                                     <div className="flex items-center gap-2">
                                     <FormControl>
-                                        <Input type="number" placeholder="e.g. 18" {...field} />
+                                        <Input type="number" placeholder="cth. 18" {...field} />
                                     </FormControl>
                                     <span className="text-sm text-muted-foreground w-10 truncate">
                                         {getIngredientUnit(form.watch(`ingredients.${index}.ingredientId`))}
@@ -195,7 +195,7 @@ export function AddRecipeDialog({ open, onOpenChange }: AddRecipeDialogProps) {
                             onClick={() => append({ ingredientId: "", quantity: 0 })}
                         >
                             <PlusCircle className="mr-2 h-4 w-4" />
-                            Add Ingredient
+                            Tambah Bahan
                         </Button>
                         </div>
                         {form.formState.errors.ingredients && (
@@ -205,9 +205,9 @@ export function AddRecipeDialog({ open, onOpenChange }: AddRecipeDialogProps) {
                         )}
                     </div>
                      <DialogFooter className="pt-4">
-                        <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
+                        <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Batal</Button>
                         <Button type="submit" disabled={isSubmitting}>
-                        {isSubmitting ? "Saving..." : "Save Recipe"}
+                        {isSubmitting ? "Menyimpan..." : "Simpan Resep"}
                         </Button>
                     </DialogFooter>
                 </form>
@@ -216,3 +216,5 @@ export function AddRecipeDialog({ open, onOpenChange }: AddRecipeDialogProps) {
     </Dialog>
   );
 }
+
+    

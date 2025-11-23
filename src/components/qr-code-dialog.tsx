@@ -60,9 +60,9 @@ export function QrCodeDialog({ table, open, onOpenChange }: QrCodeDialogProps) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>QR Code for {table.name}</DialogTitle>
+          <DialogTitle>Kode QR untuk {table.name}</DialogTitle>
           <DialogDescription>
-            Customers can scan this code to view the menu for this table.
+            Pelanggan dapat memindai kode ini untuk melihat menu untuk meja ini.
           </DialogDescription>
         </DialogHeader>
         <div className="my-4 flex justify-center bg-white p-4 rounded-lg">
@@ -71,10 +71,12 @@ export function QrCodeDialog({ table, open, onOpenChange }: QrCodeDialogProps) {
         <div className="flex justify-center">
             <Button onClick={downloadQR}>
                 <Download className="mr-2 h-4 w-4"/>
-                Download PNG
+                Unduh PNG
             </Button>
         </div>
       </DialogContent>
     </Dialog>
   );
 }
+
+    

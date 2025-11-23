@@ -40,11 +40,11 @@ import { useAuth } from "@/contexts/auth-context";
 import { Checkbox } from "./ui/checkbox";
 
 const inviteSchema = z.object({
-  email: z.string().email({ message: "Please enter a valid email address." }),
+  email: z.string().email({ message: "Silakan masukkan alamat email yang valid." }),
   role: z.enum(["admin", "hr", "kasir", "barista", "waiter"], {
-    required_error: "Please select a role.",
+    required_error: "Silakan pilih peran.",
   }),
-  branchIds: z.array(z.string()).nonempty({ message: "Please select at least one branch." }),
+  branchIds: z.array(z.string()).nonempty({ message: "Silakan pilih setidaknya satu cabang." }),
 });
 
 type InviteFormValues = z.infer<typeof inviteSchema>;
@@ -91,14 +91,14 @@ export function InviteUserDialog({ open, onOpenChange }: InviteUserDialogProps) 
   const onSubmit = async (data: InviteFormValues) => {
     setIsSubmitting(true);
     // In a real app, you would send an invitation email or add the user to a database.
-    console.log("Inviting user:", data);
+    console.log("Mengundang pengguna:", data);
     
     // Simulate API call
     await new Promise(resolve => setTimeout(resolve, 1000));
     
     toast({
-      title: "Invitation Sent",
-      description: `An invitation has been sent to ${data.email}.`,
+      title: "Undangan Terkirim",
+      description: `Undangan telah dikirim ke ${data.email}.`,
     });
     setIsSubmitting(false);
     onOpenChange(false);
@@ -106,20 +106,20 @@ export function InviteUserDialog({ open, onOpenChange }: InviteUserDialogProps) 
   };
   
   const descriptionText = user?.role === 'owner' 
-    ? "Invite a new member and assign them to one or more branches." 
-    : `Invite a new member to ${activeBranch?.name}. They will receive an email to set up their account.`;
+    ? "Undang anggota baru dan tugaskan mereka ke satu atau lebih cabang." 
+    : `Undang anggota baru ke ${activeBranch?.name}. Mereka akan menerima email untuk mengatur akun mereka.`;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
         <Button>
           <PlusCircle className="mr-2 h-4 w-4" />
-          Invite User
+          Undang Pengguna
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Invite a new team member</DialogTitle>
+          <DialogTitle>Undang anggota tim baru</DialogTitle>
           <DialogDescription>{descriptionText}</DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -131,7 +131,7 @@ export function InviteUserDialog({ open, onOpenChange }: InviteUserDialogProps) 
                 <FormItem>
                   <FormLabel>Email</FormLabel>
                   <FormControl>
-                    <Input placeholder="name@example.com" {...field} />
+                    <Input placeholder="nama@contoh.com" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -142,11 +142,11 @@ export function InviteUserDialog({ open, onOpenChange }: InviteUserDialogProps) 
               name="role"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Role</FormLabel>
+                  <FormLabel>Peran</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue placeholder="Select a role" />
+                        <SelectValue placeholder="Pilih peran" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
@@ -169,9 +169,9 @@ export function InviteUserDialog({ open, onOpenChange }: InviteUserDialogProps) 
                     render={() => (
                         <FormItem>
                             <div className="mb-4">
-                                <FormLabel className="text-base">Assign to Branches</FormLabel>
+                                <FormLabel className="text-base">Tetapkan ke Cabang</FormLabel>
                                 <p className="text-sm text-muted-foreground">
-                                    Select the branches this user will have access to.
+                                    Pilih cabang yang dapat diakses oleh pengguna ini.
                                 </p>
                             </div>
                             {availableBranches.map((branch) => (
@@ -214,9 +214,9 @@ export function InviteUserDialog({ open, onOpenChange }: InviteUserDialogProps) 
             )}
 
              <DialogFooter>
-                <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
+                <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Batal</Button>
                 <Button type="submit" disabled={isSubmitting}>
-                    {isSubmitting ? "Sending..." : "Send Invitation"}
+                    {isSubmitting ? "Mengirim..." : "Kirim Undangan"}
                 </Button>
             </DialogFooter>
           </form>
@@ -225,3 +225,5 @@ export function InviteUserDialog({ open, onOpenChange }: InviteUserDialogProps) 
     </Dialog>
   );
 }
+
+    

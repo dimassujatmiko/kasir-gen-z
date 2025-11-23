@@ -6,7 +6,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 
 export const metadata: Metadata = {
   title: "Menu",
-  description: "Browse our delicious coffee and pastries.",
+  description: "Lihat pilihan kopi dan kue kami yang lezat.",
 };
 
 export default function PublicMenuLayout({
@@ -28,3 +28,5 @@ export default function PublicMenuLayout({
     </ThemeProvider>
   );
 }
+
+    

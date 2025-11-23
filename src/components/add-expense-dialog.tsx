@@ -43,10 +43,10 @@ import { Calendar } from "./ui/calendar";
 import { cn } from "@/lib/utils";
 
 const addExpenseSchema = z.object({
-  description: z.string().min(1, { message: "Description is required." }),
-  amount: z.coerce.number().positive({ message: "Amount must be a positive number." }),
-  category: z.string().min(1, { message: "Please select a category." }),
-  date: z.date({ required_error: "A date is required."}),
+  description: z.string().min(1, { message: "Deskripsi wajib diisi." }),
+  amount: z.coerce.number().positive({ message: "Jumlah harus angka positif." }),
+  category: z.string().min(1, { message: "Silakan pilih kategori." }),
+  date: z.date({ required_error: "Tanggal wajib diisi."}),
 });
 
 type AddExpenseFormValues = z.infer<typeof addExpenseSchema>;
@@ -73,7 +73,7 @@ export function AddExpenseDialog({ open, onOpenChange, onSuccess }: AddExpenseDi
 
   const onSubmit = async (data: AddExpenseFormValues) => {
     if (!user || !activeBranch) {
-        toast({ variant: "destructive", title: "Error", description: "You must be logged in and have an active branch." });
+        toast({ variant: "destructive", title: "Error", description: "Anda harus masuk dan memiliki cabang aktif." });
         return;
     }
     
@@ -87,14 +87,14 @@ export function AddExpenseDialog({ open, onOpenChange, onSuccess }: AddExpenseDi
     };
 
     // In a real app, you would perform a database operation here.
-    console.log("Adding expense:", newExpense);
+    console.log("Menambahkan pengeluaran:", newExpense);
     
     // Simulate API call
     await new Promise(resolve => setTimeout(resolve, 1000));
     
     toast({
-      title: "Expense Added",
-      description: `Expense for "${data.description}" has been successfully added.`,
+      title: "Pengeluaran Ditambahkan",
+      description: `Pengeluaran untuk "${data.description}" telah berhasil ditambahkan.`,
     });
     setIsSubmitting(false);
     onSuccess?.(newExpense);
@@ -126,7 +126,7 @@ export function AddExpenseDialog({ open, onOpenChange, onSuccess }: AddExpenseDi
                 <FormItem>
                   <FormLabel>Deskripsi</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g. Pembelian ATK" {...field} />
+                    <Input placeholder="cth. Pembelian ATK" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -139,7 +139,7 @@ export function AddExpenseDialog({ open, onOpenChange, onSuccess }: AddExpenseDi
                 <FormItem>
                   <FormLabel>Jumlah (Rp)</FormLabel>
                   <FormControl>
-                    <Input type="number" placeholder="e.g. 150000" {...field} />
+                    <Input type="number" placeholder="cth. 150000" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -223,3 +223,5 @@ export function AddExpenseDialog({ open, onOpenChange, onSuccess }: AddExpenseDi
     </Dialog>
   );
 }
+
+    

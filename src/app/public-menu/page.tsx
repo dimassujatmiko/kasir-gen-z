@@ -59,7 +59,7 @@ export default function PublicMenuPage() {
         setCategories(catsData);
       } catch (e) {
         console.error("Error fetching menu:", e);
-        setError("Could not load the menu. Please try again later.");
+        setError("Tidak dapat memuat menu. Silakan coba lagi nanti.");
       } finally {
         setIsLoading(false);
       }
@@ -77,10 +77,10 @@ export default function PublicMenuPage() {
     <div className="container mx-auto px-4 py-8">
       <div className="text-center mb-8">
         <h1 className="text-4xl font-bold tracking-tight font-headline">
-          Our Menu
+          Menu Kami
         </h1>
         <p className="text-muted-foreground">
-          {tableId ? `Welcome to table ${tableId}` : "Browse our selection"}
+          {tableId ? `Selamat datang di meja ${tableId}` : "Lihat pilihan kami"}
         </p>
       </div>
 
@@ -149,7 +149,7 @@ export default function PublicMenuPage() {
             ))}
             {menuItems.length === 0 && (
               <div className="text-center py-20">
-                <p className="text-muted-foreground">The menu is currently empty.</p>
+                <p className="text-muted-foreground">Menu saat ini kosong.</p>
               </div>
             )}
           </div>
@@ -158,3 +158,5 @@ export default function PublicMenuPage() {
     </div>
   );
 }
+
+    

@@ -77,31 +77,31 @@ export function ManageIngredientCategoriesDialog({ open, onOpenChange, children 
             <DialogTrigger asChild>
                 <Button variant="outline">
                     <Tags className="mr-2 h-4 w-4" />
-                    Manage Categories
+                    Kelola Kategori
                 </Button>
             </DialogTrigger>
         )}
         <DialogContent className="sm:max-w-lg">
             <DialogHeader>
-                <DialogTitle>Manage Ingredient Categories</DialogTitle>
+                <DialogTitle>Kelola Kategori Bahan Baku</DialogTitle>
                 <DialogDescription>
-                    Create and manage the categories for your ingredients.
+                    Buat dan kelola kategori untuk bahan baku Anda.
                 </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-4">
                 <div className="flex justify-end">
                     <Button size="sm" onClick={() => setAddDialogOpen(true)}>
                         <PlusCircle className="mr-2 h-4 w-4" />
-                        Add Category
+                        Tambah Kategori
                     </Button>
                 </div>
                 <div className="rounded-md border max-h-64 overflow-y-auto">
                     <Table>
                         <TableHeader>
                         <TableRow>
-                            <TableHead>Category Name</TableHead>
+                            <TableHead>Nama Kategori</TableHead>
                             <TableHead>
-                            <span className="sr-only">Actions</span>
+                            <span className="sr-only">Aksi</span>
                             </TableHead>
                         </TableRow>
                         </TableHeader>
@@ -114,18 +114,18 @@ export function ManageIngredientCategoriesDialog({ open, onOpenChange, children 
                                 <DropdownMenuTrigger asChild>
                                     <Button aria-haspopup="true" size="icon" variant="ghost">
                                     <MoreHorizontal className="h-4 w-4" />
-                                    <span className="sr-only">Toggle menu</span>
+                                    <span className="sr-only">Buka menu</span>
                                     </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end">
-                                    <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                                    <DropdownMenuLabel>Aksi</DropdownMenuLabel>
                                     <DropdownMenuItem disabled>
                                         <Edit className="mr-2 h-4 w-4" />
-                                        <span>Edit</span>
+                                        <span>Ubah</span>
                                     </DropdownMenuItem>
                                     <DropdownMenuItem className="text-destructive focus:text-destructive" disabled>
                                         <Trash2 className="mr-2 h-4 w-4" />
-                                        <span>Delete</span>
+                                        <span>Hapus</span>
                                     </DropdownMenuItem>
                                 </DropdownMenuContent>
                                 </DropdownMenu>
@@ -135,7 +135,7 @@ export function ManageIngredientCategoriesDialog({ open, onOpenChange, children 
                          {categories.length === 0 && (
                             <TableRow>
                                 <TableCell colSpan={2} className="text-center h-24">
-                                    No categories found.
+                                    Tidak ada kategori yang ditemukan.
                                 </TableCell>
                             </TableRow>
                          )}
@@ -148,3 +148,5 @@ export function ManageIngredientCategoriesDialog({ open, onOpenChange, children 
     </>
   );
 }
+
+    

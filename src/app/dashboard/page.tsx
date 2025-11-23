@@ -27,7 +27,7 @@ import { db } from "@/lib/firebase";
 
 const chartConfig = {
   sales: {
-    label: "Sales",
+    label: "Penjualan",
     color: "hsl(var(--primary))",
   },
 };
@@ -144,10 +144,10 @@ export default function DashboardPage() {
       <div className="flex items-center justify-between space-y-2">
         <div>
           <h1 className="text-3xl font-bold tracking-tight font-headline">
-            Welcome, {user?.name.split(' ')[0]}!
+            Selamat Datang, {user?.name.split(' ')[0]}!
           </h1>
           <p className="text-muted-foreground">
-            Here's a look at your coffee shop's performance.
+            Berikut adalah ringkasan performa coffee shop Anda.
           </p>
         </div>
       </div>
@@ -156,50 +156,50 @@ export default function DashboardPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
-              Today's Revenue
+              Pendapatan Hari Ini
             </CardTitle>
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{formatCurrency(dashboardStats.revenue)}</div>
             <p className="text-xs text-muted-foreground">
-              From {dashboardStats.customers} customers
+              Dari {dashboardStats.customers} pelanggan
             </p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">New Customers</CardTitle>
+            <CardTitle className="text-sm font-medium">Pelanggan Baru</CardTitle>
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">+{dashboardStats.customers}</div>
             <p className="text-xs text-muted-foreground">
-              New today
+              Baru hari ini
             </p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Orders Pending</CardTitle>
+            <CardTitle className="text-sm font-medium">Pesanan Tertunda</CardTitle>
             <ClipboardList className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{branchOrders.filter(o => o.status === 'pending').length}</div>
             <p className="text-xs text-muted-foreground">
-              For {activeBranch?.name}
+              Untuk {activeBranch?.name}
             </p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Avg. Order Value</CardTitle>
+            <CardTitle className="text-sm font-medium">Rata-rata Pesanan</CardTitle>
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{formatCurrency(dashboardStats.avgOrderValue)}</div>
             <p className="text-xs text-muted-foreground">
-              Based on today's sales
+              Berdasarkan penjualan hari ini
             </p>
           </CardContent>
         </Card>
@@ -208,9 +208,9 @@ export default function DashboardPage() {
       <div className="grid gap-8 md:grid-cols-2">
         <Card>
             <CardHeader>
-                <CardTitle className="font-headline">Table Layout</CardTitle>
+                <CardTitle className="font-headline">Tata Letak Meja</CardTitle>
                 <CardDescription>
-                Current status of all tables for {activeBranch?.name}.
+                Status terkini semua meja di {activeBranch?.name}.
                 </CardDescription>
             </CardHeader>
             <CardContent>
@@ -228,14 +228,14 @@ export default function DashboardPage() {
                         )}
                     >
                         <p className="font-bold text-lg">{table.name}</p>
-                        <p className="text-sm capitalize">{status === 'empty' ? `${table.capacity} seats` : status.replace('-', ' ')}</p>
+                        <p className="text-sm capitalize">{status === 'empty' ? `${table.capacity} kursi` : status.replace('-', ' ')}</p>
                     </div>
                     );
                 })}
                 </div>
                  {tables.length === 0 && (
                     <div className="text-center py-10">
-                        <p className="text-muted-foreground">No tables found for this branch.</p>
+                        <p className="text-muted-foreground">Tidak ada meja untuk cabang ini.</p>
                     </div>
                 )}
             </CardContent>
@@ -243,9 +243,9 @@ export default function DashboardPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="font-headline">Weekly Sales</CardTitle>
+            <CardTitle className="font-headline">Penjualan Mingguan</CardTitle>
             <CardDescription>
-              A summary of sales for {activeBranch?.name} over the last 7 days.
+              Ringkasan penjualan untuk {activeBranch?.name} selama 7 hari terakhir.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -279,3 +279,5 @@ export default function DashboardPage() {
     </>
   );
 }
+
+    

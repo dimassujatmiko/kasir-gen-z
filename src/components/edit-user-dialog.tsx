@@ -38,9 +38,9 @@ import { roles } from "./invite-user-dialog";
 
 const editUserSchema = z.object({
   role: z.enum(["admin", "hr", "kasir", "barista", "waiter"], {
-    required_error: "Please select a role.",
+    required_error: "Silakan pilih peran.",
   }),
-  branchIds: z.array(z.string()).nonempty({ message: "Please select at least one branch." }),
+  branchIds: z.array(z.string()).nonempty({ message: "Silakan pilih setidaknya satu cabang." }),
 });
 
 type EditUserFormValues = z.infer<typeof editUserSchema>;
@@ -82,14 +82,14 @@ export function EditUserDialog({ userToEdit, open, onOpenChange, onUserUpdate }:
     };
 
     // In a real app, you would save this to your database.
-    console.log("Updating user:", updatedUser);
+    console.log("Memperbarui pengguna:", updatedUser);
     
     // Simulate API call
     await new Promise(resolve => setTimeout(resolve, 1000));
     
     toast({
-      title: "User Updated",
-      description: `${userToEdit.name}'s role and branch access have been updated.`,
+      title: "Pengguna Diperbarui",
+      description: `Peran dan akses cabang ${userToEdit.name} telah diperbarui.`,
     });
     
     onUserUpdate(updatedUser);
@@ -103,9 +103,9 @@ export function EditUserDialog({ userToEdit, open, onOpenChange, onUserUpdate }:
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Edit User: {userToEdit.name}</DialogTitle>
+          <DialogTitle>Ubah Pengguna: {userToEdit.name}</DialogTitle>
           <DialogDescription>
-            Modify the user's role and branch access.
+            Ubah peran dan akses cabang pengguna.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -115,11 +115,11 @@ export function EditUserDialog({ userToEdit, open, onOpenChange, onUserUpdate }:
               name="role"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Role</FormLabel>
+                  <FormLabel>Peran</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue placeholder="Select a role" />
+                        <SelectValue placeholder="Pilih peran" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
@@ -141,9 +141,9 @@ export function EditUserDialog({ userToEdit, open, onOpenChange, onUserUpdate }:
                 render={() => (
                     <FormItem>
                         <div className="mb-4">
-                            <FormLabel className="text-base">Branch Access</FormLabel>
+                            <FormLabel className="text-base">Akses Cabang</FormLabel>
                             <p className="text-sm text-muted-foreground">
-                                Select the branches this user will have access to.
+                                Pilih cabang yang dapat diakses oleh pengguna ini.
                             </p>
                         </div>
                         <div className="max-h-48 overflow-y-auto space-y-2 pr-2">
@@ -188,9 +188,9 @@ export function EditUserDialog({ userToEdit, open, onOpenChange, onUserUpdate }:
             />
 
              <DialogFooter className="pt-4">
-                <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
+                <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Batal</Button>
                 <Button type="submit" disabled={isSubmitting}>
-                    {isSubmitting ? "Saving..." : "Save Changes"}
+                    {isSubmitting ? "Menyimpan..." : "Simpan Perubahan"}
                 </Button>
             </DialogFooter>
           </form>
@@ -199,3 +199,5 @@ export function EditUserDialog({ userToEdit, open, onOpenChange, onUserUpdate }:
     </Dialog>
   );
 }
+
+    

@@ -45,8 +45,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               {!activeBranch ? (
                  <div className="flex h-[calc(100vh-10rem)] w-full items-center justify-center">
                     <div className="flex flex-col items-center gap-4 text-center">
-                        <h2 className="text-2xl font-semibold">No Active Branch</h2>
-                        <p className="text-muted-foreground">Please select a branch to continue or contact an administrator.</p>
+                        <h2 className="text-2xl font-semibold">Tidak Ada Cabang Aktif</h2>
+                        <p className="text-muted-foreground">Silakan pilih cabang untuk melanjutkan atau hubungi administrator.</p>
                     </div>
                 </div>
               ) : (
@@ -58,3 +58,5 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     </SidebarProvider>
   );
 }
+
+    

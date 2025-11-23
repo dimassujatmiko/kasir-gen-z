@@ -34,13 +34,13 @@ function BranchSwitcher() {
                 <Button variant="outline" className="w-48 justify-between">
                     <div className="flex items-center gap-2">
                         <Store className="h-4 w-4" />
-                        <span className="truncate">{activeBranch?.name || "Select Branch"}</span>
+                        <span className="truncate">{activeBranch?.name || "Pilih Cabang"}</span>
                     </div>
                     <ChevronsUpDown className="h-4 w-4 opacity-50" />
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent className="w-48">
-                <DropdownMenuLabel>Switch Branch</DropdownMenuLabel>
+                <DropdownMenuLabel>Ganti Cabang</DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 {availableBranches.map((branch) => (
                     <DropdownMenuItem key={branch.id} onSelect={() => setActiveBranch(branch.id)}>
@@ -90,7 +90,7 @@ export function AppHeader() {
       >
         <Sun className="h-5 w-5 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
         <Moon className="absolute h-5 w-5 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
-        <span className="sr-only">Toggle theme</span>
+        <span className="sr-only">Ganti tema</span>
       </Button>
       
       <Popover onOpenChange={(open) => { if(!open) markAsRead() }}>
@@ -108,9 +108,9 @@ export function AppHeader() {
         <PopoverContent className="w-80" align="end">
           <div className="grid gap-4">
             <div className="space-y-2">
-              <h4 className="font-medium leading-none">New Orders</h4>
+              <h4 className="font-medium leading-none">Pesanan Baru</h4>
               <p className="text-sm text-muted-foreground">
-                You have {unreadCount} new orders.
+                Anda memiliki {unreadCount} pesanan baru.
               </p>
             </div>
             <div className="grid gap-2">
@@ -119,15 +119,15 @@ export function AppHeader() {
                   <span className={`flex h-2 w-2 translate-y-1 rounded-full ${!notif.read ? 'bg-primary' : 'bg-muted'}`} />
                   <div className="grid gap-1">
                     <p className="text-sm font-medium leading-none">
-                      New Order: {notif.customerName}
+                      Pesanan Baru: {notif.customerName}
                     </p>
                     <p className="text-sm text-muted-foreground">
-                      Table: {notif.tableName}
+                      Meja: {notif.tableName}
                     </p>
                   </div>
                 </div>
               )) : (
-                <p className="text-sm text-muted-foreground text-center py-4">No new notifications</p>
+                <p className="text-sm text-muted-foreground text-center py-4">Tidak ada notifikasi baru</p>
               )}
             </div>
           </div>
@@ -141,21 +141,21 @@ export function AppHeader() {
                 <AvatarImage src={user.avatarUrl} alt={user.name} />
                 <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
             </Avatar>
-            <span className="sr-only">Toggle user menu</span>
+            <span className="sr-only">Buka menu pengguna</span>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuLabel>My Account</DropdownMenuLabel>
+          <DropdownMenuLabel>Akun Saya</DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={() => router.push('/settings/profile')}>
             <UserIcon className="mr-2 h-4 w-4" />
-            <span>Profile</span>
+            <span>Profil</span>
           </DropdownMenuItem>
-          <DropdownMenuItem disabled>Support</DropdownMenuItem>
+          <DropdownMenuItem disabled>Dukungan</DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={logout}>
             <LogOut className="mr-2 h-4 w-4" />
-            <span>Log out</span>
+            <span>Keluar</span>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -163,3 +163,5 @@ export function AppHeader() {
     </header>
   );
 }
+
+    

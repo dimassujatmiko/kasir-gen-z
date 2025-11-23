@@ -30,8 +30,8 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/auth-context";
 
 const addBranchSchema = z.object({
-  name: z.string().min(1, { message: "Branch name is required." }),
-  location: z.string().min(1, { message: "Location is required." }),
+  name: z.string().min(1, { message: "Nama cabang wajib diisi." }),
+  location: z.string().min(1, { message: "Lokasi wajib diisi." }),
 });
 
 type AddBranchFormValues = z.infer<typeof addBranchSchema>;
@@ -57,11 +57,11 @@ export function AddBranchDialog({ open, onOpenChange, onSuccess }: AddBranchDial
 
   const onSubmit = async (data: AddBranchFormValues) => {
     if (!user) {
-        toast({ variant: "destructive", title: "Authentication Error", description: "You must be logged in." });
+        toast({ variant: "destructive", title: "Kesalahan Autentikasi", description: "Anda harus masuk." });
         return;
     }
     if (user.role !== 'owner') {
-        toast({ variant: "destructive", title: "Permission Denied", description: "Only owners can create new branches." });
+        toast({ variant: "destructive", title: "Akses Ditolak", description: "Hanya pemilik yang dapat membuat cabang baru." });
         return;
     }
 
@@ -75,14 +75,14 @@ export function AddBranchDialog({ open, onOpenChange, onSuccess }: AddBranchDial
     };
 
     // In a real app, you would perform a database operation here.
-    console.log("Adding branch:", newBranch);
+    console.log("Menambahkan cabang:", newBranch);
     
     // Simulate API call
     await new Promise(resolve => setTimeout(resolve, 1000));
     
     toast({
-      title: "Branch Added",
-      description: `${data.name} has been added to your business.`,
+      title: "Cabang Ditambahkan",
+      description: `${data.name} telah ditambahkan ke bisnis Anda.`,
     });
     setIsSubmitting(false);
     onSuccess?.();
@@ -95,14 +95,14 @@ export function AddBranchDialog({ open, onOpenChange, onSuccess }: AddBranchDial
       <DialogTrigger asChild>
         <Button>
             <PlusCircle className="mr-2 h-4 w-4" />
-            Add Branch
+            Tambah Cabang
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Add a new branch</DialogTitle>
+          <DialogTitle>Tambah cabang baru</DialogTitle>
           <DialogDescription>
-            Enter the details for the new branch.
+            Masukkan detail untuk cabang baru.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -112,9 +112,9 @@ export function AddBranchDialog({ open, onOpenChange, onSuccess }: AddBranchDial
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Branch Name</FormLabel>
+                  <FormLabel>Nama Cabang</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g. Kafe Gading Serpong" {...field} />
+                    <Input placeholder="cth. Kafe Gading Serpong" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -125,18 +125,18 @@ export function AddBranchDialog({ open, onOpenChange, onSuccess }: AddBranchDial
               name="location"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Location</FormLabel>
+                  <FormLabel>Lokasi</FormLabel>
                   <FormControl>
-                    <Input type="text" placeholder="e.g. Tangerang" {...field} />
+                    <Input type="text" placeholder="cth. Tangerang" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
              <DialogFooter>
-                <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
+                <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Batal</Button>
                 <Button type="submit" disabled={isSubmitting}>
-                    {isSubmitting ? "Saving..." : "Add Branch"}
+                    {isSubmitting ? "Menyimpan..." : "Tambah Cabang"}
                 </Button>
             </DialogFooter>
           </form>
@@ -145,5 +145,7 @@ export function AddBranchDialog({ open, onOpenChange, onSuccess }: AddBranchDial
     </Dialog>
   );
 }
+
+    
 
     

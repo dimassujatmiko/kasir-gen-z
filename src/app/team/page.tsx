@@ -63,7 +63,7 @@ export default function TeamPage() {
   }, [activeBranch, users]);
 
   if (!user || !['owner', 'admin', 'hr'].includes(user.role)) {
-    return <div className="flex h-full items-center justify-center"><p>Access Denied.</p></div>;
+    return <div className="flex h-full items-center justify-center"><p>Akses Ditolak.</p></div>;
   }
 
   return (
@@ -71,9 +71,9 @@ export default function TeamPage() {
       <div className="space-y-8">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight font-headline">Team</h1>
+            <h1 className="text-3xl font-bold tracking-tight font-headline">Tim</h1>
             <p className="text-muted-foreground">
-              Manage your team members and their roles for {activeBranch?.name}.
+              Kelola anggota tim Anda dan peran mereka untuk {activeBranch?.name}.
             </p>
           </div>
           <InviteUserDialog 
@@ -84,19 +84,19 @@ export default function TeamPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="font-headline text-2xl">Team Members</CardTitle>
+            <CardTitle className="font-headline text-2xl">Anggota Tim</CardTitle>
             <CardDescription>
-              The following users have access to this branch.
+              Pengguna berikut memiliki akses ke cabang ini.
             </CardDescription>
           </CardHeader>
           <CardContent>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Member</TableHead>
-                  <TableHead>Role</TableHead>
+                  <TableHead>Anggota</TableHead>
+                  <TableHead>Peran</TableHead>
                   <TableHead>
-                    <span className="sr-only">Actions</span>
+                    <span className="sr-only">Aksi</span>
                   </TableHead>
                 </TableRow>
               </TableHeader>
@@ -127,13 +127,13 @@ export default function TeamPage() {
                         <DropdownMenuTrigger asChild>
                           <Button aria-haspopup="true" size="icon" variant="ghost">
                             <MoreHorizontal className="h-4 w-4" />
-                            <span className="sr-only">Toggle menu</span>
+                            <span className="sr-only">Buka menu</span>
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                          <DropdownMenuItem>Edit Role</DropdownMenuItem>
-                          <DropdownMenuItem className="text-destructive focus:text-destructive">Remove User</DropdownMenuItem>
+                          <DropdownMenuLabel>Aksi</DropdownMenuLabel>
+                          <DropdownMenuItem>Ubah Peran</DropdownMenuItem>
+                          <DropdownMenuItem className="text-destructive focus:text-destructive">Hapus Pengguna</DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>
@@ -142,7 +142,7 @@ export default function TeamPage() {
                 {branchUsers.length === 0 && (
                     <TableRow>
                         <TableCell colSpan={3} className="text-center h-24">
-                            No team members found for this branch.
+                            Tidak ada anggota tim untuk cabang ini.
                         </TableCell>
                     </TableRow>
                 )}
@@ -154,3 +154,5 @@ export default function TeamPage() {
     </>
   );
 }
+
+    

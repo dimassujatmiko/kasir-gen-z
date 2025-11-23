@@ -47,11 +47,11 @@ export default function RecipesPage() {
   }, [user, router]);
   
   const getIngredientName = (ingredientId: string) => {
-    return ingredients.find(i => i.id === ingredientId)?.name || "Unknown Ingredient";
+    return ingredients.find(i => i.id === ingredientId)?.name || "Bahan Tidak Dikenal";
   }
 
   if (!user || (user.role !== 'owner' && user.role !== 'admin')) {
-    return <div className="flex h-full items-center justify-center"><p>Access Denied</p></div>;
+    return <div className="flex h-full items-center justify-center"><p>Akses Ditolak</p></div>;
   }
 
   return (
@@ -59,10 +59,10 @@ export default function RecipesPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight font-headline">
-            Recipes
+            Resep
           </h1>
           <p className="text-muted-foreground">
-            Manage the recipes for your menu items.
+            Kelola resep untuk item menu Anda.
           </p>
         </div>
         <AddRecipeDialog open={isAddRecipeDialogOpen} onOpenChange={setAddRecipeDialogOpen} />
@@ -70,19 +70,19 @@ export default function RecipesPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Your Recipes</CardTitle>
+          <CardTitle>Resep Anda</CardTitle>
           <CardDescription>
-            A list of all recipes used in your menu.
+            Daftar semua resep yang digunakan di menu Anda.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Recipe Name</TableHead>
-                <TableHead>Ingredients</TableHead>
+                <TableHead>Nama Resep</TableHead>
+                <TableHead>Bahan-Bahan</TableHead>
                 <TableHead>
-                  <span className="sr-only">Actions</span>
+                  <span className="sr-only">Aksi</span>
                 </TableHead>
               </TableRow>
             </TableHeader>
@@ -98,7 +98,7 @@ export default function RecipesPage() {
                             </Badge>
                         ))}
                          {recipe.ingredients.length === 0 && (
-                            <span className="text-xs text-muted-foreground">No ingredients</span>
+                            <span className="text-xs text-muted-foreground">Tidak ada bahan</span>
                         )}
                     </div>
                   </TableCell>
@@ -107,18 +107,18 @@ export default function RecipesPage() {
                       <DropdownMenuTrigger asChild>
                         <Button aria-haspopup="true" size="icon" variant="ghost">
                           <MoreHorizontal className="h-4 w-4" />
-                          <span className="sr-only">Toggle menu</span>
+                          <span className="sr-only">Buka menu</span>
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                        <DropdownMenuLabel>Aksi</DropdownMenuLabel>
                         <DropdownMenuItem>
                             <Edit className="mr-2 h-4 w-4" />
-                            <span>Edit</span>
+                            <span>Ubah</span>
                         </DropdownMenuItem>
                         <DropdownMenuItem className="text-destructive focus:text-destructive">
                             <Trash2 className="mr-2 h-4 w-4" />
-                            <span>Delete</span>
+                            <span>Hapus</span>
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -128,7 +128,7 @@ export default function RecipesPage() {
                {recipes.length === 0 && (
                 <TableRow>
                     <TableCell colSpan={3} className="text-center h-24">
-                        No recipes found.
+                        Tidak ada resep yang ditemukan.
                     </TableCell>
                 </TableRow>
                )}
@@ -139,3 +139,5 @@ export default function RecipesPage() {
     </div>
   );
 }
+
+    

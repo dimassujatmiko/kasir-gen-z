@@ -52,15 +52,15 @@ export function ManageExpenseCategoriesDialog({ open, onOpenChange, children }: 
             <DialogTrigger asChild>
                 <Button variant="outline">
                     <Tags className="mr-2 h-4 w-4" />
-                    Manage Categories
+                    Kelola Kategori
                 </Button>
             </DialogTrigger>
         )}
         <DialogContent className="sm:max-w-lg">
             <DialogHeader>
-                <DialogTitle>Manage Expense Categories</DialogTitle>
+                <DialogTitle>Kelola Kategori Pengeluaran</DialogTitle>
                 <DialogDescription>
-                    Create and manage the categories for your operational expenses.
+                    Buat dan kelola kategori untuk pengeluaran operasional Anda.
                 </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-4">
@@ -75,9 +75,9 @@ export function ManageExpenseCategoriesDialog({ open, onOpenChange, children }: 
                     <Table>
                         <TableHeader>
                         <TableRow>
-                            <TableHead>Category Name</TableHead>
+                            <TableHead>Nama Kategori</TableHead>
                             <TableHead>
-                            <span className="sr-only">Actions</span>
+                            <span className="sr-only">Aksi</span>
                             </TableHead>
                         </TableRow>
                         </TableHeader>
@@ -90,18 +90,18 @@ export function ManageExpenseCategoriesDialog({ open, onOpenChange, children }: 
                                 <DropdownMenuTrigger asChild>
                                     <Button aria-haspopup="true" size="icon" variant="ghost">
                                     <MoreHorizontal className="h-4 w-4" />
-                                    <span className="sr-only">Toggle menu</span>
+                                    <span className="sr-only">Buka menu</span>
                                     </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end">
-                                    <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                                    <DropdownMenuLabel>Aksi</DropdownMenuLabel>
                                     <DropdownMenuItem>
                                         <Edit className="mr-2 h-4 w-4" />
-                                        <span>Edit</span>
+                                        <span>Ubah</span>
                                     </DropdownMenuItem>
                                     <DropdownMenuItem className="text-destructive focus:text-destructive">
                                         <Trash2 className="mr-2 h-4 w-4" />
-                                        <span>Delete</span>
+                                        <span>Hapus</span>
                                     </DropdownMenuItem>
                                 </DropdownMenuContent>
                                 </DropdownMenu>
@@ -111,7 +111,7 @@ export function ManageExpenseCategoriesDialog({ open, onOpenChange, children }: 
                          {categories.length === 0 && (
                             <TableRow>
                                 <TableCell colSpan={2} className="text-center h-24">
-                                    No categories found.
+                                    Tidak ada kategori yang ditemukan.
                                 </TableCell>
                             </TableRow>
                          )}
@@ -123,3 +123,5 @@ export function ManageExpenseCategoriesDialog({ open, onOpenChange, children }: 
     </Dialog>
   );
 }
+
+    

@@ -59,7 +59,7 @@ function OrderCard({ order, onStatusChange, tables, menuItems }: { order: Order,
     return () => clearInterval(interval);
   }, [order.createdAt]);
   
-  const tableName = order.tableId ? tables.find(t => t.id === order.tableId)?.name : 'Takeaway';
+  const tableName = order.tableId ? tables.find(t => t.id === order.tableId)?.name : 'Bawa Pulang';
   
   const handleStartCooking = () => {
     onStatusChange(order.id, 'in-progress');
@@ -75,7 +75,7 @@ function OrderCard({ order, onStatusChange, tables, menuItems }: { order: Order,
         <div className="flex justify-between items-start">
             <div>
                 <CardTitle className="text-2xl font-bold">{tableName}</CardTitle>
-                <CardDescription>by {order.customerName}</CardDescription>
+                <CardDescription>oleh {order.customerName}</CardDescription>
             </div>
              <Badge variant={statusStyles[order.status].variant} className="capitalize flex gap-2">
                 {statusStyles[order.status].icon}
@@ -90,7 +90,7 @@ function OrderCard({ order, onStatusChange, tables, menuItems }: { order: Order,
             return (
                 <div key={item.id}>
                     <div className="flex justify-between items-center text-lg">
-                        <p className="font-semibold">{menuItem?.name || "Unknown Item"}</p>
+                        <p className="font-semibold">{menuItem?.name || "Item Tidak Dikenal"}</p>
                         <p className="font-bold">x{item.quantity}</p>
                     </div>
                     {index < order.items.length - 1 && <Separator className="mt-2" />}
@@ -101,12 +101,12 @@ function OrderCard({ order, onStatusChange, tables, menuItems }: { order: Order,
       <CardFooter>
         {order.status === 'pending' && (
             <Button className="w-full" onClick={handleStartCooking}>
-                <ChefHat className="mr-2 h-4 w-4"/> Start Cooking
+                <ChefHat className="mr-2 h-4 w-4"/> Mulai Masak
             </Button>
         )}
         {order.status === 'in-progress' && (
             <Button className="w-full" variant="default" onClick={handleCompleteOrder}>
-                <CheckCheck className="mr-2 h-4 w-4"/> Mark as Completed
+                <CheckCheck className="mr-2 h-4 w-4"/> Tandai Selesai
             </Button>
         )}
       </CardFooter>
@@ -144,13 +144,13 @@ export default function KitchenDisplayPage() {
     const handleStatusChange = (orderId: string, newStatus: OrderStatus) => {
         // In a real app, this would update the order status in Firestore.
         // The real-time listener would then automatically update the local state.
-        console.log(`Updating order ${orderId} to ${newStatus}`);
+        console.log(`Memperbarui pesanan ${orderId} menjadi ${newStatus}`);
 
         setOrders(prevOrders => prevOrders.filter(o => o.id !== orderId));
         
         toast({
-            title: "Order Status Updated",
-            description: `Order ${orderId.split('-')[0]} is now ${newStatus}.`,
+            title: "Status Pesanan Diperbarui",
+            description: `Pesanan ${orderId.split('-')[0]} sekarang ${newStatus}.`,
         })
     };
 
@@ -164,7 +164,7 @@ export default function KitchenDisplayPage() {
     }, [orders, filter]);
     
   if (!user || !['owner', 'admin', 'barista', 'waiter'].includes(user.role)) {
-    return <div className="flex h-screen items-center justify-center"><p>Access Denied</p></div>;
+    return <div className="flex h-screen items-center justify-center"><p>Akses Ditolak</p></div>;
   }
 
   return (
@@ -177,15 +177,15 @@ export default function KitchenDisplayPage() {
             >
                 <Sun className="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
                 <Moon className="absolute h-[1.2rem] w-[1.2rem] rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
-                <span className="sr-only">Toggle theme</span>
+                <span className="sr-only">Ganti tema</span>
             </Button>
         </div>
       <div className="mb-6 text-center">
         <h1 className="text-4xl font-bold tracking-tight font-headline">
-          Kitchen Display
+          Tampilan Dapur
         </h1>
         <p className="text-muted-foreground">
-          Live orders for {activeBranch?.name}.
+          Pesanan langsung untuk {activeBranch?.name}.
         </p>
       </div>
 
@@ -208,10 +208,12 @@ export default function KitchenDisplayPage() {
       ) : (
         <div className="flex flex-col items-center justify-center h-[60vh] text-center">
             <Check className="h-16 w-16 text-green-500 mb-4" />
-            <h2 className="text-2xl font-semibold">All Orders Prepared!</h2>
-            <p className="text-muted-foreground mt-2">No active orders for {activeBranch?.name}. Great job!</p>
+            <h2 className="text-2xl font-semibold">Semua Pesanan Selesai!</h2>
+            <p className="text-muted-foreground mt-2">Tidak ada pesanan aktif untuk {activeBranch?.name}. Kerja bagus!</p>
         </div>
       )}
     </main>
   );
 }
+
+    

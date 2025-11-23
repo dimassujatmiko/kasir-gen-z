@@ -68,7 +68,7 @@ export default function UsersPage() {
   }
 
   if (!user || user.role !== 'owner') {
-    return <div className="flex h-full items-center justify-center"><p>Access Denied. Only owners can manage all users.</p></div>;
+    return <div className="flex h-full items-center justify-center"><p>Akses ditolak. Hanya pemilik yang dapat mengelola semua pengguna.</p></div>;
   }
 
   return (
@@ -86,9 +86,9 @@ export default function UsersPage() {
       <div className="space-y-8">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight font-headline">User Management</h1>
+            <h1 className="text-3xl font-bold tracking-tight font-headline">Manajemen Pengguna</h1>
             <p className="text-muted-foreground">
-              Manage all users across all branches.
+              Kelola semua pengguna di semua cabang.
             </p>
           </div>
           <InviteUserDialog 
@@ -99,20 +99,20 @@ export default function UsersPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="font-headline text-2xl">All Users</CardTitle>
+            <CardTitle className="font-headline text-2xl">Semua Pengguna</CardTitle>
             <CardDescription>
-              The following users have access to your business.
+              Pengguna berikut memiliki akses ke bisnis Anda.
             </CardDescription>
           </CardHeader>
           <CardContent>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>User</TableHead>
-                  <TableHead>Role</TableHead>
-                  <TableHead>Branches</TableHead>
+                  <TableHead>Pengguna</TableHead>
+                  <TableHead>Peran</TableHead>
+                  <TableHead>Cabang</TableHead>
                   <TableHead>
-                    <span className="sr-only">Actions</span>
+                    <span className="sr-only">Aksi</span>
                   </TableHead>
                 </TableRow>
               </TableHeader>
@@ -148,13 +148,13 @@ export default function UsersPage() {
                         <DropdownMenuTrigger asChild>
                           <Button aria-haspopup="true" size="icon" variant="ghost" disabled={u.id === user.id}>
                             <MoreHorizontal className="h-4 w-4" />
-                            <span className="sr-only">Toggle menu</span>
+                            <span className="sr-only">Buka menu</span>
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                          <DropdownMenuLabel>Aksi</DropdownMenuLabel>
                           <DropdownMenuItem onSelect={() => handleEditClick(u)}>
-                            <Edit className="mr-2 h-4 w-4" /> Edit User
+                            <Edit className="mr-2 h-4 w-4" /> Ubah Pengguna
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -164,7 +164,7 @@ export default function UsersPage() {
                 {users.length === 0 && (
                     <TableRow>
                         <TableCell colSpan={4} className="text-center h-24">
-                            No users found.
+                            Tidak ada pengguna yang ditemukan.
                         </TableCell>
                     </TableRow>
                 )}
@@ -176,3 +176,5 @@ export default function UsersPage() {
     </>
   );
 }
+
+    

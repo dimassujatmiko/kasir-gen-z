@@ -96,7 +96,7 @@ export default function SalesReportPage() {
       order.items.forEach((item) => {
         if (!itemCounts[item.menuItemId]) {
           const menuItem = mockMenuItems.find((mi) => mi.id === item.menuItemId);
-          itemCounts[item.menuItemId] = { name: menuItem?.name || "Unknown", quantity: 0 };
+          itemCounts[item.menuItemId] = { name: menuItem?.name || "Tidak Diketahui", quantity: 0 };
         }
         itemCounts[item.menuItemId].quantity += item.quantity;
       });
@@ -146,7 +146,7 @@ export default function SalesReportPage() {
                     format(date.from, "LLL dd, y")
                   )
                 ) : (
-                  <span>Pick a date</span>
+                  <span>Pilih rentang tanggal</span>
                 )}
               </Button>
             </PopoverTrigger>
@@ -287,7 +287,7 @@ export default function SalesReportPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Order ID</TableHead>
+                <TableHead>ID Pesanan</TableHead>
                 <TableHead>Pelanggan</TableHead>
                 <TableHead>Tanggal</TableHead>
                 <TableHead>Status</TableHead>
@@ -320,3 +320,5 @@ export default function SalesReportPage() {
     </div>
   );
 }
+
+    

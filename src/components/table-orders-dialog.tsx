@@ -62,7 +62,7 @@ function OrderCard({ order, menuItems }: { order: Order, menuItems: MenuItem[] }
     <>
       <div className="mb-3">
         <div className="flex justify-between items-center">
-          <h3 className="font-semibold">Order for {order.customerName}</h3>
+          <h3 className="font-semibold">Pesanan untuk {order.customerName}</h3>
           <Badge variant={statusVariant[order.status]} className="capitalize">
             {order.status}
           </Badge>
@@ -76,8 +76,8 @@ function OrderCard({ order, menuItems }: { order: Order, menuItems: MenuItem[] }
         <TableHeader>
           <TableRow>
             <TableHead>Item</TableHead>
-            <TableHead className="text-center">Qty</TableHead>
-            <TableHead className="text-right">Price</TableHead>
+            <TableHead className="text-center">Jml</TableHead>
+            <TableHead className="text-right">Harga</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -86,7 +86,7 @@ function OrderCard({ order, menuItems }: { order: Order, menuItems: MenuItem[] }
             return (
               <TableRow key={item.id}>
                 <TableCell className="font-medium">
-                  {menuItem?.name || "Unknown Item"}
+                  {menuItem?.name || "Item Tidak Dikenal"}
                 </TableCell>
                 <TableCell className="text-center">{item.quantity}</TableCell>
                 <TableCell className="text-right">
@@ -120,9 +120,9 @@ export function TableOrdersDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Active Orders for {table.name}</DialogTitle>
+          <DialogTitle>Pesanan Aktif untuk {table.name}</DialogTitle>
           <DialogDescription>
-            The following orders are currently active for this table.
+            Pesanan berikut saat ini aktif untuk meja ini.
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-4 py-4 max-h-[60vh] overflow-y-auto">
@@ -132,10 +132,12 @@ export function TableOrdersDialog({
               {index < orders.length - 1 && <Separator className="mt-4" />}
             </div>
           )) : (
-            <p className="text-center text-muted-foreground py-8">No active orders for this table.</p>
+            <p className="text-center text-muted-foreground py-8">Tidak ada pesanan aktif untuk meja ini.</p>
           )}
         </div>
       </DialogContent>
     </Dialog>
   );
 }
+
+    

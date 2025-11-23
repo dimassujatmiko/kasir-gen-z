@@ -31,15 +31,15 @@ import { updatePassword, EmailAuthProvider, reauthenticateWithCredential } from 
 import { auth } from "@/lib/firebase";
 
 const profileSchema = z.object({
-  name: z.string().min(1, { message: "Name cannot be empty." }),
+  name: z.string().min(1, { message: "Nama tidak boleh kosong." }),
 });
 
 const passwordSchema = z.object({
-  currentPassword: z.string().min(1, { message: "Current password is required." }),
-  newPassword: z.string().min(8, { message: "New password must be at least 8 characters." }),
+  currentPassword: z.string().min(1, { message: "Kata sandi saat ini wajib diisi." }),
+  newPassword: z.string().min(8, { message: "Kata sandi baru minimal 8 karakter." }),
   confirmPassword: z.string(),
 }).refine(data => data.newPassword === data.confirmPassword, {
-  message: "New passwords do not match.",
+  message: "Kata sandi baru tidak cocok.",
   path: ["confirmPassword"],
 });
 
@@ -88,8 +88,8 @@ export default function ProfilePage() {
     await new Promise(resolve => setTimeout(resolve, 1000));
     
     toast({
-      title: "Profile Updated",
-      description: "Your name has been successfully updated.",
+      title: "Profil Diperbarui",
+      description: "Nama Anda telah berhasil diperbarui.",
     });
 
     setIsSubmitting(false);
@@ -102,7 +102,7 @@ export default function ProfilePage() {
     const currentUser = auth.currentUser;
 
     if (!currentUser || !currentUser.email) {
-      toast({ variant: "destructive", title: "Error", description: "Not logged in or email not found." });
+      toast({ variant: "destructive", title: "Error", description: "Tidak masuk atau email tidak ditemukan." });
       setIsPasswordSubmitting(false);
       return;
     }
@@ -116,8 +116,8 @@ export default function ProfilePage() {
         await updatePassword(currentUser, data.newPassword);
 
         toast({
-            title: "Password Updated",
-            description: "Your password has been changed successfully.",
+            title: "Kata Sandi Diperbarui",
+            description: "Kata sandi Anda telah berhasil diubah.",
         });
         passwordForm.reset();
 
@@ -125,8 +125,8 @@ export default function ProfilePage() {
         console.error("Password change error:", error);
         toast({
             variant: "destructive",
-            title: "Password Change Failed",
-            description: "The current password you entered is incorrect. Please try again.",
+            title: "Gagal Mengubah Kata Sandi",
+            description: "Kata sandi saat ini yang Anda masukkan salah. Silakan coba lagi.",
         });
     } finally {
         setIsPasswordSubmitting(false);
@@ -179,17 +179,17 @@ export default function ProfilePage() {
     <div className="space-y-6">
         <div>
             <h1 className="text-3xl font-bold tracking-tight font-headline">
-                My Profile
+                Profil Saya
             </h1>
             <p className="text-muted-foreground">
-                Manage your personal account details and password.
+                Kelola detail akun pribadi dan kata sandi Anda.
             </p>
         </div>
         <div className="grid gap-6 md:grid-cols-3">
             <Card className="md:col-span-1">
                 <CardHeader>
-                    <CardTitle>Profile Picture</CardTitle>
-                    <CardDescription>Update your avatar.</CardDescription>
+                    <CardTitle>Foto Profil</CardTitle>
+                    <CardDescription>Perbarui avatar Anda.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                     <div className="flex flex-col items-center gap-4">
@@ -198,7 +198,7 @@ export default function ProfilePage() {
                             <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
                         </Avatar>
                         <Button type="button" variant="outline" disabled>
-                            Upload New Picture
+                            Unggah Foto Baru
                         </Button>
                     </div>
                 </CardContent>
@@ -208,8 +208,8 @@ export default function ProfilePage() {
                     <Form {...profileForm}>
                         <form onSubmit={profileForm.handleSubmit(onProfileSubmit)}>
                             <CardHeader>
-                                <CardTitle>Personal Information</CardTitle>
-                                <CardDescription>Update your name and email address.</CardDescription>
+                                <CardTitle>Informasi Pribadi</CardTitle>
+                                <CardDescription>Perbarui nama dan alamat email Anda.</CardDescription>
                             </CardHeader>
                             <CardContent className="space-y-6">
                                 <FormField
@@ -217,33 +217,33 @@ export default function ProfilePage() {
                                     name="name"
                                     render={({ field }) => (
                                         <FormItem>
-                                        <FormLabel>Full Name</FormLabel>
+                                        <FormLabel>Nama Lengkap</FormLabel>
                                         <FormControl>
-                                            <Input placeholder="Your full name" {...field} />
+                                            <Input placeholder="Nama lengkap Anda" {...field} />
                                         </FormControl>
                                         <FormMessage />
                                         </FormItem>
                                     )}
                                 />
                                 <FormItem>
-                                    <FormLabel>Email Address</FormLabel>
+                                    <FormLabel>Alamat Email</FormLabel>
                                     <FormControl>
                                         <Input value={user.email} disabled />
                                     </FormControl>
                                     <p className="text-xs text-muted-foreground pt-1">
-                                        Email address cannot be changed.
+                                        Alamat email tidak dapat diubah.
                                     </p>
                                 </FormItem>
                                 <FormItem>
-                                    <FormLabel>Phone Number</FormLabel>
+                                    <FormLabel>Nomor Telepon</FormLabel>
                                     <FormControl>
-                                        <Input value={user.phone || "Not provided"} disabled />
+                                        <Input value={user.phone || "Tidak tersedia"} disabled />
                                     </FormControl>
                                 </FormItem>
                             </CardContent>
                              <CardFooter className="flex justify-end">
                                 <Button type="submit" disabled={isSubmitting}>
-                                    {isSubmitting ? "Saving..." : "Save Changes"}
+                                    {isSubmitting ? "Menyimpan..." : "Simpan Perubahan"}
                                 </Button>
                             </CardFooter>
                         </form>
@@ -254,8 +254,8 @@ export default function ProfilePage() {
                     <Form {...passwordForm}>
                         <form onSubmit={passwordForm.handleSubmit(onPasswordSubmit)}>
                              <CardHeader>
-                                <CardTitle>Change Password</CardTitle>
-                                <CardDescription>Update your account password. Make sure it's a strong one.</CardDescription>
+                                <CardTitle>Ubah Kata Sandi</CardTitle>
+                                <CardDescription>Perbarui kata sandi akun Anda. Pastikan kata sandi kuat.</CardDescription>
                             </CardHeader>
                             <CardContent className="space-y-6">
                                 <FormField
@@ -263,7 +263,7 @@ export default function ProfilePage() {
                                     name="currentPassword"
                                     render={({ field }) => (
                                         <FormItem>
-                                        <FormLabel>Current Password</FormLabel>
+                                        <FormLabel>Kata Sandi Saat Ini</FormLabel>
                                         <FormControl>
                                             <Input type="password" {...field} />
                                         </FormControl>
@@ -276,7 +276,7 @@ export default function ProfilePage() {
                                     name="newPassword"
                                     render={({ field }) => (
                                         <FormItem>
-                                        <FormLabel>New Password</FormLabel>
+                                        <FormLabel>Kata Sandi Baru</FormLabel>
                                         <FormControl>
                                             <Input type="password" {...field} />
                                         </FormControl>
@@ -289,7 +289,7 @@ export default function ProfilePage() {
                                     name="confirmPassword"
                                     render={({ field }) => (
                                         <FormItem>
-                                        <FormLabel>Confirm New Password</FormLabel>
+                                        <FormLabel>Konfirmasi Kata Sandi Baru</FormLabel>
                                         <FormControl>
                                             <Input type="password" {...field} />
                                         </FormControl>
@@ -300,7 +300,7 @@ export default function ProfilePage() {
                             </CardContent>
                             <CardFooter className="flex justify-end">
                                 <Button type="submit" disabled={isPasswordSubmitting}>
-                                    {isPasswordSubmitting ? "Saving..." : "Change Password"}
+                                    {isPasswordSubmitting ? "Menyimpan..." : "Ubah Kata Sandi"}
                                 </Button>
                             </CardFooter>
                         </form>
@@ -311,3 +311,5 @@ export default function ProfilePage() {
     </div>
   );
 }
+
+    

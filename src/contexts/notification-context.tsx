@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -21,7 +22,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
   const [notifications, setNotifications] = React.useState<Notification[]>([]);
 
   const addNotification = (notification: Omit<Notification, 'read'>) => {
-    setNotifications(prev => [{...notification, read: false}, ...prev].slice(0, 10)); // Keep last 10
+    setNotifications(prev => [{...notification, read: false}, ...prev].slice(0, 10)); // Simpan 10 notifikasi terakhir
   };
 
   const markAsRead = () => {
@@ -37,7 +38,9 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
 export const useNotification = () => {
   const context = React.useContext(NotificationContext);
   if (context === null) {
-    throw new Error("useNotification must be used within an NotificationProvider");
+    throw new Error("useNotification harus digunakan di dalam NotificationProvider");
   }
   return context;
 };
+
+    

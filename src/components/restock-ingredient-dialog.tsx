@@ -32,8 +32,8 @@ import { useAuth } from "@/contexts/auth-context";
 import { useBranch } from "@/contexts/branch-context";
 
 const restockSchema = z.object({
-  quantityAdded: z.coerce.number().positive({ message: "Quantity must be greater than 0." }),
-  newPurchasePrice: z.coerce.number().positive({ message: "Price must be a positive number." }),
+  quantityAdded: z.coerce.number().positive({ message: "Jumlah harus lebih besar dari 0." }),
+  newPurchasePrice: z.coerce.number().positive({ message: "Harga harus angka positif." }),
 });
 
 type RestockFormValues = z.infer<typeof restockSchema>;
@@ -71,13 +71,13 @@ export function RestockIngredientDialog({ ingredient, open, onOpenChange, onSucc
 
   const onSubmit = async (data: RestockFormValues) => {
     if (!user || !activeBranch) {
-      toast({ variant: "destructive", title: "Error", description: "You must be logged in and have an active branch." });
+      toast({ variant: "destructive", title: "Error", description: "Anda harus masuk dan memiliki cabang aktif." });
       return;
     }
     setIsSubmitting(true);
     
     // In a real app, you would save this to your database.
-    console.log("Restocking ingredient:", {
+    console.log("Menambah stok bahan baku:", {
         ingredientId: ingredient.id,
         ...data
     });
@@ -87,20 +87,20 @@ export function RestockIngredientDialog({ ingredient, open, onOpenChange, onSucc
       id: `exp-${Date.now()}`,
       date: new Date(),
       category: 'Pembelian Bahan Baku',
-      description: `Restock: ${data.quantityAdded} ${ingredient.purchase_unit || ingredient.usage_unit} of ${ingredient.name}`,
+      description: `Stok ulang: ${data.quantityAdded} ${ingredient.purchase_unit || ingredient.usage_unit} dari ${ingredient.name}`,
       amount: data.newPurchasePrice,
       tenant_id: user.tenant_id,
       branch_id: activeBranch.id,
     };
     
-    console.log("Creating expense from restock:", newExpense);
+    console.log("Membuat pengeluaran dari stok ulang:", newExpense);
 
     // Simulate API call
     await new Promise(resolve => setTimeout(resolve, 1000));
     
     toast({
-      title: "Stock Updated",
-      description: `Stock for ${ingredient.name} has been updated and an expense has been recorded.`,
+      title: "Stok Diperbarui",
+      description: `Stok untuk ${ingredient.name} telah diperbarui dan pengeluaran telah dicatat.`,
     });
     setIsSubmitting(false);
     onSuccess(newExpense);
@@ -114,20 +114,20 @@ export function RestockIngredientDialog({ ingredient, open, onOpenChange, onSucc
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Restock: {ingredient.name}</DialogTitle>
+          <DialogTitle>Stok Ulang: {ingredient.name}</DialogTitle>
           <DialogDescription>
-            Add new stock and update the last purchase price for this ingredient.
+            Tambahkan stok baru dan perbarui harga beli terakhir untuk bahan baku ini.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
             <div className="grid grid-cols-2 gap-4 rounded-lg border p-4">
                 <div className="flex flex-col space-y-1.5">
-                    <FormLabel>Current Stock</FormLabel>
+                    <FormLabel>Stok Saat Ini</FormLabel>
                     <p className="font-semibold">{(ingredient.stock || 0).toLocaleString()} <span className="text-muted-foreground">{ingredient.usage_unit}</span></p>
                 </div>
                  <div className="flex flex-col space-y-1.5">
-                    <FormLabel>New Total Stock</FormLabel>
+                    <FormLabel>Total Stok Baru</FormLabel>
                     <p className="font-semibold text-primary">{newTotalStock.toLocaleString()} <span className="text-muted-foreground">{ingredient.usage_unit}</span></p>
                 </div>
             </div>
@@ -137,9 +137,9 @@ export function RestockIngredientDialog({ ingredient, open, onOpenChange, onSucc
               name="quantityAdded"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Quantity Added (in {ingredient.purchase_unit || ingredient.usage_unit})</FormLabel>
+                  <FormLabel>Jumlah Ditambahkan (dalam {ingredient.purchase_unit || ingredient.usage_unit})</FormLabel>
                   <FormControl>
-                    <Input type="number" placeholder={`e.g. 1`} {...field} />
+                    <Input type="number" placeholder={`cth. 1`} {...field} />
                   </FormControl>
                   {ingredient.purchase_unit && ingredient.conversion_factor && (
                      <FormDescription>
@@ -155,12 +155,12 @@ export function RestockIngredientDialog({ ingredient, open, onOpenChange, onSucc
               name="newPurchasePrice"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>New Total Purchase Price (for the quantity above)</FormLabel>
+                  <FormLabel>Total Harga Pembelian Baru (untuk jumlah di atas)</FormLabel>
                   <FormControl>
-                    <Input type="number" placeholder="e.g. 200000" {...field} />
+                    <Input type="number" placeholder="cth. 200000" {...field} />
                   </FormControl>
                   <FormDescription>
-                    Total price for the quantity you just added. This will create an expense record.
+                    Total harga untuk jumlah yang baru Anda tambahkan. Ini akan membuat catatan pengeluaran.
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
@@ -170,7 +170,7 @@ export function RestockIngredientDialog({ ingredient, open, onOpenChange, onSucc
             <DialogFooter>
                 <Button type="submit" disabled={isSubmitting}>
                     <PackagePlus className="mr-2 h-4 w-4" />
-                    {isSubmitting ? "Updating Stock..." : "Update Stock & Record Expense"}
+                    {isSubmitting ? "Memperbarui Stok..." : "Perbarui Stok & Catat Pengeluaran"}
                 </Button>
             </DialogFooter>
           </form>
@@ -179,3 +179,5 @@ export function RestockIngredientDialog({ ingredient, open, onOpenChange, onSucc
     </Dialog>
   );
 }
+
+    
