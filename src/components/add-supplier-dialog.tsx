@@ -30,11 +30,13 @@ import {
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/auth-context";
+import { Textarea } from "./ui/textarea";
 
 const addSupplierSchema = z.object({
   name: z.string().min(1, { message: "Nama pemasok wajib diisi." }),
   contactPerson: z.string().min(1, { message: "Nama narahubung wajib diisi." }),
   phone: z.string().min(1, { message: "Nomor telepon wajib diisi." }),
+  address: z.string().optional(),
 });
 
 type AddSupplierFormValues = z.infer<typeof addSupplierSchema>;
@@ -56,6 +58,7 @@ export function AddSupplierDialog({ open, onOpenChange, onSuccess }: AddSupplier
       name: "",
       contactPerson: "",
       phone: "",
+      address: "",
     },
   });
 
@@ -146,6 +149,19 @@ export function AddSupplierDialog({ open, onOpenChange, onSuccess }: AddSupplier
                   <FormLabel>Nomor Telepon</FormLabel>
                   <FormControl>
                     <Input placeholder="cth. 08123456789" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="address"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Alamat (Opsional)</FormLabel>
+                  <FormControl>
+                    <Textarea placeholder="Masukkan alamat lengkap pemasok" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

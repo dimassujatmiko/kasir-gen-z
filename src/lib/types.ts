@@ -72,6 +72,7 @@ export interface Supplier {
   name: string;
   contactPerson: string;
   phone: string;
+  address?: string;
   tenant_id: string;
 }
 

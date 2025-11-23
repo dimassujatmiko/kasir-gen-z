@@ -113,6 +113,7 @@ export default function SuppliersPage() {
                 <TableHead>Nama Pemasok</TableHead>
                 <TableHead>Narahubung</TableHead>
                 <TableHead>Nomor Telepon</TableHead>
+                <TableHead>Alamat</TableHead>
                 <TableHead>
                   <span className="sr-only">Aksi</span>
                 </TableHead>
@@ -121,7 +122,7 @@ export default function SuppliersPage() {
             <TableBody>
               {isLoading ? (
                 <TableRow>
-                    <TableCell colSpan={4} className="h-24 text-center">
+                    <TableCell colSpan={5} className="h-24 text-center">
                         Memuat data pemasok...
                     </TableCell>
                 </TableRow>
@@ -131,6 +132,7 @@ export default function SuppliersPage() {
                     <TableCell className="font-medium">{supplier.name}</TableCell>
                     <TableCell>{supplier.contactPerson}</TableCell>
                     <TableCell>{supplier.phone}</TableCell>
+                    <TableCell>{supplier.address || '-'}</TableCell>
                     <TableCell className="text-right">
                         <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -156,7 +158,7 @@ export default function SuppliersPage() {
                 ))
               ) : (
                   <TableRow>
-                      <TableCell colSpan={4} className="text-center h-24">
+                      <TableCell colSpan={5} className="text-center h-24">
                           Tidak ada pemasok yang ditemukan.
                       </TableCell>
                   </TableRow>
@@ -168,4 +170,3 @@ export default function SuppliersPage() {
     </div>
   );
 }
-
