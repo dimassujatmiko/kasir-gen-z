@@ -21,7 +21,7 @@ interface AuthContextType {
   isLoading: boolean;
   login: (email: string, pass: string) => Promise<void>;
   logout: () => void;
-  signup?: (name: string, businessName: string, email: string, pass: string) => Promise<void>;
+  signup?: (name: string, businessName: string, email: string, phone: string, pass: string) => Promise<void>;
   sendPasswordReset: (email: string) => Promise<void>;
 }
 
@@ -88,7 +88,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await signInWithEmailAndPassword(auth, email, pass);
   };
 
-  const signup = async (name: string, businessName: string, email: string, pass: string): Promise<void> => {
+  const signup = async (name: string, businessName: string, email: string, phone: string, pass: string): Promise<void> => {
       const userCredential = await createUserWithEmailAndPassword(auth, email, pass);
       const firebaseUser = userCredential.user;
 
@@ -104,6 +104,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const newUser: Omit<User, 'id'> = {
           name,
           email,
+          phone,
           role: 'owner',
           tenant_id: newTenantId,
           branch_ids: [newBranchId],
@@ -152,5 +153,3 @@ export const useAuth = () => {
   }
   return context;
 };
-
-    

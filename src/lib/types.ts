@@ -1,4 +1,5 @@
 
+
 // This represents the highest-level user within a specific tenant (e.g., the coffeeshop business owner).
 // They have full control over their own tenant's data, branches, and users.
 // As the application developer, you are above this role, managing all tenants.
@@ -11,6 +12,7 @@ export interface User {
   id: string;
   name: string;
   email: string;
+  phone?: string;
   role: UserRole;
   // The tenant (e.g., a specific coffeeshop brand) this user belongs to.
   tenant_id: string;
