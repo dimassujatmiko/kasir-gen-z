@@ -34,11 +34,14 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import { useNotification } from "@/contexts/notification-context";
-import { type MenuItem, type MenuCategory, type Order, type Table, type Ingredient, type Recipe, type StockMovement } from "@/lib/types";
+import { type MenuItem, type MenuCategory, type Order, type Table } from "@/lib/types";
 import { formatCurrency } from "@/lib/utils";
 import { useAuth } from "@/contexts/auth-context";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useBranch } from "@/contexts/branch-context";
+import { collection, query, where, onSnapshot, addDoc, serverTimestamp } from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import { Skeleton } from "@/components/ui/skeleton";
 
 type OrderItem = MenuItem & { quantity: number };
 
@@ -59,21 +62,52 @@ export default function CashierPage() {
   const [searchTerm, setSearchTerm] = React.useState("");
   const [selectedCategory, setSelectedCategory] = React.useState<string | null>(null);
   
-  const [mockMenuItems, setMockMenuItems] = React.useState<MenuItem[]>([]);
-  const [mockMenuCategories, setMockMenuCategories] = React.useState<MenuCategory[]>([]);
-  const [mockTables, setMockTables] = React.useState<Table[]>([]);
+  const [menuItems, setMenuItems] = React.useState<MenuItem[]>([]);
+  const [menuCategories, setMenuCategories] = React.useState<MenuCategory[]>([]);
+  const [tables, setTables] = React.useState<Table[]>([]);
+  const [isLoading, setIsLoading] = React.useState(true);
 
-
-  const branchTables = React.useMemo(() => {
-    if (!activeBranch) return [];
-    return mockTables.filter(t => t.branch_id === activeBranch.id);
-  }, [activeBranch, mockTables]);
 
   React.useEffect(() => {
     if (user && user.role !== 'owner' && user.role !== 'admin' && user.role !== 'kasir') {
       router.push('/dashboard');
     }
   }, [user, router]);
+  
+  React.useEffect(() => {
+    if (!user?.tenant_id) return;
+
+    setIsLoading(true);
+
+    const unsubs: (() => void)[] = [];
+
+    // Fetch Menu Items
+    const menuItemsQuery = query(collection(db, "menuItems"), where("tenant_id", "==", user.tenant_id));
+    unsubs.push(onSnapshot(menuItemsQuery, snapshot => {
+      setMenuItems(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuItem)));
+      setIsLoading(false);
+    }));
+
+    // Fetch Menu Categories
+    const categoriesQuery = query(collection(db, "menuCategories"), where("tenant_id", "==", user.tenant_id));
+    unsubs.push(onSnapshot(categoriesQuery, snapshot => {
+      setMenuCategories(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuCategory)));
+    }));
+
+    // Fetch Tables for the active branch
+    if (activeBranch) {
+        const tablesQuery = query(collection(db, "tables"), where("branch_id", "==", activeBranch.id));
+        unsubs.push(onSnapshot(tablesQuery, snapshot => {
+          setTables(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Table)));
+        }));
+    } else {
+        setTables([]);
+    }
+
+    return () => unsubs.forEach(unsub => unsub());
+
+  }, [user, activeBranch]);
+
 
   const handleAddItem = (item: MenuItem) => {
     setOrderItems((prevItems) => {
@@ -128,7 +162,7 @@ export default function CashierPage() {
         });
         return;
     }
-     if (!activeBranch) {
+     if (!activeBranch || !user) {
         toast({
             variant: "destructive",
             title: "Kesalahan Cabang",
@@ -139,76 +173,69 @@ export default function CashierPage() {
 
     setIsSubmitting(true);
     
-    const newOrderId = `order-${Date.now()}`;
-    const newOrder: Order = {
-        id: newOrderId,
-        tenant_id: 'tenant-1',
-        branch_id: activeBranch.id,
-        user_id: user!.id,
-        customerName: customerName,
-        status: 'pending',
-        subtotal: orderCalculations.subtotal,
-        tax: orderCalculations.tax,
-        serviceCharge: orderCalculations.serviceCharge,
-        total: orderCalculations.total,
-        createdAt: new Date(),
-        items: orderItems.map(oi => ({
-            id: `oi-${oi.id}-${newOrderId}`,
-            menuItemId: oi.id,
-            quantity: oi.quantity,
-            price: oi.price,
-        })),
-        tableId: tableId === 'takeaway' ? undefined : tableId,
-    };
-    
-    // In a real app, this logic would be handled by a backend service or serverless function
-    // For now, we are just logging it and not persisting the changes
-    console.log("Payload Pesanan Baru:", newOrder);
+    try {
+        await addDoc(collection(db, "orders"), {
+            tenant_id: user.tenant_id,
+            branch_id: activeBranch.id,
+            user_id: user.id,
+            customerName: customerName,
+            status: 'pending',
+            subtotal: orderCalculations.subtotal,
+            tax: orderCalculations.tax,
+            serviceCharge: orderCalculations.serviceCharge,
+            total: orderCalculations.total,
+            createdAt: serverTimestamp(),
+            items: orderItems.map(oi => ({
+                menuItemId: oi.id,
+                quantity: oi.quantity,
+                price: oi.price,
+            })),
+            tableId: tableId === 'takeaway' ? null : tableId,
+        });
 
-    console.log(`Mengirim pesanan dengan pembayaran ${paymentMethod}:`, newOrder);
-    
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    
-    toast({
-      title: "Pesanan Terkirim",
-      description: `Pesanan baru untuk ${customerName} telah berhasil dibuat.`,
-    });
+        toast({
+        title: "Pesanan Terkirim",
+        description: `Pesanan baru untuk ${customerName} telah berhasil dibuat.`,
+        });
 
-    const selectedTable = branchTables.find(t => t.id === tableId);
-    
-    addNotification({
-        id: `notif-${Date.now()}`,
-        customerName: customerName,
-        tableName: selectedTable?.name || 'Takeaway',
-        read: false,
-    });
+        const selectedTable = tables.find(t => t.id === tableId);
+        
+        addNotification({
+            id: `notif-${Date.now()}`,
+            customerName: customerName,
+            tableName: selectedTable?.name || 'Takeaway',
+            read: false,
+        });
 
-    setIsSubmitting(false);
-    // Reset form
-    setOrderItems([]);
-    setCustomerName("");
-    setTableId(undefined);
+        // Reset form
+        setOrderItems([]);
+        setCustomerName("");
+        setTableId(undefined);
+
+    } catch (error) {
+        console.error("Error submitting order: ", error);
+        toast({
+            variant: "destructive",
+            title: "Gagal Mengirim Pesanan",
+            description: "Terjadi kesalahan saat menyimpan pesanan ke database.",
+        });
+    } finally {
+        setIsSubmitting(false);
+    }
   };
   
   const filteredMenuItems = React.useMemo(() => {
-    return mockMenuItems.filter(item => {
+    return menuItems.filter(item => {
       const categoryMatch = !selectedCategory || item.category === selectedCategory;
       const searchMatch = item.name.toLowerCase().includes(searchTerm.toLowerCase());
-      
-      // Simulate branch-specific menu availability.
-      // In a real app, this would be based on ingredient stock for the item's recipe in the active branch.
-      if (activeBranch?.id !== 'branch-2' && item.category === 'Juice') {
-        return false;
-      }
-      
       return categoryMatch && searchMatch;
     });
-  }, [selectedCategory, searchTerm, activeBranch, mockMenuItems]);
+  }, [selectedCategory, searchTerm, menuItems]);
 
   const displayedCategories = React.useMemo(() => {
     const categoryNames = new Set(filteredMenuItems.map(item => item.category));
-    return mockMenuCategories.filter(cat => categoryNames.has(cat.name));
-  }, [filteredMenuItems, mockMenuCategories]);
+    return menuCategories.filter(cat => categoryNames.has(cat.name));
+  }, [filteredMenuItems, menuCategories]);
 
   if (!user || (user.role !== 'owner' && user.role !== 'admin' && user.role !== 'kasir')) {
     return <div className="flex h-full items-center justify-center"><p>Akses Ditolak</p></div>;
@@ -233,7 +260,7 @@ export default function CashierPage() {
                   </SelectTrigger>
                   <SelectContent>
                       <SelectItem value="takeaway">Bawa Pulang</SelectItem>
-                      {branchTables.map((table) => (
+                      {tables.map((table) => (
                           <SelectItem key={table.id} value={table.id}>
                               {table.name}
                           </SelectItem>
@@ -333,7 +360,7 @@ export default function CashierPage() {
                 </SelectTrigger>
                 <SelectContent>
                     <SelectItem value="all">Semua Kategori</SelectItem>
-                    {mockMenuCategories.map((category) => (
+                    {menuCategories.map((category) => (
                         <SelectItem key={category.id} value={category.name}>
                             {category.name}
                         </SelectItem>
@@ -344,7 +371,26 @@ export default function CashierPage() {
 
         <ScrollArea className="h-[calc(100vh-12rem)] pr-4">
           <div className="space-y-6">
-              {displayedCategories.map((category) => (
+              {isLoading ? (
+                <div className="space-y-6">
+                  {Array.from({ length: 2 }).map((_, i) => (
+                    <div key={i}>
+                      <Skeleton className="h-8 w-1/3 mb-4" />
+                      <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                        {Array.from({ length: 4 }).map((_, j) => (
+                          <Card key={j}>
+                            <Skeleton className="h-32 w-full" />
+                            <CardHeader className="p-3">
+                              <Skeleton className="h-5 w-3/4 mb-2" />
+                              <Skeleton className="h-4 w-1/2" />
+                            </CardHeader>
+                          </Card>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : displayedCategories.map((category) => (
               <div key={category.id}>
                   <h2 className="text-2xl font-semibold font-headline mb-4">{category.name}</h2>
                   <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
@@ -373,7 +419,7 @@ export default function CashierPage() {
                   </div>
               </div>
               ))}
-               {filteredMenuItems.length === 0 && (
+               {!isLoading && filteredMenuItems.length === 0 && (
                   <div className="text-center py-10">
                       <p className="text-muted-foreground">Item menu tidak ditemukan.</p>
                   </div>
