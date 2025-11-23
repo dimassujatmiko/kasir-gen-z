@@ -48,6 +48,7 @@ import { db } from "@/lib/firebase";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { useToast } from "@/hooks/use-toast";
+import { EditIngredientDialog } from "@/components/edit-ingredient-dialog";
 
 const movementTypeVariant: Record<StockMovementType, "default" | "secondary" | "destructive" | "outline"> = {
     'stock-in': "default",
@@ -74,6 +75,7 @@ export default function InventoryPage() {
   const [searchTerm, setSearchTerm] = React.useState("");
   const [selectedCategory, setSelectedCategory] = React.useState<string | null>(null);
   const [restockIngredient, setRestockIngredient] = React.useState<Ingredient | null>(null);
+  const [editIngredient, setEditIngredient] = React.useState<Ingredient | null>(null);
   const [deleteTarget, setDeleteTarget] = React.useState<Ingredient | null>(null);
   const [isConfirmDeleteDialogOpen, setConfirmDeleteDialogOpen] = React.useState(false);
 
@@ -210,6 +212,15 @@ export default function InventoryPage() {
         }
       }}
       onSuccess={handleRestockSuccess}
+    />
+    <EditIngredientDialog
+      ingredient={editIngredient}
+      open={!!editIngredient}
+      onOpenChange={(open) => {
+        if (!open) {
+          setEditIngredient(null);
+        }
+      }}
     />
     <Dialog open={isAddIngredientDialogOpen} onOpenChange={setAddIngredientDialogOpen}>
       <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
@@ -359,7 +370,7 @@ export default function InventoryPage() {
                                     <PackagePlus className="mr-2 h-4 w-4" />
                                     <span>Stok Ulang</span>
                                 </DropdownMenuItem>
-                                <DropdownMenuItem disabled>
+                                <DropdownMenuItem onSelect={() => setEditIngredient(ingredient)}>
                                     <Edit className="mr-2 h-4 w-4" />
                                     <span>Ubah</span>
                                 </DropdownMenuItem>
