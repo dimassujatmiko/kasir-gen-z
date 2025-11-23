@@ -28,6 +28,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { IngredientCategory } from "@/lib/types";
+import { useAuth } from "@/contexts/auth-context";
+import { collection, onSnapshot, query, where } from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import { AddIngredientCategoryDialog } from "./add-ingredient-category-dialog";
 
 interface ManageIngredientCategoriesDialogProps {
     open: boolean;
@@ -36,9 +40,36 @@ interface ManageIngredientCategoriesDialogProps {
 }
 
 export function ManageIngredientCategoriesDialog({ open, onOpenChange, children }: ManageIngredientCategoriesDialogProps) {
+  const { user } = useAuth();
   const [categories, setCategories] = React.useState<IngredientCategory[]>([]);
+  const [isAddDialogOpen, setAddDialogOpen] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!user?.tenant_id) return;
+    
+    const q = query(collection(db, "ingredientCategories"), where("tenant_id", "==", user.tenant_id));
+    
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const cats = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as IngredientCategory));
+      setCategories(cats);
+    });
+
+    return () => unsubscribe();
+  }, [user]);
+
+  const handleAddSuccess = (newCategory: IngredientCategory) => {
+    // The onSnapshot listener will automatically update the state,
+    // but you could add optimistic updates here if needed.
+    // setCategories(prev => [...prev, newCategory]);
+  };
 
   return (
+    <>
+    <AddIngredientCategoryDialog 
+        open={isAddDialogOpen} 
+        onOpenChange={setAddDialogOpen}
+        onSuccess={handleAddSuccess}
+    />
     <Dialog open={open} onOpenChange={onOpenChange}>
         {children ? (
             <DialogTrigger asChild>{children}</DialogTrigger>
@@ -59,12 +90,12 @@ export function ManageIngredientCategoriesDialog({ open, onOpenChange, children 
             </DialogHeader>
             <div className="space-y-4 py-4">
                 <div className="flex justify-end">
-                    <Button size="sm">
+                    <Button size="sm" onClick={() => setAddDialogOpen(true)}>
                         <PlusCircle className="mr-2 h-4 w-4" />
                         Add Category
                     </Button>
                 </div>
-                <div className="rounded-md border">
+                <div className="rounded-md border max-h-64 overflow-y-auto">
                     <Table>
                         <TableHeader>
                         <TableRow>
@@ -88,11 +119,11 @@ export function ManageIngredientCategoriesDialog({ open, onOpenChange, children 
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end">
                                     <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                                    <DropdownMenuItem>
+                                    <DropdownMenuItem disabled>
                                         <Edit className="mr-2 h-4 w-4" />
                                         <span>Edit</span>
                                     </DropdownMenuItem>
-                                    <DropdownMenuItem className="text-destructive focus:text-destructive">
+                                    <DropdownMenuItem className="text-destructive focus:text-destructive" disabled>
                                         <Trash2 className="mr-2 h-4 w-4" />
                                         <span>Delete</span>
                                     </DropdownMenuItem>
@@ -114,5 +145,6 @@ export function ManageIngredientCategoriesDialog({ open, onOpenChange, children 
             </div>
         </DialogContent>
     </Dialog>
+    </>
   );
 }
