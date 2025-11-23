@@ -29,21 +29,57 @@ import {
 import { useAuth } from "@/contexts/auth-context";
 import { useRouter } from "next/navigation";
 import { Supplier } from "@/lib/types";
+import { collection, onSnapshot, query, where } from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import { AddSupplierDialog } from "@/components/add-supplier-dialog";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function SuppliersPage() {
-  const { user } = useAuth();
+  const { user, isAuthLoading } = useAuth();
   const router = useRouter();
   const [suppliers, setSuppliers] = React.useState<Supplier[]>([]);
+  const [isLoading, setIsLoading] = React.useState(true);
+  const [isAddDialogOpen, setAddDialogOpen] = React.useState(false);
 
   React.useEffect(() => {
-    if (user && user.role !== 'owner' && user.role !== 'admin') {
+    if (!isAuthLoading && user && user.role !== 'owner' && user.role !== 'admin') {
       router.push('/dashboard');
     }
-  }, [user, router]);
+  }, [user, isAuthLoading, router]);
+
+  React.useEffect(() => {
+    if (!user?.tenant_id) {
+        if (!isAuthLoading) setIsLoading(false);
+        return;
+    }
+    
+    setIsLoading(true);
+    const q = query(collection(db, "suppliers"), where("tenant_id", "==", user.tenant_id));
+    
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const suppliersData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Supplier));
+      setSuppliers(suppliersData);
+      setIsLoading(false);
+    }, (error) => {
+      console.error("Error fetching suppliers:", error);
+      setIsLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, [user?.tenant_id, isAuthLoading]);
+
+
+  if (isAuthLoading) {
+     return <Skeleton className="h-96 w-full" />;
+  }
 
   if (!user || (user.role !== 'owner' && user.role !== 'admin')) {
     return <div className="flex h-full items-center justify-center"><p>Akses Ditolak</p></div>;
   }
+  
+  const handleAddSuccess = () => {
+    // onSnapshot will automatically update the list
+  };
 
   return (
     <div className="space-y-8">
@@ -56,17 +92,18 @@ export default function SuppliersPage() {
             Kelola pemasok bahan baku dan material Anda.
           </p>
         </div>
-        <Button>
-          <PlusCircle className="mr-2 h-4 w-4" />
-          Tambah Pemasok
-        </Button>
+        <AddSupplierDialog
+          open={isAddDialogOpen}
+          onOpenChange={setAddDialogOpen}
+          onSuccess={handleAddSuccess}
+        />
       </div>
 
       <Card>
         <CardHeader>
           <CardTitle>Pemasok Anda</CardTitle>
           <CardDescription>
-            Daftar semua pemasok untuk cabang Anda.
+            Daftar semua pemasok untuk bisnis Anda.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -82,35 +119,42 @@ export default function SuppliersPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {suppliers.map((supplier) => (
-                <TableRow key={supplier.id}>
-                  <TableCell className="font-medium">{supplier.name}</TableCell>
-                  <TableCell>{supplier.contactPerson}</TableCell>
-                  <TableCell>{supplier.phone}</TableCell>
-                  <TableCell className="text-right">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button aria-haspopup="true" size="icon" variant="ghost">
-                          <MoreHorizontal className="h-4 w-4" />
-                          <span className="sr-only">Buka menu</span>
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>Aksi</DropdownMenuLabel>
-                        <DropdownMenuItem>
-                            <Edit className="mr-2 h-4 w-4" />
-                            <span>Ubah</span>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem className="text-destructive focus:text-destructive">
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            <span>Hapus</span>
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
+              {isLoading ? (
+                <TableRow>
+                    <TableCell colSpan={4} className="h-24 text-center">
+                        Memuat data pemasok...
+                    </TableCell>
                 </TableRow>
-              ))}
-               {suppliers.length === 0 && (
+              ) : suppliers.length > 0 ? (
+                suppliers.map((supplier) => (
+                    <TableRow key={supplier.id}>
+                    <TableCell className="font-medium">{supplier.name}</TableCell>
+                    <TableCell>{supplier.contactPerson}</TableCell>
+                    <TableCell>{supplier.phone}</TableCell>
+                    <TableCell className="text-right">
+                        <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button aria-haspopup="true" size="icon" variant="ghost">
+                            <MoreHorizontal className="h-4 w-4" />
+                            <span className="sr-only">Buka menu</span>
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                            <DropdownMenuLabel>Aksi</DropdownMenuLabel>
+                            <DropdownMenuItem disabled>
+                                <Edit className="mr-2 h-4 w-4" />
+                                <span>Ubah</span>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem className="text-destructive focus:text-destructive" disabled>
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                <span>Hapus</span>
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                        </DropdownMenu>
+                    </TableCell>
+                    </TableRow>
+                ))
+              ) : (
                   <TableRow>
                       <TableCell colSpan={4} className="text-center h-24">
                           Tidak ada pemasok yang ditemukan.
@@ -125,4 +169,3 @@ export default function SuppliersPage() {
   );
 }
 
-    
