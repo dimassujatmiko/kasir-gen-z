@@ -49,7 +49,8 @@ const DialogContent = React.forwardRef<
       <GlassSurface
         className="border border-border shadow-lg"
         borderRadius={12}
-        backgroundOpacity={0.05}
+        backgroundOpacity={0.1}
+        blur={25}
       >
         <div className="p-6 relative">
           {children}

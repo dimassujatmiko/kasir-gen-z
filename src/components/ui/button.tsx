@@ -1,3 +1,4 @@
+
 import * as React from "react"
 import { Slot } from "@radix-ui/react-slot"
 import { cva, type VariantProps } from "class-variance-authority"
@@ -49,6 +50,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
          <GlassSurface
           borderRadius={6}
           className={cn(buttonVariants({ variant: "link", size, className }), "p-0 border-none shadow-none bg-transparent")}
+          blur={15}
         >
           <Comp
             className={cn(buttonVariants({ variant, size, className }), "w-full h-full")}

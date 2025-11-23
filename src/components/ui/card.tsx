@@ -13,7 +13,7 @@ const Card = React.forwardRef<
         className="border border-border/80 h-full"
         borderRadius={10}
         backgroundOpacity={0.05}
-        blur={10}
+        blur={20}
       >
         {children}
       </GlassSurface>
