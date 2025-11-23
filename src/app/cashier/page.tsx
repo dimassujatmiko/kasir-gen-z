@@ -361,7 +361,7 @@ export default function CashierPage() {
                 }}
                 className="w-full"
               >
-                <CarouselContent>
+                <CarouselContent className="flex-nowrap gap-2">
                   <CarouselItem className="basis-auto">
                     <Button
                       variant={!selectedCategory ? 'default' : 'outline'}
