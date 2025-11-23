@@ -55,7 +55,7 @@ export function AddTableDialog({ open, onOpenChange, onSuccess }: AddTableDialog
     resolver: zodResolver(addTableSchema),
     defaultValues: {
       name: "",
-      capacity: undefined,
+      capacity: '' as any,
     },
   });
 
@@ -91,7 +91,7 @@ export function AddTableDialog({ open, onOpenChange, onSuccess }: AddTableDialog
         }
 
         onOpenChange(false);
-        form.reset({ name: "", capacity: undefined });
+        form.reset({ name: "", capacity: '' as any });
 
     } catch (error) {
         console.error("Error adding table: ", error);
@@ -160,5 +160,3 @@ export function AddTableDialog({ open, onOpenChange, onSuccess }: AddTableDialog
     </Dialog>
   );
 }
-
-    
