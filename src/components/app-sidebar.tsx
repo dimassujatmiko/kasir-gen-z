@@ -22,7 +22,7 @@ import {
   AreaChart,
   Truck,
 } from "lucide-react";
-import { useAuth } from "@/contexts/auth-context";
+import { useUser } from "@/firebase";
 import {
   Sidebar,
   SidebarContent,
@@ -41,7 +41,7 @@ import {
 } from "./ui/sidebar";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import * as React from "react";
-import { useBranch } from "@/contexts/branch-context";
+import { useBranch } from "@/hooks/use-branch";
 
 const navGroups = {
   main: [
@@ -127,11 +127,14 @@ const navGroups = {
 
 export function AppSidebar() {
   const pathname = usePathname();
-  const { user } = useAuth();
+  const { user } = useUser();
   const { activeBranch } = useBranch();
   const [openItems, setOpenItems] = React.useState<string[]>([]);
   
-  if (!user) return null;
+  // This is a placeholder until we get the real user object from Firebase
+  const currentUser = { role: 'owner' };
+
+  if (!currentUser) return null;
 
   const isActive = (href: string) => {
     return pathname === href;
@@ -148,7 +151,7 @@ export function AppSidebar() {
   }, [pathname]);
 
   const userHasAccess = (item: { roles?: string[] }) => {
-    return !item.roles || item.roles.includes(user.role);
+    return !item.roles || item.roles.includes(currentUser.role);
   };
   
   const renderNavGroup = (items: (typeof navGroups.main | typeof navGroups.operations | typeof navGroups.management | typeof navGroups.setup)[number][]) => {

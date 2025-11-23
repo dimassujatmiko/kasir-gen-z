@@ -33,7 +33,7 @@ import { useAuth } from "@/contexts/auth-context";
 import { collection, onSnapshot, query, where, doc, deleteDoc } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
 import { AddIngredientCategoryDialog } from "./add-ingredient-category-dialog";
-import { ConfirmationDialog } from "./ui/confirmation-dialog";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { useToast } from "@/hooks/use-toast";
 
 interface ManageIngredientCategoriesDialogProps {
