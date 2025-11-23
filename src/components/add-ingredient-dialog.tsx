@@ -80,7 +80,7 @@ export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngred
       conversion_factor: 0,
       initial_purchase_quantity: 0,
       price_per_purchase_unit: 0,
-      supplierId: "",
+      supplierId: "none",
       min_stock_alert: 10,
     }
   });
@@ -117,7 +117,7 @@ export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngred
 
 
   const onSubmit = async (data: AddIngredientFormValues) => {
-    if (!activeBranch || !user) {
+    if (!activeBranch || !user || !user.id) {
         toast({ variant: "destructive", title: "Tidak ada cabang aktif atau sesi pengguna."});
         return;
     }
@@ -401,3 +401,4 @@ export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngred
     </Dialog>
   );
 }
+
