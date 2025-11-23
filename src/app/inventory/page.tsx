@@ -32,7 +32,7 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/contexts/auth-context";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
@@ -43,6 +43,9 @@ import type { Ingredient, StockMovement, StockMovementType, Supplier, Ingredient
 import { RestockIngredientDialog } from "@/components/restock-ingredient-dialog";
 import { AddIngredientForm } from "@/components/add-ingredient-dialog";
 import { useBranch } from "@/contexts/branch-context";
+import { collection, onSnapshot, query, where } from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const movementTypeVariant: Record<StockMovementType, "default" | "secondary" | "destructive" | "outline"> = {
     'stock-in': "default",
@@ -52,56 +55,93 @@ const movementTypeVariant: Record<StockMovementType, "default" | "secondary" | "
 };
 
 export default function InventoryPage() {
-  const { user } = useAuth();
+  const { user, isLoading: isAuthLoading } = useAuth();
   const { activeBranch } = useBranch();
   const router = useRouter();
+  
+  const [ingredients, setIngredients] = React.useState<Ingredient[]>([]);
+  const [stockMovements, setStockMovements] = React.useState<StockMovement[]>([]);
+  const [suppliers, setSuppliers] = React.useState<Supplier[]>([]);
+  const [ingredientCategories, setIngredientCategories] = React.useState<IngredientCategory[]>([]);
+  const [users, setUsers] = React.useState<User[]>([]);
+  const [isLoading, setIsLoading] = React.useState(true);
+
   const [isCategoriesDialogOpen, setCategoriesDialogOpen] = React.useState(false);
   const [isAddIngredientDialogOpen, setAddIngredientDialogOpen] = React.useState(false);
   const [searchTerm, setSearchTerm] = React.useState("");
   const [selectedCategory, setSelectedCategory] = React.useState<string | null>(null);
   const [restockIngredient, setRestockIngredient] = React.useState<Ingredient | null>(null);
-  
-  const [mockIngredients, setMockIngredients] = React.useState<Ingredient[]>([]);
-  const [mockSuppliers, setMockSuppliers] = React.useState<Supplier[]>([]);
-  const [mockIngredientCategories, setMockIngredientCategories] = React.useState<IngredientCategory[]>([]);
-  const [mockStockMovements, setMockStockMovements] = React.useState<StockMovement[]>([]);
-  const [mockUsers, setMockUsers] = React.useState<User[]>([]);
-
-  const branchIngredients = React.useMemo(() => {
-    return mockIngredients.filter(i => i.branch_id === activeBranch?.id);
-  }, [activeBranch, mockIngredients]);
-
-  const branchStockMovements = React.useMemo(() => {
-    return mockStockMovements.filter(sm => sm.branch_id === activeBranch?.id);
-  }, [activeBranch, mockStockMovements]);
-
 
   React.useEffect(() => {
-    if (user && user.role !== 'owner' && user.role !== 'admin') {
+    if (!isAuthLoading && user && user.role !== 'owner' && user.role !== 'admin') {
       router.push('/dashboard');
     }
-  }, [user, router]);
+  }, [user, isAuthLoading, router]);
+
+  React.useEffect(() => {
+    if (!activeBranch || !user?.tenant_id) {
+        if (!isAuthLoading) setIsLoading(false);
+        return;
+    }
+    
+    setIsLoading(true);
+
+    const ingredientsQuery = query(collection(db, "ingredients"), where("branch_id", "==", activeBranch.id));
+    const movementsQuery = query(collection(db, "stockMovements"), where("branch_id", "==", activeBranch.id));
+    const suppliersQuery = query(collection(db, "suppliers"), where("tenant_id", "==", user.tenant_id));
+    const categoriesQuery = query(collection(db, "ingredientCategories"), where("tenant_id", "==", user.tenant_id));
+    const usersQuery = query(collection(db, "users"), where("tenant_id", "==", user.tenant_id));
+    
+    const unsubIngredients = onSnapshot(ingredientsQuery, snapshot => {
+      setIngredients(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Ingredient)));
+      setIsLoading(false);
+    });
+
+    const unsubMovements = onSnapshot(movementsQuery, snapshot => {
+      setStockMovements(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data(), createdAt: doc.data().createdAt.toDate() } as StockMovement)));
+    });
+
+    const unsubSuppliers = onSnapshot(suppliersQuery, snapshot => {
+      setSuppliers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Supplier)));
+    });
+
+    const unsubCategories = onSnapshot(categoriesQuery, snapshot => {
+      setIngredientCategories(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as IngredientCategory)));
+    });
+
+    const unsubUsers = onSnapshot(usersQuery, snapshot => {
+      setUsers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User)));
+    });
+
+    return () => {
+      unsubIngredients();
+      unsubMovements();
+      unsubSuppliers();
+      unsubCategories();
+      unsubUsers();
+    };
+  }, [activeBranch, user?.tenant_id, isAuthLoading]);
   
   const getSupplierName = (supplierId?: string) => {
     if (!supplierId) return "Tidak Diketahui";
-    return mockSuppliers.find(s => s.id === supplierId)?.name || "Tidak Diketahui";
+    return suppliers.find(s => s.id === supplierId)?.name || "Tidak Diketahui";
   }
 
   const getIngredientName = (ingredientId: string) => {
-    return mockIngredients.find(i => i.id === ingredientId)?.name || "Bahan Tidak Dikenal";
+    return ingredients.find(i => i.id === ingredientId)?.name || "Bahan Tidak Dikenal";
   }
 
   const getUserName = (userId: string) => {
-    return mockUsers.find(u => u.id === userId)?.name || "Sistem";
+    return users.find(u => u.id === userId)?.name || "Sistem";
   }
 
   const filteredIngredients = React.useMemo(() => {
-    return branchIngredients.filter(ingredient => {
+    return ingredients.filter(ingredient => {
       const categoryMatch = !selectedCategory || ingredient.category === selectedCategory;
       const searchMatch = ingredient.name.toLowerCase().includes(searchTerm.toLowerCase());
       return categoryMatch && searchMatch;
     });
-  }, [selectedCategory, searchTerm, branchIngredients]);
+  }, [selectedCategory, searchTerm, ingredients]);
   
   const handleRestockSuccess = (newExpense: Expense) => {
     // In a real app, this would trigger a refetch of both ingredients and expenses.
@@ -109,6 +149,10 @@ export default function InventoryPage() {
     console.log("Stok ulang berhasil, pengeluaran baru dibuat:", newExpense);
     console.log("Pengambilan data ulang akan terjadi di sini.");
   };
+  
+  if (isAuthLoading) {
+    return <Skeleton className="h-96 w-full" />;
+  }
 
   if (!user || (user.role !== 'owner' && user.role !== 'admin')) {
     return <div className="flex h-full items-center justify-center"><p>Akses Ditolak</p></div>;
@@ -185,7 +229,7 @@ export default function InventoryPage() {
                 >
                     Semua Kategori
                 </Button>
-                {mockIngredientCategories.map((category) => (
+                {ingredientCategories.map((category) => (
                     <Button
                         key={category.id}
                         variant={selectedCategory === category.name ? 'default' : 'outline'}
@@ -218,7 +262,13 @@ export default function InventoryPage() {
                     </TableRow>
                     </TableHeader>
                     <TableBody>
-                    {filteredIngredients.map((ingredient) => {
+                    {isLoading ? (
+                        <TableRow>
+                            <TableCell colSpan={6} className="h-24 text-center">
+                                Memuat data bahan baku...
+                            </TableCell>
+                        </TableRow>
+                    ) : filteredIngredients.map((ingredient) => {
                         const isLowStock = ingredient.stock <= ingredient.min_stock_alert;
                         return (
                         <TableRow key={ingredient.id}>
@@ -282,9 +332,9 @@ export default function InventoryPage() {
                         </TableRow>
                         );
                     })}
-                    {filteredIngredients.length === 0 && (
+                    {!isLoading && filteredIngredients.length === 0 && (
                         <TableRow>
-                            <TableCell colSpan={8} className="text-center h-24">
+                            <TableCell colSpan={6} className="text-center h-24">
                                 Tidak ada bahan baku untuk cabang ini.
                             </TableCell>
                         </TableRow>
@@ -315,7 +365,13 @@ export default function InventoryPage() {
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {branchStockMovements.map((movement) => (
+                       {isLoading ? (
+                            <TableRow>
+                                <TableCell colSpan={6} className="h-24 text-center">
+                                    Memuat riwayat stok...
+                                </TableCell>
+                            </TableRow>
+                        ) : stockMovements.map((movement) => (
                             <TableRow key={movement.id}>
                                 <TableCell>{movement.createdAt.toLocaleString()}</TableCell>
                                 <TableCell className="font-medium">{getIngredientName(movement.ingredientId)}</TableCell>
@@ -331,7 +387,7 @@ export default function InventoryPage() {
                                 <TableCell className="text-sm text-muted-foreground">{movement.notes || (movement.orderId ? `Pesanan: ${movement.orderId.split('-')[0]}`: '-')}</TableCell>
                             </TableRow>
                         ))}
-                         {branchStockMovements.length === 0 && (
+                         {!isLoading && stockMovements.length === 0 && (
                             <TableRow>
                                 <TableCell colSpan={6} className="text-center h-24">
                                     Tidak ada pergerakan stok untuk cabang ini.
@@ -348,3 +404,5 @@ export default function InventoryPage() {
     </>
   );
 }
+
+    
