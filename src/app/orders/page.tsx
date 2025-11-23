@@ -51,6 +51,7 @@ export default function OrdersPage() {
   const { activeBranch } = useBranch();
   const [selectedTable, setSelectedTable] = React.useState<TableType | null>(null);
   const [selectedOrder, setSelectedOrder] = React.useState<Order | null>(null);
+  const [selectedOrderNumber, setSelectedOrderNumber] = React.useState<number | null>(null);
   
   const [orders, setOrders] = React.useState<Order[]>([]);
   const [tables, setTables] = React.useState<TableType[]>([]);
@@ -132,8 +133,9 @@ export default function OrdersPage() {
     }
   }
   
-  const handleOrderRowClick = (order: Order) => {
+  const handleOrderRowClick = (order: Order, orderNumber: number) => {
     setSelectedOrder(order);
+    setSelectedOrderNumber(orderNumber);
   }
 
   const selectedTableOrders = selectedTable ? getTableOrders(selectedTable.id).sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()) : [];
@@ -153,11 +155,13 @@ export default function OrdersPage() {
       />
       <ReceiptDialog
         order={selectedOrder}
+        orderNumber={selectedOrderNumber ?? undefined}
         activeBranch={activeBranch}
         open={!!selectedOrder}
         onOpenChange={(open) => {
           if (!open) {
             setSelectedOrder(null);
+            setSelectedOrderNumber(null);
           }
         }}
       />
@@ -241,29 +245,32 @@ export default function OrdersPage() {
                            Memuat data pesanan...
                         </TableCell>
                     </TableRow>
-                  ) : filteredOrders.map((order, index) => (
-                    <TableRow key={order.id} onClick={() => handleOrderRowClick(order)} className="cursor-pointer">
-                      <TableCell className="font-medium">
-                        #{orders.length - index}
-                      </TableCell>
-                      <TableCell>{order.customerName}</TableCell>
-                      <TableCell>{getTableName(order.tableId)}</TableCell>
-                      <TableCell>
-                        <Badge
-                          variant={statusVariant[order.status]}
-                          className="capitalize"
-                        >
-                          {order.status.replace('-',' ')}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {formatCurrency(order.total)}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {order.createdAt.toLocaleDateString()}
-                      </TableCell>
-                    </TableRow>
-                  ))}
+                  ) : filteredOrders.map((order, index) => {
+                    const orderNumber = orders.length - index;
+                    return (
+                        <TableRow key={order.id} onClick={() => handleOrderRowClick(order, orderNumber)} className="cursor-pointer">
+                        <TableCell className="font-medium">
+                            #{orderNumber}
+                        </TableCell>
+                        <TableCell>{order.customerName}</TableCell>
+                        <TableCell>{getTableName(order.tableId)}</TableCell>
+                        <TableCell>
+                            <Badge
+                            variant={statusVariant[order.status]}
+                            className="capitalize"
+                            >
+                            {order.status.replace('-',' ')}
+                            </Badge>
+                        </TableCell>
+                        <TableCell className="text-right">
+                            {formatCurrency(order.total)}
+                        </TableCell>
+                        <TableCell className="text-right">
+                            {order.createdAt.toLocaleDateString()}
+                        </TableCell>
+                        </TableRow>
+                    );
+                  })}
                   {!isLoading && filteredOrders.length === 0 && (
                       <TableRow>
                           <TableCell colSpan={6} className="text-center h-24">
@@ -279,26 +286,29 @@ export default function OrdersPage() {
             <div className="md:hidden space-y-4">
               {isLoading ? (
                   <p className="text-center text-muted-foreground py-10">Memuat data pesanan...</p>
-              ) : filteredOrders.map((order, index) => (
-                <Card key={order.id} onClick={() => handleOrderRowClick(order)} className="cursor-pointer">
-                  <CardHeader>
-                    <div className="flex justify-between items-start">
-                        <CardTitle className="text-lg">{order.customerName}</CardTitle>
-                        <Badge
-                          variant={statusVariant[order.status]}
-                          className="capitalize"
-                        >
-                          {order.status.replace('-',' ')}
-                        </Badge>
-                    </div>
-                     <CardDescription>{getTableName(order.tableId)} &bull; {order.createdAt.toLocaleDateString()}</CardDescription>
-                  </CardHeader>
-                  <CardContent className="flex justify-between items-center">
-                    <p className="text-sm text-muted-foreground">No. #{orders.length - index}</p>
-                    <p className="font-semibold text-lg">{formatCurrency(order.total)}</p>
-                  </CardContent>
-                </Card>
-              ))}
+              ) : filteredOrders.map((order, index) => {
+                 const orderNumber = orders.length - index;
+                 return (
+                    <Card key={order.id} onClick={() => handleOrderRowClick(order, orderNumber)} className="cursor-pointer">
+                    <CardHeader>
+                        <div className="flex justify-between items-start">
+                            <CardTitle className="text-lg">{order.customerName}</CardTitle>
+                            <Badge
+                            variant={statusVariant[order.status]}
+                            className="capitalize"
+                            >
+                            {order.status.replace('-',' ')}
+                            </Badge>
+                        </div>
+                        <CardDescription>{getTableName(order.tableId)} &bull; {order.createdAt.toLocaleDateString()}</CardDescription>
+                    </CardHeader>
+                    <CardContent className="flex justify-between items-center">
+                        <p className="text-sm text-muted-foreground">No. #{orderNumber}</p>
+                        <p className="font-semibold text-lg">{formatCurrency(order.total)}</p>
+                    </CardContent>
+                    </Card>
+                 );
+              })}
                {!isLoading && filteredOrders.length === 0 && (
                   <div className="text-center py-10">
                       <p className="text-muted-foreground">{searchTerm ? "Pesanan tidak ditemukan." : "Tidak ada pesanan untuk cabang ini."}</p>

@@ -21,11 +21,12 @@ interface ReceiptDialogProps {
   activeBranch: Branch | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  orderNumber?: number;
   change?: number;
   cashReceived?: number;
 }
 
-const ReceiptContent = React.forwardRef<HTMLDivElement, { order: Order; activeBranch: Branch | null, change?: number, cashReceived?: number }>(({ order, activeBranch, change, cashReceived }, ref) => {
+const ReceiptContent = React.forwardRef<HTMLDivElement, { order: Order; activeBranch: Branch | null, orderNumber?: number, change?: number, cashReceived?: number }>(({ order, activeBranch, orderNumber, change, cashReceived }, ref) => {
     const totalQty = order.items.reduce((acc, item) => acc + item.quantity, 0);
 
     return (
@@ -53,7 +54,7 @@ const ReceiptContent = React.forwardRef<HTMLDivElement, { order: Order; activeBr
                 <div>
                     <p>{order.createdAt.toLocaleDateString('id-ID')}</p>
                     <p>Kasir: {order.userName?.split(' ')[0]}</p>
-                    <p>No: {order.id}</p>
+                    <p>No: {orderNumber ? `#${orderNumber}` : order.id.substring(0, 8)}</p>
                 </div>
                 <div className="text-right">
                     <p>{order.createdAt.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</p>
@@ -62,10 +63,10 @@ const ReceiptContent = React.forwardRef<HTMLDivElement, { order: Order; activeBr
                 </div>
             </div>
             
-            <Separator className="my-2 border-dashed border-black bg-transparent" />
+            <Separator className="my-2 border-t-2 border-dashed border-black bg-transparent" />
 
             {order.items.map((item, index) => (
-                <div key={item.id || index} className="mb-1">
+                <div key={item.menuItemId || index} className="mb-1">
                     <p className="font-bold">{item.name}</p>
                     <div className="flex justify-between">
                         <span>  {item.quantity} x {formatCurrency(item.price)}</span>
@@ -103,7 +104,7 @@ const ReceiptContent = React.forwardRef<HTMLDivElement, { order: Order; activeBr
             <Separator className="my-2 border-t-2 border-dashed border-black bg-transparent" />
 
             <div className="text-center mt-4 text-xs space-y-1">
-                <p>Terimakasih Telah Berbelanja</p>
+                <p>{activeBranch?.receiptFooter || 'Terimakasih Telah Berbelanja'}</p>
                 <p>Link Kritik dan Saran:</p>
                 <p>com/e-receipt/{order.id.substring(0,18)}</p>
             </div>
@@ -113,7 +114,7 @@ const ReceiptContent = React.forwardRef<HTMLDivElement, { order: Order; activeBr
 ReceiptContent.displayName = 'ReceiptContent';
 
 
-export function ReceiptDialog({ order, activeBranch, open, onOpenChange, change, cashReceived }: ReceiptDialogProps) {
+export function ReceiptDialog({ order, activeBranch, open, onOpenChange, orderNumber, change, cashReceived }: ReceiptDialogProps) {
   const receiptRef = React.useRef<HTMLDivElement>(null);
 
   const handlePrint = () => {
@@ -145,7 +146,7 @@ export function ReceiptDialog({ order, activeBranch, open, onOpenChange, change,
           <DialogTitle>Struk Pesanan</DialogTitle>
         </DialogHeader>
         <div className="p-4">
-            <ReceiptContent ref={receiptRef} order={order} activeBranch={activeBranch} change={change} cashReceived={cashReceived} />
+            <ReceiptContent ref={receiptRef} order={order} activeBranch={activeBranch} orderNumber={orderNumber} change={change} cashReceived={cashReceived} />
         </div>
         <DialogFooter className="p-4 pt-0">
             <Button variant="outline" onClick={() => onOpenChange(false)}>Tutup</Button>
