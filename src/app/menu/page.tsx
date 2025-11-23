@@ -47,6 +47,7 @@ export default function MenuPage() {
   const [deleteTarget, setDeleteTarget] = React.useState<MenuItem | null>(null);
   const [editTarget, setEditTarget] = React.useState<MenuItem | null>(null);
   const [isConfirmDeleteDialogOpen, setConfirmDeleteDialogOpen] = React.useState(false);
+  const [selectedCategory, setSelectedCategory] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     if (!isAuthLoading && user && user.role !== 'owner' && user.role !== 'admin') {
@@ -86,6 +87,13 @@ export default function MenuPage() {
       unsubRecipes();
     };
   }, [user?.tenant_id, isAuthLoading]);
+  
+  const filteredMenuItems = React.useMemo(() => {
+    if (!selectedCategory) {
+      return menuItems;
+    }
+    return menuItems.filter(item => item.category === selectedCategory);
+  }, [menuItems, selectedCategory]);
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
@@ -193,6 +201,24 @@ export default function MenuPage() {
           </div>
         </div>
 
+        <div className="flex flex-wrap gap-2">
+            <Button
+                variant={!selectedCategory ? 'default' : 'outline'}
+                onClick={() => setSelectedCategory(null)}
+            >
+                Semua Kategori
+            </Button>
+            {categories.map((category) => (
+                <Button
+                    key={category.id}
+                    variant={selectedCategory === category.name ? 'default' : 'outline'}
+                    onClick={() => setSelectedCategory(category.name)}
+                >
+                    {category.name}
+                </Button>
+            ))}
+        </div>
+
         <div className="grid grid-cols-2 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {isLoading ? (
             Array.from({ length: 4 }).map((_, i) => (
@@ -213,8 +239,8 @@ export default function MenuPage() {
                   </CardFooter>
                 </Card>
             ))
-          ) : menuItems.length > 0 ? (
-            menuItems.map((item) => (
+          ) : filteredMenuItems.length > 0 ? (
+            filteredMenuItems.map((item) => (
               <Card key={item.id} className="flex flex-col">
                 <CardHeader className="p-0">
                   <div className="relative h-48 w-full">
@@ -266,8 +292,8 @@ export default function MenuPage() {
               </Card>
             ))
           ) : (
-            <div className="col-span-2 md:col-span-4 text-center py-10">
-                <p className="text-muted-foreground">Item menu tidak ditemukan. Klik "Tambah Item" untuk memulai.</p>
+            <div className="col-span-2 md:col-span-5 text-center py-10">
+                <p className="text-muted-foreground">Tidak ada item menu untuk kategori yang dipilih.</p>
             </div>
           )}
         </div>
