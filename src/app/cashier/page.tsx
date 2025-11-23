@@ -4,7 +4,7 @@
 import * as React from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { PlusCircle, MinusCircle, X, Search, CreditCard, Landmark, CircleDollarSign, ShoppingCart } from "lucide-react";
+import { PlusCircle, MinusCircle, X, Search, CreditCard, Landmark, CircleDollarSign, ShoppingCart, Tags, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -19,6 +19,7 @@ import {
   SheetContent,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -39,6 +40,7 @@ import { collection, query, where, onSnapshot, addDoc, serverTimestamp } from "f
 import { db } from "@/lib/firebase";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Carousel, CarouselContent, CarouselItem } from "@/components/ui/carousel";
+import { cn } from "@/lib/utils";
 
 type OrderItem = MenuItem & { quantity: number };
 
@@ -63,6 +65,7 @@ export default function CashierPage() {
   const [menuCategories, setMenuCategories] = React.useState<MenuCategory[]>([]);
   const [tables, setTables] = React.useState<Table[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
+  const [isCategoryDialogOpen, setCategoryDialogOpen] = React.useState(false);
 
 
   React.useEffect(() => {
@@ -86,7 +89,7 @@ export default function CashierPage() {
     }));
 
     // Fetch Menu Categories
-    const categoriesQuery = query(collection(db, "menuCategories"), where("tenant_id", "==", user.tenant_id));
+    const categoriesQuery = query(collection(db, "menuCategories"), where("tenant_id", "==", user.tenant_id), "name");
     unsubs.push(onSnapshot(categoriesQuery, snapshot => {
       setMenuCategories(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuCategory)));
     }));
@@ -288,7 +291,7 @@ export default function CashierPage() {
                             <PlusCircle className="h-5 w-5" />
                         </Button>
                     </div>
-                    <p className="font-semibold w-24 text-right">{formatCurrency(item.price * item.quantity)}</p>
+                    <p className="font-semibold min-w-[60px] text-right">{formatCurrency(item.price * item.quantity)}</p>
                      <Button size="icon" variant="ghost" className="rounded-full text-destructive hover:text-destructive/80 h-10 w-10" onClick={() => handleClearItem(item.id)}>
                         <X className="h-5 w-5" />
                     </Button>
@@ -342,7 +345,7 @@ export default function CashierPage() {
       {/* Menu Items Column */}
       <div className="md:col-span-7 flex flex-col h-full">
         <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-sm pt-4 pb-2">
-          <div className="space-y-4 px-1">
+          <div className="flex items-center gap-2 px-1">
             <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                 <Input
@@ -352,44 +355,78 @@ export default function CashierPage() {
                     onChange={(e) => setSearchTerm(e.target.value)}
                 />
             </div>
-          
-            <div className="overflow-hidden">
-              <Carousel
-                opts={{
-                  align: "start",
-                  dragFree: true,
-                }}
-                className="w-full"
-              >
-                <CarouselContent className="flex-nowrap gap-2">
-                  <CarouselItem className="basis-auto">
+            {/* Mobile Category Filter */}
+            <div className="md:hidden">
+              <Dialog open={isCategoryDialogOpen} onOpenChange={setCategoryDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button variant="outline" size="icon">
+                    <Tags className="h-5 w-5" />
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Filter Kategori</DialogTitle>
+                  </DialogHeader>
+                  <div className="flex flex-col gap-2 pt-4">
                     <Button
-                      variant={!selectedCategory ? 'default' : 'outline'}
-                      onClick={() => setSelectedCategory(null)}
+                      variant={!selectedCategory ? 'default' : 'ghost'}
+                      className="justify-start"
+                      onClick={() => { setSelectedCategory(null); setCategoryDialogOpen(false); }}
                     >
                       Semua Kategori
                     </Button>
-                  </CarouselItem>
-                  {menuCategories.map((category) => (
-                    <CarouselItem key={category.id} className="basis-auto">
+                    {menuCategories.map((category) => (
                       <Button
-                        variant={selectedCategory === category.name ? 'default' : 'outline'}
-                        onClick={() => setSelectedCategory(category.name)}
+                        key={category.id}
+                        variant={selectedCategory === category.name ? 'default' : 'ghost'}
+                        className="justify-start"
+                        onClick={() => { setSelectedCategory(category.name); setCategoryDialogOpen(false); }}
                       >
                         {category.name}
                       </Button>
-                    </CarouselItem>
-                  ))}
-                </CarouselContent>
-              </Carousel>
+                    ))}
+                  </div>
+                </DialogContent>
+              </Dialog>
             </div>
+          </div>
+          
+          {/* Desktop Category Filter */}
+          <div className="overflow-hidden hidden md:block pt-4">
+            <Carousel
+              opts={{
+                align: "start",
+                dragFree: true,
+              }}
+              className="w-full"
+            >
+              <CarouselContent className="flex-nowrap gap-2">
+                <CarouselItem className="basis-auto">
+                  <Button
+                    variant={!selectedCategory ? 'default' : 'outline'}
+                    onClick={() => setSelectedCategory(null)}
+                  >
+                    Semua Kategori
+                  </Button>
+                </CarouselItem>
+                {menuCategories.map((category) => (
+                  <CarouselItem key={category.id} className="basis-auto">
+                    <Button
+                      variant={selectedCategory === category.name ? 'default' : 'outline'}
+                      onClick={() => setSelectedCategory(category.name)}
+                    >
+                      {category.name}
+                    </Button>
+                  </CarouselItem>
+                ))}
+              </CarouselContent>
+            </Carousel>
           </div>
 
           <Separator className="mt-4" />
         </div>
 
-
-        <ScrollArea className="flex-1 pr-4 -mr-4">
+        <ScrollArea className="flex-1 pr-2 md:pr-4">
           <div className="space-y-6 mt-4">
               {isLoading ? (
                 <div className="space-y-6">
@@ -425,7 +462,7 @@ export default function CashierPage() {
                                   alt={item.name}
                                   fill
                                   className="object-cover"
-                                  sizes="(max-width: 768px) 50vw, (max-width: 1024px) 25vw, 20vw"
+                                  sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 25vw"
                                   data-ai-hint={item.imageHint}
                               />
                               </div>
