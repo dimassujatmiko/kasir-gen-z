@@ -70,7 +70,14 @@ export function AddBranchDialog({ open, onOpenChange, onSuccess }: AddBranchDial
             const newBranchRef = doc(collection(db, "branches"));
             const userRef = doc(db, "users", user.id);
 
-            // 1. Create the new branch
+            // 1. Baca data pengguna terlebih dahulu (READ FIRST)
+            const userDoc = await transaction.get(userRef);
+            if (!userDoc.exists()) {
+                throw "Dokumen pengguna tidak ditemukan!";
+            }
+
+            // 2. Lakukan semua operasi tulis (WRITE SECOND)
+            // Buat cabang baru
             transaction.set(newBranchRef, {
                 tenant_id: user.tenant_id,
                 name: data.name,
@@ -78,11 +85,7 @@ export function AddBranchDialog({ open, onOpenChange, onSuccess }: AddBranchDial
                 createdAt: serverTimestamp(),
             });
 
-            // 2. Update the owner's branch_ids to include the new branch
-            const userDoc = await transaction.get(userRef);
-            if (!userDoc.exists()) {
-                throw "Dokumen pengguna tidak ditemukan!";
-            }
+            // Perbarui branch_ids pemilik
             const currentBranchIds = userDoc.data().branch_ids || [];
             transaction.update(userRef, { 
                 branch_ids: [...currentBranchIds, newBranchRef.id] 
