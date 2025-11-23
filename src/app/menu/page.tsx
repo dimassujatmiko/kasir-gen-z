@@ -2,7 +2,7 @@
 "use client";
 
 import Image from "next/image";
-import { Edit, Trash2 } from "lucide-react";
+import { Edit, PlusCircle, Tags, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
