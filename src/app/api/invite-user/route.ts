@@ -1,7 +1,16 @@
+
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { NextRequest, NextResponse } from "next/server";
-import { adminApp } from "@/lib/firebase-admin";
+import { initializeApp, getApps, App, cert } from "firebase-admin/app";
+
+// Explicitly initialize with the correct project ID to avoid audience mismatch
+const adminApp: App =
+  getApps().length > 0
+    ? getApps()[0]
+    : initializeApp({
+        projectId: "studio-4504437334-70b89",
+      });
 
 const adminAuth = getAuth(adminApp);
 const adminDb = getFirestore(adminApp);
@@ -65,8 +74,11 @@ export async function POST(req: NextRequest) {
         if (error.code === 'auth/email-already-exists') {
             return NextResponse.json({ message: "Email ini sudah terdaftar." }, { status: 409 });
         }
-        if (error.code === 'auth/id-token-expired') {
+        if (error.code === 'auth/id-token-expired' || error.code === 'auth/id-token-revoked') {
             return NextResponse.json({ message: "Sesi Anda telah berakhir. Silakan muat ulang halaman." }, { status: 401 });
+        }
+        if (error.code === 'auth/argument-error') {
+            return NextResponse.json({ message: "Token ID tidak valid." }, { status: 401 });
         }
         return NextResponse.json({ message: error.message || "Terjadi kesalahan yang tidak diketahui." }, { status: 500 });
     }
