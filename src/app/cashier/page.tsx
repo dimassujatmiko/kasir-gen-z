@@ -45,6 +45,143 @@ import { Carousel, CarouselContent, CarouselItem } from "@/components/ui/carouse
 import { cn } from "@/lib/utils";
 
 type OrderItem = MenuItem & { quantity: number };
+type OrderCalculations = {
+    subtotal: number;
+    tax: number;
+    serviceCharge: number;
+    total: number;
+};
+
+interface OrderSummaryProps {
+  inSheet?: boolean;
+  orderItems: OrderItem[];
+  customerName: string;
+  setCustomerName: (name: string) => void;
+  tableId?: string;
+  setTableId: (id: string | undefined) => void;
+  tables: Table[];
+  handleAddItem: (item: MenuItem) => void;
+  handleRemoveItem: (itemId: string) => void;
+  handleClearItem: (itemId: string) => void;
+  orderCalculations: OrderCalculations;
+  handleSubmitOrder: (paymentMethod: 'cash' | 'card' | 'qris') => void;
+  isSubmitting: boolean;
+  activeBranch: { id: string; name: string; } | null;
+}
+
+const OrderSummaryComponent = ({ 
+    inSheet = false,
+    orderItems,
+    customerName,
+    setCustomerName,
+    tableId,
+    setTableId,
+    tables,
+    handleAddItem,
+    handleRemoveItem,
+    handleClearItem,
+    orderCalculations,
+    handleSubmitOrder,
+    isSubmitting,
+    activeBranch,
+ }: OrderSummaryProps) => (
+     <Card className={inSheet ? "shadow-none border-none" : ""}>
+        <CardHeader>
+          <CardTitle className="font-headline">Pesanan Saat Ini</CardTitle>
+          <CardDescription>Kelola item untuk {activeBranch?.name}</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+              <Input 
+                  placeholder="Nama Pelanggan"
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+              />
+              <Select onValueChange={setTableId} value={tableId}>
+                  <SelectTrigger>
+                      <SelectValue placeholder="Pilih Meja (atau Bawa Pulang)" />
+                  </SelectTrigger>
+                  <SelectContent>
+                      <SelectItem value="takeaway">Bawa Pulang</SelectItem>
+                      {tables.map((table) => (
+                          <SelectItem key={table.id} value={table.id}>
+                              {table.name}
+                          </SelectItem>
+                      ))}
+                  </SelectContent>
+              </Select>
+          </div>
+          
+          <Separator />
+          
+          <ScrollArea className="h-64 pr-2">
+            <div className="space-y-4">
+              {orderItems.length === 0 ? (
+                 <p className="text-muted-foreground text-center py-8">Belum ada item di pesanan.</p>
+              ) : (
+                orderItems.map((item) => (
+                  <div key={item.id} className="flex items-center gap-2">
+                    <div className="flex-1">
+                      <p className="font-medium leading-snug">{item.name}</p>
+                      <p className="text-sm text-muted-foreground">{formatCurrency(item.price)}</p>
+                    </div>
+                    <div className="flex items-center gap-1">
+                        <Button size="icon" variant="ghost" className="rounded-full h-10 w-10" onClick={() => handleRemoveItem(item.id)}>
+                            <MinusCircle className="h-5 w-5" />
+                        </Button>
+                        <span className="font-bold w-5 text-center">{item.quantity}</span>
+                        <Button size="icon" variant="ghost" className="rounded-full h-10 w-10" onClick={() => handleAddItem(item)}>
+                            <PlusCircle className="h-5 w-5" />
+                        </Button>
+                    </div>
+                    <p className="font-semibold min-w-[60px] text-right">{formatCurrency(item.price * item.quantity)}</p>
+                     <Button size="icon" variant="ghost" className="rounded-full text-destructive hover:text-destructive/80 h-10 w-10" onClick={() => handleClearItem(item.id)}>
+                        <X className="h-5 w-5" />
+                    </Button>
+                  </div>
+                ))
+              )}
+            </div>
+          </ScrollArea>
+          {orderItems.length > 0 && <Separator />}
+
+          {orderItems.length > 0 && (
+            <div className="space-y-2">
+                <div className="flex justify-between items-center text-sm">
+                    <span>Subtotal</span>
+                    <span>{formatCurrency(orderCalculations.subtotal)}</span>
+                </div>
+                 <div className="flex justify-between items-center text-sm">
+                    <span>Pajak (11%)</span>
+                    <span>{formatCurrency(orderCalculations.tax)}</span>
+                </div>
+                 <div className="flex justify-between items-center text-sm">
+                    <span>Servis (5%)</span>
+                    <span>{formatCurrency(orderCalculations.serviceCharge)}</span>
+                </div>
+                <div className="flex justify-between items-center text-xl font-bold pt-2 border-t mt-2">
+                    <span>Total</span>
+                    <span>{formatCurrency(orderCalculations.total)}</span>
+                </div>
+            </div>
+          )}
+        </CardContent>
+        <CardFooter className="flex flex-col gap-2">
+           <p className="text-sm text-muted-foreground mb-2">Pilih Metode Pembayaran</p>
+           <div className="grid grid-cols-3 gap-2 w-full">
+              <Button variant="outline" onClick={() => handleSubmitOrder('cash')} disabled={isSubmitting || orderItems.length === 0}>
+                  <CircleDollarSign className="mr-2 h-4 w-4"/> Tunai
+              </Button>
+              <Button variant="outline" onClick={() => handleSubmitOrder('card')} disabled={isSubmitting || orderItems.length === 0}>
+                  <CreditCard className="mr-2 h-4 w-4"/> Kartu
+              </Button>
+               <Button variant="outline" onClick={() => handleSubmitOrder('qris')} disabled={isSubmitting || orderItems.length === 0}>
+                  <Landmark className="mr-2 h-4 w-4"/> QRIS
+              </Button>
+           </div>
+        </CardFooter>
+      </Card>
+);
 
 const TAX_RATE = 0.11; // 11% PPN
 const SERVICE_RATE = 0.05; // 5% service charge
@@ -243,104 +380,21 @@ export default function CashierPage() {
     return <div className="flex h-full items-center justify-center"><p>Akses Ditolak</p></div>;
   }
 
-  const OrderSummaryComponent = ({ inSheet = false }: { inSheet?: boolean }) => (
-     <Card className={inSheet ? "shadow-none border-none" : ""}>
-        <CardHeader>
-          <CardTitle className="font-headline">Pesanan Saat Ini</CardTitle>
-          <CardDescription>Kelola item untuk {activeBranch?.name}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
-              <Input 
-                  placeholder="Nama Pelanggan"
-                  value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
-              />
-              <Select onValueChange={setTableId} value={tableId}>
-                  <SelectTrigger>
-                      <SelectValue placeholder="Pilih Meja (atau Bawa Pulang)" />
-                  </SelectTrigger>
-                  <SelectContent>
-                      <SelectItem value="takeaway">Bawa Pulang</SelectItem>
-                      {tables.map((table) => (
-                          <SelectItem key={table.id} value={table.id}>
-                              {table.name}
-                          </SelectItem>
-                      ))}
-                  </SelectContent>
-              </Select>
-          </div>
-          
-          <Separator />
-          
-          <ScrollArea className="h-64 pr-2">
-            <div className="space-y-4">
-              {orderItems.length === 0 ? (
-                 <p className="text-muted-foreground text-center py-8">Belum ada item di pesanan.</p>
-              ) : (
-                orderItems.map((item) => (
-                  <div key={item.id} className="flex items-center gap-2">
-                    <div className="flex-1">
-                      <p className="font-medium leading-snug">{item.name}</p>
-                      <p className="text-sm text-muted-foreground">{formatCurrency(item.price)}</p>
-                    </div>
-                    <div className="flex items-center gap-1">
-                        <Button size="icon" variant="ghost" className="rounded-full h-10 w-10" onClick={() => handleRemoveItem(item.id)}>
-                            <MinusCircle className="h-5 w-5" />
-                        </Button>
-                        <span className="font-bold w-5 text-center">{item.quantity}</span>
-                        <Button size="icon" variant="ghost" className="rounded-full h-10 w-10" onClick={() => handleAddItem(item)}>
-                            <PlusCircle className="h-5 w-5" />
-                        </Button>
-                    </div>
-                    <p className="font-semibold min-w-[60px] text-right">{formatCurrency(item.price * item.quantity)}</p>
-                     <Button size="icon" variant="ghost" className="rounded-full text-destructive hover:text-destructive/80 h-10 w-10" onClick={() => handleClearItem(item.id)}>
-                        <X className="h-5 w-5" />
-                    </Button>
-                  </div>
-                ))
-              )}
-            </div>
-          </ScrollArea>
-          {orderItems.length > 0 && <Separator />}
-
-          {orderItems.length > 0 && (
-            <div className="space-y-2">
-                <div className="flex justify-between items-center text-sm">
-                    <span>Subtotal</span>
-                    <span>{formatCurrency(orderCalculations.subtotal)}</span>
-                </div>
-                 <div className="flex justify-between items-center text-sm">
-                    <span>Pajak (11%)</span>
-                    <span>{formatCurrency(orderCalculations.tax)}</span>
-                </div>
-                 <div className="flex justify-between items-center text-sm">
-                    <span>Servis (5%)</span>
-                    <span>{formatCurrency(orderCalculations.serviceCharge)}</span>
-                </div>
-                <div className="flex justify-between items-center text-xl font-bold pt-2 border-t mt-2">
-                    <span>Total</span>
-                    <span>{formatCurrency(orderCalculations.total)}</span>
-                </div>
-            </div>
-          )}
-        </CardContent>
-        <CardFooter className="flex flex-col gap-2">
-           <p className="text-sm text-muted-foreground mb-2">Pilih Metode Pembayaran</p>
-           <div className="grid grid-cols-3 gap-2 w-full">
-              <Button variant="outline" onClick={() => handleSubmitOrder('cash')} disabled={isSubmitting || orderItems.length === 0}>
-                  <CircleDollarSign className="mr-2 h-4 w-4"/> Tunai
-              </Button>
-              <Button variant="outline" onClick={() => handleSubmitOrder('card')} disabled={isSubmitting || orderItems.length === 0}>
-                  <CreditCard className="mr-2 h-4 w-4"/> Kartu
-              </Button>
-               <Button variant="outline" onClick={() => handleSubmitOrder('qris')} disabled={isSubmitting || orderItems.length === 0}>
-                  <Landmark className="mr-2 h-4 w-4"/> QRIS
-              </Button>
-           </div>
-        </CardFooter>
-      </Card>
-  )
+  const orderSummaryProps = {
+    orderItems,
+    customerName,
+    setCustomerName,
+    tableId,
+    setTableId,
+    tables,
+    handleAddItem,
+    handleRemoveItem,
+    handleClearItem,
+    orderCalculations,
+    handleSubmitOrder,
+    isSubmitting,
+    activeBranch,
+  };
 
   return (
     <div className="grid md:grid-cols-10 gap-8 h-full">
@@ -491,7 +545,7 @@ export default function CashierPage() {
 
       {/* Current Order Column (Desktop) */}
       <div className="hidden md:block md:col-span-3">
-        <OrderSummaryComponent />
+        <OrderSummaryComponent {...orderSummaryProps} />
       </div>
 
       {/* Floating Action Button for Mobile */}
@@ -509,7 +563,7 @@ export default function CashierPage() {
             <SheetHeader>
                 <SheetTitle className="sr-only">Ringkasan Pesanan</SheetTitle>
             </SheetHeader>
-            <OrderSummaryComponent inSheet={true} />
+            <OrderSummaryComponent {...orderSummaryProps} inSheet={true} />
           </SheetContent>
         </Sheet>
       </div>
@@ -517,3 +571,5 @@ export default function CashierPage() {
     </div>
   );
 }
+
+    
