@@ -5,19 +5,11 @@ import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
-import { PlusCircle } from "lucide-react";
 import { collection, writeBatch, serverTimestamp, query, where, onSnapshot, doc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { DialogFooter } from "@/components/ui/dialog";
 import {
   Form,
   FormControl,
@@ -56,13 +48,12 @@ const addIngredientSchema = z.object({
 
 type AddIngredientFormValues = z.infer<typeof addIngredientSchema>;
 
-interface AddIngredientDialogProps {
-  open: boolean;
+interface AddIngredientFormProps {
   onOpenChange: (open: boolean) => void;
   onSuccess?: () => void;
 }
 
-export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngredientDialogProps) {
+export function AddIngredientForm({ onOpenChange, onSuccess }: AddIngredientFormProps) {
   const { toast } = useToast();
   const { user } = useAuth();
   const { activeBranch } = useBranch();
@@ -76,9 +67,9 @@ export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngred
       name: "",
       category: "",
       purchase_unit: "",
-      conversion_factor: 0,
-      initial_purchase_quantity: 0,
-      price_per_purchase_unit: 0,
+      conversion_factor: undefined,
+      initial_purchase_quantity: undefined,
+      price_per_purchase_unit: undefined,
       supplierId: "none",
       min_stock_alert: 10,
     }
@@ -197,200 +188,190 @@ export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngred
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Tambah Bahan Baku Baru</DialogTitle>
-          <DialogDescription>
-            Isi formulir di bawah untuk menambahkan bahan baku baru ke inventaris Anda.
-          </DialogDescription>
-        </DialogHeader>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
-            <FormField
-              control={form.control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Nama Bahan Baku</FormLabel>
-                  <FormControl>
-                    <Input placeholder="cth. Biji Kopi Arabika" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
+        <FormField
+          control={form.control}
+          name="name"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Nama Bahan Baku</FormLabel>
+              <FormControl>
+                <Input placeholder="cth. Biji Kopi Arabika" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
 
+        <FormField
+          control={form.control}
+          name="category"
+          render={({ field }) => (
+              <FormItem>
+              <FormLabel>Kategori</FormLabel>
+              <Select onValueChange={field.onChange} value={field.value} disabled={categories.length === 0}>
+                  <FormControl>
+                  <SelectTrigger>
+                      <SelectValue placeholder={categories.length > 0 ? "Pilih kategori" : "Harap tambahkan kategori terlebih dahulu"} />
+                  </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                  {categories.map((cat) => (
+                      <SelectItem key={cat.id} value={cat.name}>
+                      {cat.name}
+                      </SelectItem>
+                  ))}
+                  </SelectContent>
+              </Select>
+              <FormMessage />
+              </FormItem>
+          )}
+        />
+        
+         <FormField
+            control={form.control}
+            name="usage_unit"
+            render={({ field }) => (
+                <FormItem>
+                <FormLabel>Unit Pemakaian</FormLabel>
+                <Select onValueChange={field.onChange} value={field.value}>
+                    <FormControl>
+                        <SelectTrigger>
+                            <SelectValue placeholder="Pilih unit"/>
+                        </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                        <SelectItem value="gram">gram</SelectItem>
+                        <SelectItem value="ml">ml</SelectItem>
+                        <SelectItem value="pcs">pcs</SelectItem>
+                        <SelectItem value="kg">kg</SelectItem>
+                        <SelectItem value="liter">liter</SelectItem>
+                    </SelectContent>
+                </Select>
+                 <FormDescription>Unit yang digunakan dalam resep (cth. gram, ml).</FormDescription>
+                <FormMessage />
+                </FormItem>
+            )}
+        />
+
+        <div className="grid grid-cols-2 gap-4">
             <FormField
-              control={form.control}
-              name="category"
-              render={({ field }) => (
-                  <FormItem>
-                  <FormLabel>Kategori</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value} disabled={categories.length === 0}>
-                      <FormControl>
-                      <SelectTrigger>
-                          <SelectValue placeholder={categories.length > 0 ? "Pilih kategori" : "Harap tambahkan kategori terlebih dahulu"} />
-                      </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                      {categories.map((cat) => (
-                          <SelectItem key={cat.id} value={cat.name}>
-                          {cat.name}
-                          </SelectItem>
-                      ))}
-                      </SelectContent>
-                  </Select>
-                  <FormMessage />
-                  </FormItem>
-              )}
+            control={form.control}
+            name="purchase_unit"
+            render={({ field }) => (
+                <FormItem>
+                <FormLabel>Unit Pembelian</FormLabel>
+                <FormControl>
+                    <Input placeholder="cth. dus, box, kg" {...field} />
+                </FormControl>
+                 <FormDescription>Unit saat membeli.</FormDescription>
+                <FormMessage />
+                </FormItem>
+            )}
             />
-            
+             <FormField
+            control={form.control}
+            name="conversion_factor"
+            render={({ field }) => (
+                <FormItem>
+                <FormLabel>Konversi</FormLabel>
+                <FormControl>
+                    <Input type="number" placeholder="cth. 1000" {...field} />
+                </FormControl>
+                <FormDescription>Unit pakai / unit beli.</FormDescription>
+                <FormMessage />
+                </FormItem>
+            )}
+            />
+        </div>
+        
+        <div className="grid grid-cols-2 gap-4">
+            <FormField
+                control={form.control}
+                name="initial_purchase_quantity"
+                render={({ field }) => (
+                    <FormItem>
+                    <FormLabel>Jml Beli</FormLabel>
+                    <FormControl>
+                        <Input type="number" placeholder="cth. 1" {...field} />
+                    </FormControl>
+                    <FormDescription>Dalam unit pembelian.</FormDescription>
+                    <FormMessage />
+                    </FormItem>
+                )}
+            />
              <FormField
                 control={form.control}
-                name="usage_unit"
+                name="price_per_purchase_unit"
                 render={({ field }) => (
                     <FormItem>
-                    <FormLabel>Unit Pemakaian</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                        <FormControl>
-                            <SelectTrigger>
-                                <SelectValue placeholder="Pilih unit"/>
-                            </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                            <SelectItem value="gram">gram</SelectItem>
-                            <SelectItem value="ml">ml</SelectItem>
-                            <SelectItem value="pcs">pcs</SelectItem>
-                            <SelectItem value="kg">kg</SelectItem>
-                            <SelectItem value="liter">liter</SelectItem>
-                        </SelectContent>
-                    </Select>
-                     <FormDescription>Unit yang digunakan dalam resep (cth. gram, ml).</FormDescription>
+                    <FormLabel>Harga / Unit Beli</FormLabel>
+                    <FormControl>
+                        <Input type="number" placeholder="cth. 200000" {...field} />
+                    </FormControl>
+                    <FormDescription>Harga 1 unit beli.</FormDescription>
                     <FormMessage />
                     </FormItem>
                 )}
             />
-
-            <div className="grid grid-cols-2 gap-4">
-                <FormField
-                control={form.control}
-                name="purchase_unit"
-                render={({ field }) => (
-                    <FormItem>
-                    <FormLabel>Unit Pembelian</FormLabel>
-                    <FormControl>
-                        <Input placeholder="cth. dus, box, kg" {...field} />
-                    </FormControl>
-                     <FormDescription>Unit saat membeli.</FormDescription>
-                    <FormMessage />
-                    </FormItem>
-                )}
-                />
-                 <FormField
-                control={form.control}
-                name="conversion_factor"
-                render={({ field }) => (
-                    <FormItem>
-                    <FormLabel>Konversi</FormLabel>
-                    <FormControl>
-                        <Input type="number" placeholder="cth. 1000" {...field} />
-                    </FormControl>
-                    <FormDescription>Unit pakai / unit beli.</FormDescription>
-                    <FormMessage />
-                    </FormItem>
-                )}
-                />
+        </div>
+        <Card className="bg-muted/50 p-4 mt-2">
+            <div className="flex justify-between items-center">
+                <p className="text-sm font-medium">Total Harga Beli</p>
+                <p className="text-sm font-bold">{formatCurrency(totalPurchasePrice)}</p>
             </div>
-            
-            <div className="grid grid-cols-2 gap-4">
-                <FormField
-                    control={form.control}
-                    name="initial_purchase_quantity"
-                    render={({ field }) => (
-                        <FormItem>
-                        <FormLabel>Jml Beli</FormLabel>
-                        <FormControl>
-                            <Input type="number" placeholder="cth. 1" {...field} />
-                        </FormControl>
-                        <FormDescription>Dalam unit pembelian.</FormDescription>
-                        <FormMessage />
-                        </FormItem>
-                    )}
-                />
-                 <FormField
-                    control={form.control}
-                    name="price_per_purchase_unit"
-                    render={({ field }) => (
-                        <FormItem>
-                        <FormLabel>Harga / Unit Beli</FormLabel>
-                        <FormControl>
-                            <Input type="number" placeholder="cth. 200000" {...field} />
-                        </FormControl>
-                        <FormDescription>Harga 1 unit beli.</FormDescription>
-                        <FormMessage />
-                        </FormItem>
-                    )}
-                />
-            </div>
-            <Card className="bg-muted/50 p-4 mt-2">
-                <div className="flex justify-between items-center">
-                    <p className="text-sm font-medium">Total Harga Beli</p>
-                    <p className="text-sm font-bold">{formatCurrency(totalPurchasePrice)}</p>
-                </div>
-                <p className="text-xs text-muted-foreground mt-1">Jumlah ini akan dicatat sebagai pengeluaran.</p>
-            </Card>
+            <p className="text-xs text-muted-foreground mt-1">Jumlah ini akan dicatat sebagai pengeluaran.</p>
+        </Card>
 
-            <FormField
-              control={form.control}
-              name="supplierId"
-              render={({ field }) => (
-                  <FormItem>
-                  <FormLabel>Pemasok (Opsional)</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                      <SelectTrigger>
-                          <SelectValue placeholder="Pilih pemasok" />
-                      </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                      <SelectItem value="none">Tanpa Pemasok</SelectItem>
-                      {suppliers.map((sup) => (
-                          <SelectItem key={sup.id} value={sup.id}>
-                          {sup.name}
-                          </SelectItem>
-                      ))}
-                      </SelectContent>
-                  </Select>
-                  <FormMessage />
-                  </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="min_stock_alert"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Peringatan Stok Minimum</FormLabel>
+        <FormField
+          control={form.control}
+          name="supplierId"
+          render={({ field }) => (
+              <FormItem>
+              <FormLabel>Pemasok (Opsional)</FormLabel>
+              <Select onValueChange={field.onChange} value={field.value}>
                   <FormControl>
-                    <Input type="number" placeholder="cth. 100" {...field} />
+                  <SelectTrigger>
+                      <SelectValue placeholder="Pilih pemasok" />
+                  </SelectTrigger>
                   </FormControl>
-                  <FormDescription>Terima peringatan saat stok mencapai level ini (dalam unit pemakaian).</FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+                  <SelectContent>
+                  <SelectItem value="none">Tanpa Pemasok</SelectItem>
+                  {suppliers.map((sup) => (
+                      <SelectItem key={sup.id} value={sup.id}>
+                      {sup.name}
+                      </SelectItem>
+                  ))}
+                  </SelectContent>
+              </Select>
+              <FormMessage />
+              </FormItem>
+          )}
+        />
 
-            <DialogFooter className="pt-4">
-                <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Batal</Button>
-                <Button type="submit" disabled={isSubmitting}>
-                    {isSubmitting ? "Menambahkan..." : "Tambah & Catat Pengeluaran"}
-                </Button>
-            </DialogFooter>
-          </form>
-        </Form>
-      </DialogContent>
-    </Dialog>
+        <FormField
+          control={form.control}
+          name="min_stock_alert"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Peringatan Stok Minimum</FormLabel>
+              <FormControl>
+                <Input type="number" placeholder="cth. 100" {...field} />
+              </FormControl>
+              <FormDescription>Terima peringatan saat stok mencapai level ini (dalam unit pemakaian).</FormDescription>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <DialogFooter className="pt-4">
+            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Batal</Button>
+            <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting ? "Menambahkan..." : "Tambah & Catat Pengeluaran"}
+            </Button>
+        </DialogFooter>
+      </form>
+    </Form>
   );
 }

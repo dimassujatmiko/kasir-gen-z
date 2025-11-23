@@ -32,6 +32,7 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useAuth } from "@/contexts/auth-context";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
@@ -40,7 +41,7 @@ import { Input } from "@/components/ui/input";
 import { formatCurrency } from "@/lib/utils";
 import type { Ingredient, StockMovement, StockMovementType, Supplier, IngredientCategory, User, Expense } from "@/lib/types";
 import { RestockIngredientDialog } from "@/components/restock-ingredient-dialog";
-import { AddIngredientDialog } from "@/components/add-ingredient-dialog";
+import { AddIngredientForm } from "@/components/add-ingredient-dialog";
 import { useBranch } from "@/contexts/branch-context";
 
 const movementTypeVariant: Record<StockMovementType, "default" | "secondary" | "destructive" | "outline"> = {
@@ -125,7 +126,17 @@ export default function InventoryPage() {
       }}
       onSuccess={handleRestockSuccess}
     />
-    <AddIngredientDialog open={isAddIngredientDialogOpen} onOpenChange={setAddIngredientDialogOpen} />
+    <Dialog open={isAddIngredientDialogOpen} onOpenChange={setAddIngredientDialogOpen}>
+      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Tambah Bahan Baku Baru</DialogTitle>
+          <DialogDescription>
+            Isi formulir di bawah untuk menambahkan bahan baku baru ke inventaris Anda.
+          </DialogDescription>
+        </DialogHeader>
+        <AddIngredientForm onOpenChange={setAddIngredientDialogOpen} />
+      </DialogContent>
+    </Dialog>
     <div className="space-y-8">
       <div className="flex items-center justify-between">
         <div>
