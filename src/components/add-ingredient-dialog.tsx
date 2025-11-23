@@ -63,7 +63,14 @@ export function AddIngredientDialog({ open, onOpenChange }: AddIngredientDialogP
   
   const form = useForm<AddIngredientFormValues>({
     resolver: zodResolver(addIngredientSchema),
-    defaultValues: {}
+    defaultValues: {
+      name: "",
+      category: "",
+      purchase_unit: "",
+      conversion_factor: undefined,
+      initial_purchase_quantity: undefined,
+      total_purchase_price: undefined,
+    }
   });
 
   const onSubmit = async (data: AddIngredientFormValues) => {
