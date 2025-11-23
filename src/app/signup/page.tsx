@@ -93,7 +93,7 @@ export default function SignupPage() {
           </CardHeader>
           <CardContent>
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" suppressHydrationWarning>
                 <FormField
                   control={form.control}
                   name="name"
@@ -176,4 +176,5 @@ export default function SignupPage() {
 
     
 
+    
     
