@@ -31,13 +31,13 @@ function BranchSwitcher() {
     
     if (availableBranches.length <= 1) {
         return (
-            <div className="flex items-center gap-2">
-                <Store className="h-5 w-5 text-muted-foreground" />
+             <Button variant="ghost" className="pointer-events-none h-auto p-1">
+                <Store className="h-5 w-5 text-muted-foreground mr-2" />
                 <div>
                     <p className="font-semibold text-sm">{activeBranch?.name}</p>
                     <p className="text-xs text-muted-foreground">{activeBranch?.location}</p>
                 </div>
-            </div>
+            </Button>
         )
     }
 
