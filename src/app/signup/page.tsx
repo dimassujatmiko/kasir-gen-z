@@ -7,7 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import Link from "next/link";
-import { doc, setDoc, runTransaction, collection, serverTimestamp, getDoc, updateProfile, writeBatch } from "firebase/firestore";
+import { doc, setDoc, runTransaction, collection, serverTimestamp, getDoc, writeBatch } from "firebase/firestore";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -21,7 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { useUser, useAuth, useFirestore, FirestorePermissionError, errorEmitter } from "@/firebase";
-import { createUserWithEmailAndPassword } from "firebase/auth";
+import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth";
 import type { User, Branch } from "@/lib/types";
 
 
@@ -253,3 +253,5 @@ export default function SignupPage() {
   );
 
     
+
+
