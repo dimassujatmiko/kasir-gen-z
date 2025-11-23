@@ -32,7 +32,7 @@ import { UserRole, User } from "@/lib/types";
 import { InviteUserDialog } from "@/components/invite-user-dialog";
 import { useBranch } from "@/hooks/use-branch";
 import { useRouter } from "next/navigation";
-import { collection, query, where, onSnapshot } from "firebase/firestore";
+import { collection, query, where, onSnapshot, doc, getDoc } from "firebase/firestore";
 import { useUser, useFirestore } from "@/firebase";
 
 const roleVariant: Record<UserRole, "default" | "secondary" | "outline"> = {
@@ -52,6 +52,7 @@ export default function TeamPage() {
   const [isInviteDialogOpen, setInviteDialogOpen] = React.useState(false);
   const [users, setUsers] = React.useState<User[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
+  const [tenantId, setTenantId] = React.useState<string | null>(null);
   const db = useFirestore();
 
   React.useEffect(() => {
@@ -59,15 +60,34 @@ export default function TeamPage() {
     //   router.push('/dashboard');
     // }
   }, [user, router]);
-
+  
   React.useEffect(() => {
     if (!user) {
+      setIsLoading(false);
+      return;
+    }
+    const userDocRef = doc(db, 'users', user.uid);
+    const unsub = onSnapshot(userDocRef, (docSnap) => {
+      if (docSnap.exists()) {
+        const userData = docSnap.data() as User;
+        if(userData.tenant_id) {
+          setTenantId(userData.tenant_id);
+        } else {
+          setIsLoading(false);
+        }
+      } else {
         setIsLoading(false);
-        return;
+      }
+    });
+    return () => unsub();
+  }, [user, db]);
+
+
+  React.useEffect(() => {
+    if (!tenantId) {
+      setIsLoading(false);
+      return;
     };
-    // This is a placeholder, user profile from useUser doesn't contain tenant_id directly
-    // A separate query or a custom claim is needed. For now, this is a known issue.
-    const tenantId = '...'; 
     
     setIsLoading(true);
 
@@ -83,7 +103,7 @@ export default function TeamPage() {
     });
 
     return () => unsubUsers();
-  }, [user, db]);
+  }, [tenantId, db]);
 
 
   const branchUsers = React.useMemo(() => {
