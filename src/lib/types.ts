@@ -83,7 +83,7 @@ export interface Ingredient {
   usage_unit: 'gram' | 'ml' | 'pcs' | 'liter' | 'kg';
   purchase_unit?: string;
   conversion_factor?: number;
-  supplierId: string;
+  supplierId?: string;
   min_stock_alert: number;
   cost_per_unit?: number;
   last_purchase_price?: number;

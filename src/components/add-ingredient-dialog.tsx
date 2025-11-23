@@ -51,7 +51,7 @@ const addIngredientSchema = z.object({
   conversion_factor: z.coerce.number().positive("Konversi harus angka positif"),
   initial_purchase_quantity: z.coerce.number().positive("Jumlah awal harus angka positif."),
   price_per_purchase_unit: z.coerce.number().positive("Harga harus angka positif."),
-  supplierId: z.string().min(1, "Pemasok wajib diisi"),
+  supplierId: z.string().optional(),
   min_stock_alert: z.coerce.number().min(0, "Stok minimum harus 0 atau lebih"),
 });
 
@@ -146,7 +146,7 @@ export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngred
           conversion_factor: data.conversion_factor,
           cost_per_unit: costPerUsageUnit,
           last_purchase_price: total_purchase_price,
-          supplierId: data.supplierId,
+          supplierId: data.supplierId || null,
           min_stock_alert: data.min_stock_alert,
           createdAt: serverTimestamp(),
       });
@@ -353,14 +353,15 @@ export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngred
               name="supplierId"
               render={({ field }) => (
                   <FormItem>
-                  <FormLabel>Pemasok</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value} disabled={suppliers.length === 0}>
+                  <FormLabel>Pemasok (Opsional)</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                       <SelectTrigger>
-                          <SelectValue placeholder={suppliers.length > 0 ? "Pilih pemasok" : "Harap tambahkan pemasok terlebih dahulu"} />
+                          <SelectValue placeholder="Pilih pemasok" />
                       </SelectTrigger>
                       </FormControl>
                       <SelectContent>
+                      <SelectItem value="">Tanpa Pemasok</SelectItem>
                       {suppliers.map((sup) => (
                           <SelectItem key={sup.id} value={sup.id}>
                           {sup.name}

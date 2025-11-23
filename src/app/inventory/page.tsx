@@ -81,7 +81,8 @@ export default function InventoryPage() {
     }
   }, [user, router]);
   
-  const getSupplierName = (supplierId: string) => {
+  const getSupplierName = (supplierId?: string) => {
+    if (!supplierId) return "Tidak Diketahui";
     return mockSuppliers.find(s => s.id === supplierId)?.name || "Tidak Diketahui";
   }
 
@@ -332,5 +333,3 @@ export default function InventoryPage() {
     </>
   );
 }
-
-    
