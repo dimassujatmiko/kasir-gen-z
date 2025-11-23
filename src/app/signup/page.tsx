@@ -23,13 +23,19 @@ import { useToast } from "@/hooks/use-toast";
 import { useUser, useAuth, useFirestore, FirestorePermissionError, errorEmitter } from "@/firebase";
 import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth";
 import type { User, Branch } from "@/lib/types";
+import { Eye, EyeOff } from "lucide-react";
 
 
 const signupSchema = z.object({
   name: z.string().min(1, { message: "Nama wajib diisi." }),
   businessName: z.string().min(1, { message: "Nama bisnis wajib diisi." }),
+  phone: z.string().min(10, { message: "Nomor telepon minimal 10 digit." }),
   email: z.string().email({ message: "Silakan masukkan alamat email yang valid." }),
   password: z.string().min(8, { message: "Kata sandi minimal 8 karakter." }),
+  confirmPassword: z.string(),
+}).refine(data => data.password === data.confirmPassword, {
+    message: "Konfirmasi kata sandi tidak cocok.",
+    path: ["confirmPassword"],
 });
 
 type SignupFormValues = z.infer<typeof signupSchema>;
@@ -41,14 +47,18 @@ export default function SignupPage() {
   const router = useRouter();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = React.useState(false);
+  const [showPassword, setShowPassword] = React.useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = React.useState(false);
 
   const form = useForm<SignupFormValues>({
     resolver: zodResolver(signupSchema),
     defaultValues: {
       name: "",
       businessName: "",
+      phone: "",
       email: "",
       password: "",
+      confirmPassword: "",
     },
   });
 
@@ -87,6 +97,7 @@ export default function SignupPage() {
         id: firebaseUser.uid,
         name: data.name,
         email: data.email,
+        phone: data.phone,
         role: 'owner',
         tenant_id: newTenantId,
         branch_ids: [branchDocRef.id],
@@ -117,24 +128,15 @@ export default function SignupPage() {
       batch.set(branchDocRef, newBranchDoc);
 
       await batch.commit().catch(serverError => {
-        // This is where we catch the permission error.
-        // We create a specific, contextual error to be surfaced to the dev overlay.
-        // Let's assume the user document creation is the most likely point of failure.
         const permissionError = new FirestorePermissionError({
-          path: userDocRef.path, // The path of the document we tried to write
-          operation: 'create', // The operation that failed
-          requestResourceData: newUserDoc, // The data we tried to send
+          path: userDocRef.path,
+          operation: 'create',
+          requestResourceData: newUserDoc,
         });
-
-        // Emit the error globally. This will be caught by FirebaseErrorListener.
         errorEmitter.emit('permission-error', permissionError);
-
-        // Re-throw the original error to stop execution and ensure the user
-        // knows the operation failed, even if the dev overlay doesn't show.
         throw serverError;
       });
 
-      // Set the newly created branch as active for the new user
       localStorage.setItem("active_branch_id", branchDocRef.id);
 
       toast({
@@ -142,13 +144,9 @@ export default function SignupPage() {
         description: `Selamat datang, ${data.name}! Bisnis Anda "${data.businessName}" telah dibuat.`,
       });
       
-      // The onAuthStateChanged listener will handle the redirect.
-      // We can also redirect manually if needed.
       router.push("/dashboard");
 
     } catch (error: any) {
-       // Only show a toast for generic auth errors, not for our custom permission error
-       // because the listener will handle that.
        if (!(error instanceof FirestorePermissionError) && firebaseUser) {
         toast({
             variant: "destructive",
@@ -226,13 +224,61 @@ export default function SignupPage() {
                 />
                 <FormField
                   control={form.control}
+                  name="phone"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Nomor Telepon</FormLabel>
+                      <FormControl>
+                        <Input type="tel" placeholder="cth. 081234567890" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
                   name="password"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Kata Sandi</FormLabel>
-                      <FormControl>
-                        <Input type="password" placeholder="••••••••" {...field} />
-                      </FormControl>
+                      <div className="relative">
+                        <FormControl>
+                          <Input type={showPassword ? "text" : "password"} placeholder="••••••••" {...field} />
+                        </FormControl>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2 text-muted-foreground"
+                          onClick={() => setShowPassword(!showPassword)}
+                        >
+                          {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                        </Button>
+                      </div>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="confirmPassword"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Konfirmasi Kata Sandi</FormLabel>
+                       <div className="relative">
+                        <FormControl>
+                          <Input type={showConfirmPassword ? "text" : "password"} placeholder="••••••••" {...field} />
+                        </FormControl>
+                         <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2 text-muted-foreground"
+                          onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                        >
+                          {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                        </Button>
+                      </div>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -251,7 +297,4 @@ export default function SignupPage() {
       </div>
     </main>
   );
-
-    
-
-
+}
