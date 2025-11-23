@@ -20,26 +20,42 @@ import React from "react";
 import { useAuth } from "@/contexts/auth-context";
 import { useBranch } from "@/contexts/branch-context";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
+import { Skeleton } from "./ui/skeleton";
 
 function BranchSwitcher() {
     const { availableBranches, activeBranch, setActiveBranch, isLoading } = useBranch();
 
-    if (isLoading || availableBranches.length <= 1) {
-        return null;
+    if (isLoading) {
+        return <Skeleton className="h-9 w-48" />;
+    }
+    
+    if (availableBranches.length <= 1) {
+        return (
+            <div className="flex items-center gap-2">
+                <Store className="h-5 w-5 text-muted-foreground" />
+                <div>
+                    <p className="font-semibold text-sm">{activeBranch?.name}</p>
+                    <p className="text-xs text-muted-foreground">{activeBranch?.location}</p>
+                </div>
+            </div>
+        )
     }
 
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <Button variant="outline" className="w-48 justify-between">
-                    <div className="flex items-center gap-2">
-                        <Store className="h-4 w-4" />
-                        <span className="truncate">{activeBranch?.name || "Pilih Cabang"}</span>
+                <Button variant="ghost" className="h-auto p-1">
+                     <div className="flex items-center gap-2">
+                        <Store className="h-5 w-5 text-muted-foreground" />
+                        <div>
+                            <p className="font-semibold text-sm text-left">{activeBranch?.name}</p>
+                            <p className="text-xs text-muted-foreground text-left">{activeBranch?.location}</p>
+                        </div>
                     </div>
-                    <ChevronsUpDown className="h-4 w-4 opacity-50" />
+                    <ChevronsUpDown className="h-4 w-4 opacity-50 ml-2" />
                 </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-48">
+            <DropdownMenuContent className="w-56">
                 <DropdownMenuLabel>Ganti Cabang</DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 {availableBranches.map((branch) => (
@@ -63,6 +79,7 @@ export function AppHeader() {
   const unreadCount = notifications.filter(n => !n.read).length;
 
   const getInitials = (name: string) => {
+    if (!name) return "";
     const names = name.split(" ");
     if (names.length > 1) {
       return names[0][0] + names[names.length - 1][0];
