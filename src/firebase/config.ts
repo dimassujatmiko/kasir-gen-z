@@ -1,8 +1,8 @@
 export const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  authDomain: "ningrat-bbae3.firebaseapp.com",
-  projectId: "ningrat-bbae3",
-  storageBucket: "ningrat-bbae3.appspot.com",
-  messagingSenderId: "599279895325",
-  appId: "1:599279895325:web:253457225b9009695d733c",
+  apiKey: "AIzaSyBtanw4IO7Aq6c23n9_uljXBVnXa9n5Iic",
+  authDomain: "studio-4504437334-70b89.firebaseapp.com",
+  projectId: "studio-4504437334-70b89",
+  storageBucket: "studio-4504437334-70b89.appspot.com",
+  messagingSenderId: "54539026198",
+  appId: "1:54539026198:web:de4c6828ffe33ce8fd1a37"
 };
