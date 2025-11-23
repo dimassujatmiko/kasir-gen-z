@@ -1,3 +1,4 @@
+
 "use client";
 
 import React from "react";
@@ -23,7 +24,7 @@ import { TableOrdersDialog } from "@/components/table-orders-dialog";
 import { ReceiptDialog } from "@/components/receipt-dialog";
 import { useBranch } from "@/hooks/use-branch";
 import { collection, query, where, onSnapshot, orderBy } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { useFirestore } from "@/firebase";
 import { Input } from "@/components/ui/input";
 import { Search } from "lucide-react";
 
@@ -56,6 +57,7 @@ export default function OrdersPage() {
   const [tables, setTables] = React.useState<TableType[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
   const [searchTerm, setSearchTerm] = React.useState("");
+  const db = useFirestore();
 
   React.useEffect(() => {
     if (!activeBranch) {
@@ -95,7 +97,7 @@ export default function OrdersPage() {
         unsubTables();
         unsubOrders();
     };
-  }, [activeBranch]);
+  }, [activeBranch, db]);
 
   const filteredOrders = React.useMemo(() => {
     if (!searchTerm) {
@@ -320,3 +322,5 @@ export default function OrdersPage() {
     </>
   );
 }
+
+    

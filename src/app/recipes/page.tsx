@@ -1,3 +1,4 @@
+
 "use client";
 
 import React from "react";
@@ -32,17 +33,17 @@ import type { Recipe, Ingredient } from "@/lib/types";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { collection, deleteDoc, doc, onSnapshot, query, where } from "firebase/firestore";
-import { db } from "@/lib/firebase";
 import { useBranch } from "@/hooks/use-branch";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EditRecipeDialog } from "@/components/edit-recipe-dialog";
-import { useUser } from "@/firebase";
+import { useUser, useFirestore } from "@/firebase";
 
 export default function RecipesPage() {
   const { user, isUserLoading: isAuthLoading } = useUser();
   const { activeBranch } = useBranch();
   const router = useRouter();
   const { toast } = useToast();
+  const db = useFirestore();
   
   const [recipes, setRecipes] = React.useState<Recipe[]>([]);
   const [ingredients, setIngredients] = React.useState<Ingredient[]>([]);
@@ -83,7 +84,7 @@ export default function RecipesPage() {
       unsubRecipes();
       unsubIngredients();
     };
-  }, [user, isAuthLoading]);
+  }, [user, isAuthLoading, db]);
 
   
   const getIngredientName = (ingredientId: string) => {
