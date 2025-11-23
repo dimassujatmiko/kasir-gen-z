@@ -145,7 +145,7 @@ service cloud.firestore {
     match /users/{userId} {
       allow get: if isOwner(userId);
       allow list: if false;
-      allow create: if isOwner(userId); // Simplified for signup
+      allow create: if request.auth.uid == request.resource.data.id;
       allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
       allow delete: if false;
     }
@@ -155,7 +155,7 @@ service cloud.firestore {
      *              can read and write branch data.
      * @path /branches/{branchId}
      * @allow (create) A user who is a member of tenant 't-123' creates a branch with `tenantId: 't-123'`.
-     * @allow (get) A user who is a member of tenant 't-123' reads a branch where `tenantId` is 't-123'.
+     * @allow (get) A user who is a member of tenant 't-12-3' reads a branch where `tenantId` is 't-123'.
      * @deny (update) A user who is NOT a member of tenant 't-123' tries to update a branch within that tenant.
      * @principle Restricts access to data based on the user's membership in the parent tenant.
      */
@@ -240,3 +240,5 @@ service cloud.firestore {
 
   }
 }
+
+    
