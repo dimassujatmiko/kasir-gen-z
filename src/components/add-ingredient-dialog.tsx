@@ -67,9 +67,9 @@ export function AddIngredientForm({ onOpenChange, onSuccess }: AddIngredientForm
       name: "",
       category: "",
       purchase_unit: "",
-      conversion_factor: undefined,
-      initial_purchase_quantity: undefined,
-      price_per_purchase_unit: undefined,
+      conversion_factor: "" as any,
+      initial_purchase_quantity: "" as any,
+      price_per_purchase_unit: "" as any,
       supplierId: "none",
       min_stock_alert: 10,
     }
