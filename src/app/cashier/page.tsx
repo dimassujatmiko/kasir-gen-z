@@ -36,7 +36,7 @@ import { formatCurrency } from "@/lib/utils";
 import { useAuth } from "@/contexts/auth-context";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useBranch } from "@/contexts/branch-context";
-import { collection, query, where, onSnapshot, addDoc, serverTimestamp } from "firebase/firestore";
+import { collection, query, where, onSnapshot, addDoc, serverTimestamp, orderBy } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Carousel, CarouselContent, CarouselItem } from "@/components/ui/carousel";
@@ -89,7 +89,7 @@ export default function CashierPage() {
     }));
 
     // Fetch Menu Categories
-    const categoriesQuery = query(collection(db, "menuCategories"), where("tenant_id", "==", user.tenant_id), "name");
+    const categoriesQuery = query(collection(db, "menuCategories"), where("tenant_id", "==", user.tenant_id), orderBy("name"));
     unsubs.push(onSnapshot(categoriesQuery, snapshot => {
       setMenuCategories(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuCategory)));
     }));
@@ -392,16 +392,15 @@ export default function CashierPage() {
           </div>
           
           {/* Desktop Category Filter */}
-          <div className="overflow-hidden hidden md:block pt-4">
+          <div className="hidden md:block pt-4">
             <Carousel
               opts={{
                 align: "start",
-                dragFree: true,
               }}
               className="w-full"
             >
-              <CarouselContent className="flex-nowrap gap-2">
-                <CarouselItem className="basis-auto">
+              <CarouselContent className="-ml-1">
+                <CarouselItem className="pl-1 basis-auto">
                   <Button
                     variant={!selectedCategory ? 'default' : 'outline'}
                     onClick={() => setSelectedCategory(null)}
@@ -410,7 +409,7 @@ export default function CashierPage() {
                   </Button>
                 </CarouselItem>
                 {menuCategories.map((category) => (
-                  <CarouselItem key={category.id} className="basis-auto">
+                  <CarouselItem key={category.id} className="pl-1 basis-auto">
                     <Button
                       variant={selectedCategory === category.name ? 'default' : 'outline'}
                       onClick={() => setSelectedCategory(category.name)}
@@ -426,14 +425,14 @@ export default function CashierPage() {
           <Separator className="mt-4" />
         </div>
 
-        <ScrollArea className="flex-1 pr-2 md:pr-4">
+        <ScrollArea className="flex-1 -mr-4 pr-4">
           <div className="space-y-6 mt-4">
               {isLoading ? (
                 <div className="space-y-6">
                   {Array.from({ length: 2 }).map((_, i) => (
                     <div key={i}>
                       <Skeleton className="h-8 w-1/3 mb-4" />
-                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
                         {Array.from({ length: 4 }).map((_, j) => (
                           <Card key={j}>
                             <Skeleton className="h-32 w-full" />
@@ -450,7 +449,7 @@ export default function CashierPage() {
               ) : displayedCategories.map((category) => (
               <div key={category.id}>
                   <h2 className="text-2xl font-semibold font-headline mb-4">{category.name}</h2>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div className="grid grid-cols-2 gap-4 md:grid-cols-2 lg:grid-cols-4">
                   {filteredMenuItems
                       .filter((item) => item.category === category.name)
                       .map((item) => (
@@ -512,3 +511,4 @@ export default function CashierPage() {
     </div>
   );
 }
+
