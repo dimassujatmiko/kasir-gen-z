@@ -6,6 +6,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { PlusCircle } from "lucide-react";
+import { collection, writeBatch, serverTimestamp, query, where, onSnapshot } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -35,8 +37,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { IngredientCategory } from "@/lib/types";
+import { IngredientCategory, Supplier } from "@/lib/types";
 import { useBranch } from "@/contexts/branch-context";
+import { useAuth } from "@/contexts/auth-context";
 
 const addIngredientSchema = z.object({
   name: z.string().min(1, "Name is required"),
@@ -46,6 +49,8 @@ const addIngredientSchema = z.object({
   conversion_factor: z.coerce.number().positive("Conversion must be a positive number"),
   initial_purchase_quantity: z.coerce.number().positive("Initial quantity must be a positive number."),
   total_purchase_price: z.coerce.number().positive("Total price must be a positive number."),
+  supplierId: z.string().min(1, "Supplier is required"),
+  min_stock_alert: z.coerce.number().min(0, "Min stock must be 0 or more"),
 });
 
 type AddIngredientFormValues = z.infer<typeof addIngredientSchema>;
@@ -53,13 +58,16 @@ type AddIngredientFormValues = z.infer<typeof addIngredientSchema>;
 interface AddIngredientDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onSuccess?: () => void;
 }
 
-export function AddIngredientDialog({ open, onOpenChange }: AddIngredientDialogProps) {
+export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngredientDialogProps) {
   const { toast } = useToast();
+  const { user } = useAuth();
   const { activeBranch } = useBranch();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [categories, setCategories] = React.useState<IngredientCategory[]>([]);
+  const [suppliers, setSuppliers] = React.useState<Supplier[]>([]);
   
   const form = useForm<AddIngredientFormValues>({
     resolver: zodResolver(addIngredientSchema),
@@ -70,62 +78,107 @@ export function AddIngredientDialog({ open, onOpenChange }: AddIngredientDialogP
       conversion_factor: undefined,
       initial_purchase_quantity: undefined,
       total_purchase_price: undefined,
+      supplierId: "",
+      min_stock_alert: 10,
     }
   });
 
+  React.useEffect(() => {
+    if (!user?.tenant_id) return;
+
+    const catQuery = query(collection(db, "ingredientCategories"), where("tenant_id", "==", user.tenant_id));
+    const supQuery = query(collection(db, "suppliers"), where("tenant_id", "==", user.tenant_id));
+
+    const unsubCategories = onSnapshot(catQuery, (snapshot) => {
+      setCategories(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as IngredientCategory)));
+    });
+    
+    const unsubSuppliers = onSnapshot(supQuery, (snapshot) => {
+      setSuppliers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Supplier)));
+    });
+
+    return () => {
+      unsubCategories();
+      unsubSuppliers();
+    };
+  }, [user?.tenant_id]);
+
+
   const onSubmit = async (data: AddIngredientFormValues) => {
-    if (!activeBranch) {
-        toast({ variant: "destructive", title: "No active branch selected."});
+    if (!activeBranch || !user) {
+        toast({ variant: "destructive", title: "No active branch or user session."});
         return;
     }
     setIsSubmitting(true);
     
-    // Calculate initial stock in usage units
-    const initialStock = data.initial_purchase_quantity * data.conversion_factor;
-    // Calculate cost per usage unit (HPP)
-    const costPerUsageUnit = data.total_purchase_price / initialStock;
+    try {
+      const batch = writeBatch(db);
 
-    const newIngredient = {
-        id: `ing-${Date.now()}`,
-        branch_id: activeBranch.id,
-        name: data.name,
-        category: data.category,
-        stock: initialStock,
-        usage_unit: data.usage_unit,
-        purchase_unit: data.purchase_unit,
-        conversion_factor: data.conversion_factor,
-        cost_per_unit: costPerUsageUnit,
-        last_purchase_price: data.total_purchase_price,
-        // Other fields like supplierId, min_stock_alert would be set here too
-        supplierId: 'sup-1', // Placeholder
-        min_stock_alert: 100, // Placeholder
-    };
+      // Calculate initial stock in usage units
+      const initialStock = data.initial_purchase_quantity * data.conversion_factor;
+      // Calculate cost per usage unit (HPP)
+      const costPerUsageUnit = data.total_purchase_price / initialStock;
 
-    // In a real app, you would save this to your database.
-    console.log("Adding ingredient:", newIngredient);
-    
-    // Also create an expense record
-    const newExpense = {
-        id: `exp-${Date.now()}`,
-        date: new Date(),
-        category: 'Pembelian Bahan Baku',
-        description: `Pembelian awal: ${data.initial_purchase_quantity} ${data.purchase_unit} ${data.name}`,
-        amount: data.total_purchase_price,
-        branch_id: activeBranch.id,
-        tenant_id: 'tenant-1' // Placeholder
-    };
-    console.log("Creating expense from new ingredient:", newExpense);
+      // 1. Create the ingredient document
+      const ingredientRef = collection(db, "ingredients");
+      batch.set(ingredientRef.doc(), {
+          branch_id: activeBranch.id,
+          tenant_id: user.tenant_id,
+          name: data.name,
+          category: data.category,
+          stock: initialStock,
+          usage_unit: data.usage_unit,
+          purchase_unit: data.purchase_unit,
+          conversion_factor: data.conversion_factor,
+          cost_per_unit: costPerUsageUnit,
+          last_purchase_price: data.total_purchase_price,
+          supplierId: data.supplierId,
+          min_stock_alert: data.min_stock_alert,
+          createdAt: serverTimestamp(),
+      });
 
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    toast({
-      title: "Ingredient Added",
-      description: `${data.name} has been added and the expense has been recorded.`,
-    });
-    setIsSubmitting(false);
-    onOpenChange(false);
-    form.reset();
+      // 2. Create an expense record
+      const expenseRef = collection(db, "expenses");
+      batch.set(expenseRef.doc(), {
+          date: new Date(),
+          category: 'Pembelian Bahan Baku',
+          description: `Pembelian awal: ${data.initial_purchase_quantity} ${data.purchase_unit} ${data.name}`,
+          amount: data.total_purchase_price,
+          branch_id: activeBranch.id,
+          tenant_id: user.tenant_id,
+          createdAt: serverTimestamp(),
+      });
+
+      // 3. Create a stock movement record
+      const stockMovementRef = collection(db, "stockMovements");
+      batch.set(stockMovementRef.doc(), {
+          ingredientId: ingredientRef.doc().id,
+          userId: user.id,
+          type: 'stock-in',
+          quantity: initialStock,
+          notes: 'Initial stock purchase',
+          createdAt: serverTimestamp(),
+          branch_id: activeBranch.id,
+          tenant_id: user.tenant_id,
+      });
+
+      await batch.commit();
+      
+      toast({
+        title: "Ingredient Added",
+        description: `${data.name} has been added and the expense has been recorded.`,
+      });
+
+      onSuccess?.();
+      onOpenChange(false);
+      form.reset();
+
+    } catch (error) {
+      console.error("Error adding ingredient:", error);
+      toast({ variant: "destructive", title: "Error", description: "Failed to add ingredient." });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -165,10 +218,10 @@ export function AddIngredientDialog({ open, onOpenChange }: AddIngredientDialogP
               render={({ field }) => (
                   <FormItem>
                   <FormLabel>Category</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <Select onValueChange={field.onChange} defaultValue={field.value} disabled={categories.length === 0}>
                       <FormControl>
                       <SelectTrigger>
-                          <SelectValue placeholder="Select a category" />
+                          <SelectValue placeholder={categories.length > 0 ? "Select a category" : "Please add a category first"} />
                       </SelectTrigger>
                       </FormControl>
                       <SelectContent>
@@ -272,6 +325,45 @@ export function AddIngredientDialog({ open, onOpenChange }: AddIngredientDialogP
                 />
             </div>
 
+            <FormField
+              control={form.control}
+              name="supplierId"
+              render={({ field }) => (
+                  <FormItem>
+                  <FormLabel>Supplier</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value} disabled={suppliers.length === 0}>
+                      <FormControl>
+                      <SelectTrigger>
+                          <SelectValue placeholder={suppliers.length > 0 ? "Select a supplier" : "Please add a supplier first"} />
+                      </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                      {suppliers.map((sup) => (
+                          <SelectItem key={sup.id} value={sup.id}>
+                          {sup.name}
+                          </SelectItem>
+                      ))}
+                      </SelectContent>
+                  </Select>
+                  <FormMessage />
+                  </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="min_stock_alert"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Minimum Stock Alert</FormLabel>
+                  <FormControl>
+                    <Input type="number" placeholder="e.g. 100" {...field} />
+                  </FormControl>
+                  <FormDescription>Receive a warning when stock drops to this level (in usage units).</FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
             <DialogFooter className="pt-4">
                 <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
