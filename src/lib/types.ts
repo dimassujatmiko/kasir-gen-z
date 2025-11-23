@@ -30,6 +30,7 @@ export interface Branch {
     name: string;
     location: string;
     receipt_size?: '58mm' | '80mm';
+    logoUrl?: string;
 }
 
 export interface MenuCategory {
