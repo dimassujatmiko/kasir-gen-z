@@ -90,7 +90,7 @@ function OrderCard({ order, onStatusChange, tables, menuItems }: { order: Order,
         {order.items.map((item, index) => {
             const menuItem = menuItems.find(mi => mi.id === item.menuItemId);
             return (
-                <div key={item.id}>
+                <div key={`${item.menuItemId}-${index}`}>
                     <div className="flex justify-between items-center text-lg">
                         <p className="font-semibold">{menuItem?.name || "Item Tidak Dikenal"}</p>
                         <p className="font-bold">x{item.quantity}</p>
