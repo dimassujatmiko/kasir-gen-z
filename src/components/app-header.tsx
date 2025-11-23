@@ -75,7 +75,7 @@ export function AppHeader() {
   }
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 px-4 sm:px-6">
+    <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background/75 px-4 backdrop-blur-lg sm:px-6">
       <SidebarTrigger />
 
       <BranchSwitcher />
@@ -85,7 +85,7 @@ export function AppHeader() {
       <Button
         variant="outline"
         size="icon"
-        className="rounded-full w-9 h-9"
+        className="h-9 w-9 rounded-full"
         onClick={() => setTheme(theme === "light" ? "dark" : "light")}
       >
         <Sun className="h-5 w-5 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
@@ -95,11 +95,11 @@ export function AppHeader() {
       
       <Popover onOpenChange={(open) => { if(!open) markAsRead() }}>
         <PopoverTrigger asChild>
-          <Button variant="outline" size="icon" className="overflow-visible rounded-full w-9 h-9 relative">
+          <Button variant="outline" size="icon" className="relative h-9 w-9 overflow-visible rounded-full">
             {unreadCount > 0 && (
-              <span className="absolute -top-1 -right-1 flex h-3 w-3">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-destructive opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-3 w-3 bg-destructive"></span>
+              <span className="absolute -right-1 -top-1 flex h-3 w-3">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-destructive opacity-75"></span>
+                <span className="relative inline-flex h-3 w-3 rounded-full bg-destructive"></span>
               </span>
             )}
             <Bell className="h-5 w-5" />
@@ -127,7 +127,7 @@ export function AppHeader() {
                   </div>
                 </div>
               )) : (
-                <p className="text-sm text-muted-foreground text-center py-4">Tidak ada notifikasi baru</p>
+                <p className="py-4 text-center text-sm text-muted-foreground">Tidak ada notifikasi baru</p>
               )}
             </div>
           </div>
@@ -136,7 +136,7 @@ export function AppHeader() {
       
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" className="rounded-full w-9 h-9">
+          <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full">
             <Avatar className="h-9 w-9">
                 <AvatarImage src={user.avatarUrl} alt={user.name} />
                 <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
@@ -163,5 +163,3 @@ export function AppHeader() {
     </header>
   );
 }
-
-    
