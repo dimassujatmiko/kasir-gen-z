@@ -168,7 +168,7 @@ export default function KitchenDisplayPage() {
   }
 
   return (
-    <main className="p-4 sm:p-6 lg:p-8">
+    <main className="p-2 sm:p-4 lg:p-6">
         <div className="absolute top-4 right-4">
             <Button
                 variant="outline"
@@ -180,8 +180,8 @@ export default function KitchenDisplayPage() {
                 <span className="sr-only">Ganti tema</span>
             </Button>
         </div>
-      <div className="mb-6 text-center">
-        <h1 className="text-4xl font-bold tracking-tight font-headline">
+      <div className="mb-4 text-center">
+        <h1 className="text-3xl font-bold tracking-tight font-headline">
           Tampilan Dapur
         </h1>
         <p className="text-muted-foreground">
@@ -189,7 +189,7 @@ export default function KitchenDisplayPage() {
         </p>
       </div>
 
-       <div className="flex justify-center mb-6">
+       <div className="flex justify-center mb-4">
         <Tabs value={filter} onValueChange={(value) => setFilter(value as OrderStatus | 'all')} className="w-auto">
           <TabsList>
             <TabsTrigger value="all">Semua</TabsTrigger>
@@ -200,7 +200,7 @@ export default function KitchenDisplayPage() {
       </div>
 
       {filteredOrders.length > 0 ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
             {filteredOrders.map(order => (
                 <OrderCard key={order.id} order={order} onStatusChange={handleStatusChange} tables={tables} menuItems={menuItems} />
             ))}

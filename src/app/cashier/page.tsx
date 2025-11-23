@@ -206,10 +206,10 @@ export default function CashierPage() {
   }
 
   return (
-    <div className="grid md:grid-cols-3 gap-8">
+    <div className="grid md:grid-cols-3 gap-4">
       {/* Menu Items Column */}
-      <div className="md:col-span-2 space-y-6">
-        <div className="flex items-center gap-4">
+      <div className="md:col-span-2 space-y-4">
+        <div className="flex items-center gap-2">
             <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                 <Input
@@ -235,7 +235,7 @@ export default function CashierPage() {
         </div>
 
         <ScrollArea className="h-[calc(100vh-12rem)] pr-4">
-          <div className="space-y-8">
+          <div className="space-y-6">
               {displayedCategories.map((category) => (
               <div key={category.id}>
                   <h2 className="text-2xl font-semibold font-headline mb-4">{category.name}</h2>
