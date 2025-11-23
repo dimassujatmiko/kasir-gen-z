@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import * as React from "react";
@@ -16,14 +17,13 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
-import { useAuth } from "@/contexts/auth-context";
 import { cn, formatCurrency } from "@/lib/utils";
 import { OrderStatus, type Table, type Order, type MenuItem } from "@/lib/types";
 import { TableOrdersDialog } from "@/components/table-orders-dialog";
-import { useBranch } from "@/contexts/branch-context";
+import { useBranch } from "@/hooks/use-branch";
 import { isToday, subDays, format, eachDayOfInterval } from "date-fns";
 import { collection, query, where, onSnapshot } from "firebase/firestore";
-import { useFirestore } from "@/firebase";
+import { useFirestore, useUser } from "@/firebase";
 
 const chartConfig = {
   sales: {
@@ -41,7 +41,7 @@ const statusColor: Record<OrderStatus | 'empty', string> = {
 }
 
 export default function DashboardPage() {
-  const { user } = useAuth();
+  const { user } = useUser();
   const db = useFirestore();
   const { activeBranch } = useBranch();
   const [selectedTable, setSelectedTable] = React.useState<Table | null>(null);
@@ -157,7 +157,7 @@ export default function DashboardPage() {
       <div className="flex items-center justify-between space-y-2">
         <div>
           <h1 className="text-3xl font-bold tracking-tight font-headline">
-            Selamat Datang, {user?.name.split(' ')[0]}!
+            Selamat Datang, {user?.displayName?.split(' ')[0]}!
           </h1>
           <p className="text-muted-foreground">
             Berikut adalah ringkasan performa coffee shop Anda.

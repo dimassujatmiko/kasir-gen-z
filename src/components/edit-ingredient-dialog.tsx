@@ -6,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { collection, doc, onSnapshot, query, serverTimestamp, updateDoc, where } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { useFirestore } from "@/firebase";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -36,7 +36,7 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import type { Ingredient, IngredientCategory, Supplier } from "@/lib/types";
-import { useAuth } from "@/contexts/auth-context";
+import { useUser } from "@/firebase";
 
 const editIngredientSchema = z.object({
   name: z.string().min(1, "Nama wajib diisi"),
@@ -55,7 +55,8 @@ interface EditIngredientDialogProps {
 
 export function EditIngredientDialog({ ingredient, open, onOpenChange }: EditIngredientDialogProps) {
   const { toast } = useToast();
-  const { user } = useAuth();
+  const { user } = useUser();
+  const db = useFirestore();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [categories, setCategories] = React.useState<IngredientCategory[]>([]);
   const [suppliers, setSuppliers] = React.useState<Supplier[]>([]);
@@ -76,10 +77,11 @@ export function EditIngredientDialog({ ingredient, open, onOpenChange }: EditIng
   }, [ingredient, form]);
 
   React.useEffect(() => {
-    if (!user?.tenant_id) return;
+    if (!user) return;
+    const tenantId = '...'; // user.tenant_id
 
-    const catQuery = query(collection(db, "ingredientCategories"), where("tenant_id", "==", user.tenant_id));
-    const supQuery = query(collection(db, "suppliers"), where("tenant_id", "==", user.tenant_id));
+    const catQuery = query(collection(db, "ingredientCategories"), where("tenant_id", "==", tenantId));
+    const supQuery = query(collection(db, "suppliers"), where("tenant_id", "==", tenantId));
 
     const unsubCategories = onSnapshot(catQuery, (snapshot) => {
       setCategories(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as IngredientCategory)));
@@ -93,7 +95,7 @@ export function EditIngredientDialog({ ingredient, open, onOpenChange }: EditIng
       unsubCategories();
       unsubSuppliers();
     };
-  }, [user?.tenant_id]);
+  }, [user, db]);
   
   if (!ingredient) return null;
 

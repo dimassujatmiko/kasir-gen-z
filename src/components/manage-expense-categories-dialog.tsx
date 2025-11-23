@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React from "react";
@@ -28,7 +29,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ExpenseCategory } from "@/lib/types";
-import { AddExpenseCategoryDialog } from "./add-expense-category-dialog";
+import { AddExpenseCategoryDialog } from "../app/add-expense-category-dialog";
 import { ConfirmationDialog } from "./ui/confirmation-dialog";
 import { useToast } from "@/hooks/use-toast";
 

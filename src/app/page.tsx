@@ -18,9 +18,10 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { useAuth } from "@/contexts/auth-context";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
+import { initiateEmailSignIn } from "@/firebase";
+import { useUser, useAuth } from "@/firebase/provider";
 
 const loginSchema = z.object({
   email: z.string().email({ message: "Silakan masukkan alamat email yang valid." }),
@@ -30,7 +31,8 @@ const loginSchema = z.object({
 type LoginFormValues = z.infer<typeof loginSchema>;
 
 export default function LoginPage() {
-  const { login, user } = useAuth();
+  const auth = useAuth();
+  const { user } = useUser();
   const router = useRouter();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = React.useState(false);
@@ -52,8 +54,7 @@ export default function LoginPage() {
   const onSubmit = async (data: LoginFormValues) => {
     setIsLoading(true);
     try {
-      await login(data.email, data.password);
-      router.push("/dashboard");
+      initiateEmailSignIn(auth, data.email, data.password);
     } catch (error) {
       toast({
         variant: "destructive",
@@ -130,8 +131,3 @@ export default function LoginPage() {
     </main>
   );
 }
-
-    
-
-    
-    

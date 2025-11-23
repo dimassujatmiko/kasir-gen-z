@@ -18,9 +18,10 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { useAuth } from "@/contexts/auth-context";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
+import { useUser, useAuth } from "@/firebase/provider";
+import { createUserWithEmailAndPassword } from "firebase/auth";
 
 const signupSchema = z.object({
   name: z.string().min(1, { message: "Nama wajib diisi." }),
@@ -33,7 +34,8 @@ const signupSchema = z.object({
 type SignupFormValues = z.infer<typeof signupSchema>;
 
 export default function SignupPage() {
-  const { signup, user } = useAuth();
+  const auth = useAuth();
+  const { user } = useUser();
   const router = useRouter();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = React.useState(false);
@@ -58,10 +60,13 @@ export default function SignupPage() {
   const onSubmit = async (data: SignupFormValues) => {
     setIsLoading(true);
     try {
-      if (!signup) {
-        throw new Error("Fungsi pendaftaran tidak tersedia.");
-      }
-      await signup(data.name, data.businessName, data.email, data.phone, data.password);
+      // This is a simplified signup flow. In a real app, you'd have more complex logic,
+      // especially for handling tenants, branches, and roles.
+      await createUserWithEmailAndPassword(auth, data.email, data.password);
+      
+      // The onAuthStateChanged listener in the provider will handle fetching user profile
+      // and redirecting.
+      
       router.push("/dashboard");
       toast({
         title: "Akun Dibuat!",
@@ -173,8 +178,3 @@ export default function SignupPage() {
     </main>
   );
 }
-
-    
-
-    
-    

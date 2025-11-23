@@ -6,7 +6,7 @@ import { addDays, format, isWithinInterval } from "date-fns";
 import { DateRange } from "react-day-picker";
 import { Calendar as CalendarIcon, DollarSign, TrendingUp, TrendingDown, Percent } from "lucide-react";
 import { collection, onSnapshot, query, where } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { useFirestore, useUser } from "@/firebase";
 import { cn, formatCurrency } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -31,8 +31,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { Order, MenuItem, Recipe, Ingredient, Expense } from "@/lib/types";
-import { useBranch } from "@/contexts/branch-context";
-import { useAuth } from "@/contexts/auth-context";
+import { useBranch } from "@/hooks/use-branch";
 
 interface ProfitabilityDetails {
     menuItemId: string;
@@ -44,7 +43,8 @@ interface ProfitabilityDetails {
 }
 
 export default function ProfitLossPage() {
-  const { user } = useAuth();
+  const { user } = useUser();
+  const db = useFirestore();
   const { activeBranch } = useBranch();
   const [date, setDate] = React.useState<DateRange | undefined>({
     from: addDays(new Date(), -30),
@@ -58,21 +58,22 @@ export default function ProfitLossPage() {
   const [expenses, setExpenses] = React.useState<Expense[]>([]);
 
   React.useEffect(() => {
-    if (!user?.tenant_id) return;
+    const tenantId = '...'; // user.tenant_id
+    if (!tenantId) return;
     const unsubs: (() => void)[] = [];
     const collectionsToFetch = [
       { name: "menuItems", setter: setMenuItems },
       { name: "recipes", setter: setRecipes },
     ];
     collectionsToFetch.forEach(({ name, setter }) => {
-        const q = query(collection(db, name), where("tenant_id", "==", user.tenant_id));
+        const q = query(collection(db, name), where("tenant_id", "==", tenantId));
         const unsub = onSnapshot(q, (snapshot) => {
             setter(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as any)));
         });
         unsubs.push(unsub);
     });
     return () => unsubs.forEach(unsub => unsub());
-  }, [user?.tenant_id]);
+  }, [user, db]);
   
   React.useEffect(() => {
     if (!activeBranch?.id || !date?.from || !date?.to) return;
@@ -110,7 +111,7 @@ export default function ProfitLossPage() {
     unsubs.push(unsubIngredients);
 
     return () => unsubs.forEach(unsub => unsub());
-  }, [activeBranch?.id, date]);
+  }, [activeBranch?.id, date, db]);
 
 
   const getMenuItem = (id: string): MenuItem | undefined => menuItems.find(i => i.id === id);

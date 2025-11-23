@@ -6,7 +6,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { doc, updateDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -34,9 +33,10 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { User, UserRole } from "@/lib/types";
-import { useBranch } from "@/contexts/branch-context";
+import { useBranch } from "@/hooks/use-branch";
 import { Checkbox } from "./ui/checkbox";
 import { roles } from "./invite-user-dialog";
+import { useFirestore } from "@/firebase";
 
 const editUserSchema = z.object({
   role: z.enum(["admin", "hr", "kasir", "barista", "waiter"], {
@@ -58,6 +58,7 @@ export function EditUserDialog({ userToEdit, open, onOpenChange, onUserUpdate }:
   const { toast } = useToast();
   const { availableBranches } = useBranch();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const db = useFirestore();
   
   const form = useForm<EditUserFormValues>({
     resolver: zodResolver(editUserSchema),
@@ -208,4 +209,3 @@ export function EditUserDialog({ userToEdit, open, onOpenChange, onUserUpdate }:
     </Dialog>
   );
 }
-    

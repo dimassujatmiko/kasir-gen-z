@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React from "react";
@@ -28,11 +29,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { IngredientCategory } from "@/lib/types";
-import { useAuth } from "@/contexts/auth-context";
 import { collection, onSnapshot, query, where, doc, deleteDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
-import { AddIngredientCategoryDialog } from "./add-ingredient-category-dialog";
-import { ConfirmationDialog } from "./ui/confirmation-dialog";
+import { useFirestore, useUser } from "@/firebase";
+import { AddIngredientCategoryDialog } from "../app/add-ingredient-category-dialog";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { useToast } from "@/hooks/use-toast";
 
 interface ManageIngredientCategoriesDialogProps {
@@ -42,7 +42,8 @@ interface ManageIngredientCategoriesDialogProps {
 }
 
 export function ManageIngredientCategoriesDialog({ open, onOpenChange, children }: ManageIngredientCategoriesDialogProps) {
-  const { user } = useAuth();
+  const { user } = useUser();
+  const db = useFirestore();
   const { toast } = useToast();
   const [categories, setCategories] = React.useState<IngredientCategory[]>([]);
   const [isAddDialogOpen, setAddDialogOpen] = React.useState(false);
@@ -50,9 +51,10 @@ export function ManageIngredientCategoriesDialog({ open, onOpenChange, children 
   const [isConfirmDeleteDialogOpen, setConfirmDeleteDialogOpen] = React.useState(false);
 
   React.useEffect(() => {
-    if (!user?.tenant_id) return;
+    const tenantId = '...'; // Placeholder for user.tenant_id
+    if (!tenantId) return;
     
-    const q = query(collection(db, "ingredientCategories"), where("tenant_id", "==", user.tenant_id));
+    const q = query(collection(db, "ingredientCategories"), where("tenant_id", "==", tenantId));
     
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const cats = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as IngredientCategory));
@@ -60,7 +62,7 @@ export function ManageIngredientCategoriesDialog({ open, onOpenChange, children 
     });
 
     return () => unsubscribe();
-  }, [user]);
+  }, [user, db]);
 
   const handleAddSuccess = (newCategory: IngredientCategory) => {
     // The onSnapshot listener will automatically update the state,

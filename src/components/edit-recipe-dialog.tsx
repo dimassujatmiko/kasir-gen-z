@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import * as React from "react";
@@ -227,4 +228,9 @@ export function EditRecipeDialog({ recipe, open, onOpenChange }: EditRecipeDialo
                         {isSubmitting ? "Menyimpan..." : "Simpan Perubahan"}
                         </Button>
                     </DialogFooter>
-                </form
+                </form>
+            </Form>
+        </DialogContent>
+    </Dialog>
+  );
+}

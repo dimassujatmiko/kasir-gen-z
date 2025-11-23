@@ -30,12 +30,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { Order } from "@/lib/types";
-import { useBranch } from "@/contexts/branch-context";
+import { useBranch } from "@/hooks/use-branch";
 import { collection, onSnapshot, query, where, orderBy } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { useFirestore } from "@/firebase";
 
 export default function TaxServicePage() {
   const { activeBranch } = useBranch();
+  const db = useFirestore();
   const [date, setDate] = React.useState<DateRange | undefined>({
     from: addDays(new Date(), -30),
     to: new Date(),
@@ -70,7 +71,7 @@ export default function TaxServicePage() {
     });
 
     return () => unsubscribe();
-  }, [activeBranch?.id, date]);
+  }, [activeBranch?.id, date, db]);
 
 
   const reportData = React.useMemo(() => {

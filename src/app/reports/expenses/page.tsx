@@ -24,12 +24,13 @@ import { Badge } from "@/components/ui/badge";
 import { ManageExpenseCategoriesDialog } from "@/components/manage-expense-categories-dialog";
 import { AddExpenseDialog } from "@/components/add-expense-dialog";
 import type { Expense } from "@/lib/types";
-import { useBranch } from "@/contexts/branch-context";
+import { useBranch } from "@/hooks/use-branch";
 import { collection, onSnapshot, query, where, orderBy } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { useFirestore } from "@/firebase";
 
 export default function ExpensesPage() {
   const { activeBranch } = useBranch();
+  const db = useFirestore();
   const [isCategoriesDialogOpen, setCategoriesDialogOpen] = React.useState(false);
   const [isAddExpenseDialogOpen, setAddExpenseDialogOpen] = React.useState(false);
   const [expenses, setExpenses] = React.useState<Expense[]>([]);
@@ -63,7 +64,7 @@ export default function ExpensesPage() {
     });
 
     return () => unsubscribe();
-  }, [activeBranch?.id]);
+  }, [activeBranch?.id, db]);
 
 
   const handleAddExpense = (newExpense: Expense) => {

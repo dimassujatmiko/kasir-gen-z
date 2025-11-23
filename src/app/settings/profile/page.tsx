@@ -27,8 +27,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { updatePassword, EmailAuthProvider, reauthenticateWithCredential } from "firebase/auth";
-import { useAuth as useFirebaseAuth, useUser } from "@/firebase";
-import { useAuth } from "@/contexts/auth-context";
+import { useAuth, useUser } from "@/firebase/provider";
 
 const profileSchema = z.object({
   name: z.string().min(1, { message: "Nama tidak boleh kosong." }),
@@ -48,16 +47,16 @@ type ProfileFormValues = z.infer<typeof profileSchema>;
 type PasswordFormValues = z.infer<typeof passwordSchema>;
 
 export default function ProfilePage() {
-  const { user, isLoading: isAuthLoading } = useAuth();
+  const { user, isUserLoading: isAuthLoading } = useUser();
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [isPasswordSubmitting, setIsPasswordSubmitting] = React.useState(false);
-  const auth = useFirebaseAuth();
+  const auth = useAuth();
 
   const profileForm = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
     values: {
-      name: user?.name || "",
+      name: user?.displayName || "",
     },
   });
   
@@ -71,7 +70,7 @@ export default function ProfilePage() {
   });
 
 
-  const getInitials = (name: string) => {
+  const getInitials = (name: string | null | undefined) => {
     if (!name) return "";
     const names = name.split(" ");
     if (names.length > 1) {
@@ -195,8 +194,8 @@ export default function ProfilePage() {
                 <CardContent className="space-y-4">
                     <div className="flex flex-col items-center gap-4">
                         <Avatar className="h-32 w-32">
-                            <AvatarImage src={user.avatarUrl} alt={user.name} />
-                            <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
+                            <AvatarImage src={user.photoURL ?? undefined} alt={user.displayName ?? ''} />
+                            <AvatarFallback>{getInitials(user.displayName)}</AvatarFallback>
                         </Avatar>
                         <Button type="button" variant="outline" disabled>
                             Unggah Foto Baru
@@ -229,7 +228,7 @@ export default function ProfilePage() {
                                 <FormItem>
                                     <FormLabel>Alamat Email</FormLabel>
                                     <FormControl>
-                                        <Input value={user.email} disabled />
+                                        <Input value={user.email ?? ''} disabled />
                                     </FormControl>
                                     <p className="text-xs text-muted-foreground pt-1">
                                         Alamat email tidak dapat diubah.
@@ -238,7 +237,7 @@ export default function ProfilePage() {
                                 <FormItem>
                                     <FormLabel>Nomor Telepon</FormLabel>
                                     <FormControl>
-                                        <Input value={user.phone || "Tidak tersedia"} disabled />
+                                        <Input value={user.phoneNumber || "Tidak tersedia"} disabled />
                                     </FormControl>
                                 </FormItem>
                             </CardContent>

@@ -13,7 +13,7 @@ import {
 import type { Table } from '@/lib/types';
 import { Button } from './ui/button';
 import { Download } from 'lucide-react';
-import { useAuth } from '@/contexts/auth-context';
+import { useUser } from '@/firebase';
 
 interface QrCodeDialogProps {
   table: Table | null;
@@ -22,7 +22,7 @@ interface QrCodeDialogProps {
 }
 
 export function QrCodeDialog({ table, open, onOpenChange }: QrCodeDialogProps) {
-  const { user } = useAuth();
+  const { user } = useUser();
   const [qrUrl, setQrUrl] = React.useState("");
 
   React.useEffect(() => {

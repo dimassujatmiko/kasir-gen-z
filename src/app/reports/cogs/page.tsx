@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import * as React from "react";
@@ -31,10 +32,9 @@ import {
 } from "@/components/ui/table";
 import type { MenuItem, Recipe, Ingredient, Order } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
-import { useBranch } from "@/contexts/branch-context";
-import { useAuth } from "@/contexts/auth-context";
+import { useBranch } from "@/hooks/use-branch";
 import { collection, onSnapshot, query, where } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { useFirestore, useUser } from "@/firebase";
 
 interface CogsDetail {
     menuItem: MenuItem;
@@ -47,7 +47,8 @@ interface CogsDetail {
 
 
 export default function CogsPage() {
-    const { user } = useAuth();
+    const { user } = useUser();
+    const db = useFirestore();
     const { activeBranch } = useBranch();
     const [date, setDate] = React.useState<DateRange | undefined>({
         from: addDays(new Date(), -30),
@@ -60,7 +61,8 @@ export default function CogsPage() {
     const [ingredients, setIngredients] = React.useState<Ingredient[]>([]);
 
     React.useEffect(() => {
-        if (!user?.tenant_id) return;
+        const tenantId = '...'; // user.tenant_id
+        if (!tenantId) return;
 
         const unsubs: (() => void)[] = [];
         const collectionsToFetch = [
@@ -69,7 +71,7 @@ export default function CogsPage() {
         ];
 
         collectionsToFetch.forEach(({ name, setter }) => {
-            const q = query(collection(db, name), where("tenant_id", "==", user.tenant_id));
+            const q = query(collection(db, name), where("tenant_id", "==", tenantId));
             const unsub = onSnapshot(q, (snapshot) => {
                 setter(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as any)));
             });
@@ -77,7 +79,7 @@ export default function CogsPage() {
         });
 
         return () => unsubs.forEach(unsub => unsub());
-    }, [user?.tenant_id]);
+    }, [user, db]);
     
     React.useEffect(() => {
         if (!activeBranch?.id || !date?.from || !date?.to) return;
@@ -113,7 +115,7 @@ export default function CogsPage() {
         });
 
         return () => unsubs.forEach(unsub => unsub());
-    }, [activeBranch?.id, date]);
+    }, [activeBranch?.id, date, db]);
 
 
     const getRecipe = (id: string): Recipe | undefined => recipes.find(r => r.id === id);

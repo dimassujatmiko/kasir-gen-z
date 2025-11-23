@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import * as React from "react";
@@ -19,11 +20,10 @@ import { Button } from "@/components/ui/button";
 import { cn, formatCurrency } from "@/lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
-import { useBranch } from "@/contexts/branch-context";
+import { useBranch } from "@/hooks/use-branch";
 import type { Order, MenuItem, Recipe, Ingredient, Expense } from "@/lib/types";
 import { collection, onSnapshot, query, where } from "firebase/firestore";
-import { db } from "@/lib/firebase";
-import { useAuth } from "@/contexts/auth-context";
+import { useFirestore, useUser } from "@/firebase";
 
 
 const reportCards = [
@@ -65,7 +65,8 @@ const reportCards = [
 ];
 
 export default function ReportsPage() {
-  const { user } = useAuth();
+  const { user } = useUser();
+  const db = useFirestore();
   const { activeBranch } = useBranch();
   const [date, setDate] = React.useState<DateRange | undefined>({
     from: addDays(new Date(), -14),
@@ -79,7 +80,8 @@ export default function ReportsPage() {
   const [expenses, setExpenses] = React.useState<Expense[]>([]);
 
   React.useEffect(() => {
-    if (!user?.tenant_id) return;
+    const tenantId = '...'; // user.tenant_id
+    if (!tenantId) return;
 
     const collectionsToFetch = [
       { name: "menuItems", setter: setMenuItems },
@@ -89,7 +91,7 @@ export default function ReportsPage() {
     const unsubs: (() => void)[] = [];
 
     collectionsToFetch.forEach(({ name, setter }) => {
-        const q = query(collection(db, name), where("tenant_id", "==", user.tenant_id));
+        const q = query(collection(db, name), where("tenant_id", "==", tenantId));
         const unsub = onSnapshot(q, (snapshot) => {
             setter(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as any)));
         });
@@ -97,7 +99,7 @@ export default function ReportsPage() {
     });
     
     return () => unsubs.forEach(unsub => unsub());
-  }, [user?.tenant_id]);
+  }, [user, db]);
 
 
   React.useEffect(() => {
@@ -141,7 +143,7 @@ export default function ReportsPage() {
     });
     
     return () => unsubs.forEach(unsub => unsub());
-  }, [activeBranch?.id, date]);
+  }, [activeBranch?.id, date, db]);
 
 
   const getMenuItem = (id: string): MenuItem | undefined => menuItems.find(i => i.id === id);

@@ -3,7 +3,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { auth, db } from "@/lib/firebase";
+import { getAuth, getFirestore } from "@/firebase";
 import {
   onAuthStateChanged,
   signInWithEmailAndPassword,
@@ -15,6 +15,7 @@ import {
 import { doc, setDoc, getDoc, serverTimestamp, runTransaction, collection, query, where, getDocs, updateDoc } from "firebase/firestore";
 import type { User, Branch, SubscriptionStatus } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
+import { initializeFirebase } from "@/firebase";
 
 interface AuthContextType {
   user: User | null;
@@ -33,6 +34,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { toast } = useToast();
 
+  const { auth, firestore: db } = initializeFirebase();
+
   const fetchUserProfile = React.useCallback(async (firebaseUser: FirebaseUser): Promise<User | null> => {
     const userDocRef = doc(db, "users", firebaseUser.uid);
     const userDocSnap = await getDoc(userDocRef);
@@ -40,7 +43,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return { id: firebaseUser.uid, ...userDocSnap.data() } as User;
     }
     return null;
-  }, []);
+  }, [db]);
 
   const checkSubscription = (userToCheck: User): User => {
     if (userToCheck.role !== 'owner') {
@@ -84,7 +87,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
 
     return () => unsubscribe();
-  }, [fetchUserProfile]);
+  }, [auth, fetchUserProfile]);
 
   const login = async (email: string, pass: string): Promise<void> => {
     await signInWithEmailAndPassword(auth, email, pass);

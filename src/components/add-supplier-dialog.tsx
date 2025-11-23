@@ -181,4 +181,3 @@ export function AddSupplierDialog({ open, onOpenChange, onSuccess }: AddSupplier
     </Dialog>
   );
 }
-]]
