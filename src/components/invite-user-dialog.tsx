@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -5,7 +6,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { PlusCircle } from "lucide-react";
-import { addDoc, collection, serverTimestamp } from "firebase/firestore";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -38,6 +38,9 @@ import { UserRole } from "@/lib/types";
 import { useBranch } from "@/hooks/use-branch";
 import { Checkbox } from "./ui/checkbox";
 import { useUser, useFirestore } from "@/firebase";
+import { handleInviteUser } from "@/services/user-service";
+import { doc, getDoc }from "firebase/firestore";
+
 
 const inviteSchema = z.object({
   email: z.string().email({ message: "Silakan masukkan alamat email yang valid." }),
@@ -68,6 +71,7 @@ export function InviteUserDialog({ open, onOpenChange }: InviteUserDialogProps) 
   const db = useFirestore();
   const { activeBranch, availableBranches } = useBranch();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [tenantId, setTenantId] = React.useState<string | null>(null);
   
   const form = useForm<InviteFormValues>({
     resolver: zodResolver(inviteSchema),
@@ -78,56 +82,55 @@ export function InviteUserDialog({ open, onOpenChange }: InviteUserDialogProps) 
   });
 
   React.useEffect(() => {
-    // For non-owners, automatically set the branch to the active one.
-    // if (user?.role !== 'owner' && activeBranch) {
-    //     form.setValue('branchIds', [activeBranch.id]);
-    // }
-    //  // When dialog opens/closes or user role changes, reset branch selection if needed.
-    // if (!open) {
-    //     form.reset({ email: "", role: undefined, branchIds: user?.role !== 'owner' && activeBranch ? [activeBranch.id] : [] });
-    // }
-  }, [user, activeBranch, form, open]);
+    if (user?.uid) {
+      const userDocRef = doc(db, "users", user.uid);
+      getDoc(userDocRef).then(docSnap => {
+        if(docSnap.exists()){
+          const userData = docSnap.data();
+          if (userData.tenant_id) {
+            setTenantId(userData.tenant_id);
+          }
+        }
+      })
+    }
+  }, [user, db]);
 
 
   const onSubmit = async (data: InviteFormValues) => {
-    // if (!user || !user.tenant_id) {
-    //     toast({ variant: "destructive", title: "Error", description: "Tidak ada sesi pengguna atau ID tenant." });
-    //     return;
-    // }
+    if (!user || !tenantId) {
+        toast({ variant: "destructive", title: "Error", description: "Tidak ada sesi pengguna atau ID tenant." });
+        return;
+    }
     setIsSubmitting(true);
     
     try {
-        await addDoc(collection(db, "users"), {
-            email: data.email,
-            role: data.role,
-            branch_ids: data.branchIds,
-            // tenant_id: user.tenant_id,
-            tenant_id: '...',
-            status: "invited", // Mark as invited
-            createdAt: serverTimestamp(),
-            // Default placeholder values, user will update on first login
-            name: data.email.split('@')[0], 
-            avatarUrl: `https://picsum.photos/seed/${data.email}/100/100`,
+        const result = await handleInviteUser({
+          ...data,
+          tenantId: tenantId,
+          inviterName: user.displayName || 'The Owner',
+          businessName: activeBranch?.name || 'Your Business' // Fallback business name
         });
 
-        toast({
-          title: "Pengguna Diundang",
-          description: `Pengguna untuk ${data.email} telah dibuat. Mereka harus mendaftar menggunakan email ini untuk mendapatkan akses.`,
-        });
-        setIsSubmitting(false);
-        onOpenChange(false);
-        form.reset();
-    } catch (error) {
+        if (result.success) {
+            toast({
+              title: "Pengguna Diundang",
+              description: result.message,
+            });
+            onOpenChange(false);
+            form.reset();
+        } else {
+            throw new Error(result.message);
+        }
+        
+    } catch (error: any) {
         console.error("Error inviting user: ", error);
-        toast({ variant: "destructive", title: "Gagal Mengundang", description: "Terjadi kesalahan saat menyimpan data undangan." });
-        setIsSubmitting(false);
+        toast({ variant: "destructive", title: "Gagal Mengundang", description: error.message || "Terjadi kesalahan saat mengirim undangan." });
+    } finally {
+      setIsSubmitting(false);
     }
   };
   
   const descriptionText = "Undang anggota baru dan tugaskan mereka ke satu atau lebih cabang.";
-  // const descriptionText = user?.role === 'owner' 
-  //   ? "Undang anggota baru dan tugaskan mereka ke satu atau lebih cabang." 
-  //   : `Undang anggota baru ke ${activeBranch?.name}. Mereka harus mendaftar dengan email yang sama untuk mendapatkan akses.`;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
