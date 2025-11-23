@@ -74,7 +74,7 @@ function OrderCard({ order, onStatusChange, tables, menuItems }: { order: Order,
       <CardHeader>
         <div className="flex justify-between items-start">
             <div>
-                <CardTitle className="text-2xl font-bold">{tableName}</CardTitle>
+                <CardTitle className="text-xl md:text-2xl font-bold">{tableName}</CardTitle>
                 <CardDescription>oleh {order.customerName}</CardDescription>
             </div>
              <Badge variant={statusStyles[order.status].variant} className="capitalize flex gap-2">
@@ -169,7 +169,7 @@ export default function KitchenDisplayPage() {
 
   return (
     <main className="p-2 sm:p-4">
-        <div className="absolute top-4 right-4">
+        <div className="absolute top-4 right-4 hidden sm:block">
             <Button
                 variant="outline"
                 size="icon"
@@ -200,7 +200,7 @@ export default function KitchenDisplayPage() {
       </div>
 
       {filteredOrders.length > 0 ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2">
             {filteredOrders.map(order => (
                 <OrderCard key={order.id} order={order} onStatusChange={handleStatusChange} tables={tables} menuItems={menuItems} />
             ))}
