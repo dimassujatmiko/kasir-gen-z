@@ -6,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { PlusCircle } from "lucide-react";
-import { collection, writeBatch, serverTimestamp, query, where, onSnapshot } from "firebase/firestore";
+import { collection, writeBatch, serverTimestamp, query, where, onSnapshot, doc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 
 import { Button } from "@/components/ui/button";
@@ -77,9 +77,9 @@ export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngred
       name: "",
       category: "",
       purchase_unit: "",
-      conversion_factor: undefined,
-      initial_purchase_quantity: undefined,
-      price_per_purchase_unit: undefined,
+      conversion_factor: 0,
+      initial_purchase_quantity: 0,
+      price_per_purchase_unit: 0,
       supplierId: "",
       min_stock_alert: 10,
     }
@@ -234,7 +234,7 @@ export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngred
               render={({ field }) => (
                   <FormItem>
                   <FormLabel>Category</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value} disabled={categories.length === 0}>
+                  <Select onValueChange={field.onChange} value={field.value} disabled={categories.length === 0}>
                       <FormControl>
                       <SelectTrigger>
                           <SelectValue placeholder={categories.length > 0 ? "Select a category" : "Please add a category first"} />
@@ -259,7 +259,7 @@ export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngred
                 render={({ field }) => (
                     <FormItem>
                     <FormLabel>Usage Unit</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
                             <SelectTrigger>
                                 <SelectValue placeholder="Select a unit"/>
@@ -354,7 +354,7 @@ export function AddIngredientDialog({ open, onOpenChange, onSuccess }: AddIngred
               render={({ field }) => (
                   <FormItem>
                   <FormLabel>Supplier</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value} disabled={suppliers.length === 0}>
+                  <Select onValueChange={field.onChange} value={field.value} disabled={suppliers.length === 0}>
                       <FormControl>
                       <SelectTrigger>
                           <SelectValue placeholder={suppliers.length > 0 ? "Select a supplier" : "Please add a supplier first"} />
