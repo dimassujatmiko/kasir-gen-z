@@ -11,24 +11,24 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from './ui/button';
 import { Printer } from 'lucide-react';
-import type { Order } from '@/lib/types';
+import type { Order, Branch } from '@/lib/types';
 import { formatCurrency } from '@/lib/utils';
 import { Separator } from './ui/separator';
 
 interface ReceiptDialogProps {
   order: Order | null;
-  activeBranch: { id: string; name: string } | null;
+  activeBranch: Branch | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-const ReceiptContent = React.forwardRef<HTMLDivElement, { order: Order; activeBranch: { id: string; name: string } | null }>(({ order, activeBranch }, ref) => {
+const ReceiptContent = React.forwardRef<HTMLDivElement, { order: Order; activeBranch: Branch | null }>(({ order, activeBranch }, ref) => {
     return (
         <div ref={ref} className="text-sm font-mono bg-white text-black p-4">
             <div className="text-center space-y-1 mb-4">
                 <h3 className="text-lg font-bold">{activeBranch?.name}</h3>
-                {/*<p className="text-xs">Jl. Kopi Enak No. 1, Jakarta</p>
-                <p className="text-xs">021-12345678</p>*/}
+                <p className="text-xs">{activeBranch?.location}</p>
+                {/*<p className="text-xs">021-12345678</p>*/}
             </div>
             
             <div className="flex justify-between border-t border-b border-dashed border-black py-1">

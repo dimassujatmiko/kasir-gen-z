@@ -34,7 +34,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import { useNotification } from "@/contexts/notification-context";
-import { type MenuItem, type MenuCategory, type Order, type Table } from "@/lib/types";
+import { type MenuItem, type MenuCategory, type Order, type Table, type Branch } from "@/lib/types";
 import { formatCurrency } from "@/lib/utils";
 import { useAuth } from "@/contexts/auth-context";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -70,7 +70,7 @@ interface OrderSummaryProps {
   handleProcessPayment: (paymentMethod: 'card' | 'qris') => void;
   handleOpenCashDialog: () => void;
   isSubmitting: boolean;
-  activeBranch: { id: string; name: string; } | null;
+  activeBranch: Branch | null;
 }
 
 const OrderSummaryComponent = ({ 
