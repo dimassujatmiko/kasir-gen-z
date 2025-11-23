@@ -341,49 +341,49 @@ export default function CashierPage() {
     <div className="grid md:grid-cols-10 gap-8 h-full">
       {/* Menu Items Column */}
       <div className="md:col-span-7 flex flex-col h-full">
-        <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-sm pt-4 pb-2 space-y-4">
-          <div className="flex items-center gap-2">
-              <div className="relative flex-1">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                  <Input
-                      placeholder="Cari item menu..."
-                      className="pl-10"
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                  />
-              </div>
-          </div>
+        <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-sm pt-4 pb-2">
+          <div className="space-y-4">
+            <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                <Input
+                    placeholder="Cari item menu..."
+                    className="pl-10"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                />
+            </div>
           
-          <Carousel
-            opts={{
-              align: "start",
-              dragFree: true,
-            }}
-            className="w-full"
-          >
-            <CarouselContent>
-              <CarouselItem className="basis-auto">
-                <Button
-                  variant={!selectedCategory ? 'default' : 'outline'}
-                  onClick={() => setSelectedCategory(null)}
-                >
-                  Semua Kategori
-                </Button>
-              </CarouselItem>
-              {menuCategories.map((category) => (
-                <CarouselItem key={category.id} className="basis-auto">
+            <Carousel
+              opts={{
+                align: "start",
+                dragFree: true,
+              }}
+              className="w-full"
+            >
+              <CarouselContent>
+                <CarouselItem className="basis-auto">
                   <Button
-                    variant={selectedCategory === category.name ? 'default' : 'outline'}
-                    onClick={() => setSelectedCategory(category.name)}
+                    variant={!selectedCategory ? 'default' : 'outline'}
+                    onClick={() => setSelectedCategory(null)}
                   >
-                    {category.name}
+                    Semua Kategori
                   </Button>
                 </CarouselItem>
-              ))}
-            </CarouselContent>
-          </Carousel>
+                {menuCategories.map((category) => (
+                  <CarouselItem key={category.id} className="basis-auto">
+                    <Button
+                      variant={selectedCategory === category.name ? 'default' : 'outline'}
+                      onClick={() => setSelectedCategory(category.name)}
+                    >
+                      {category.name}
+                    </Button>
+                  </CarouselItem>
+                ))}
+              </CarouselContent>
+            </Carousel>
+          </div>
 
-          <Separator />
+          <Separator className="mt-4" />
         </div>
 
 
