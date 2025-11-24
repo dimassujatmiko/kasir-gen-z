@@ -126,8 +126,6 @@ export default function SignupPage() {
         transaction.set(userDocRef, newUserDoc);
         transaction.set(tenantDocRef, newTenantDoc);
         transaction.set(branchDocRef, newBranchDoc);
-        
-        localStorage.setItem("active_branch_id", branchDocRef.id);
       }).catch(serverError => {
           // This is the new error handling block.
           // We create a detailed error object and emit it globally.
@@ -140,6 +138,9 @@ export default function SignupPage() {
           // We still re-throw to allow for other error handling if needed
           throw serverError;
       });
+
+      // After successful transaction, set the active branch in localStorage
+      localStorage.setItem("active_branch_id", branchDocRef.id);
 
       toast({
         title: "Akun Dibuat!",
@@ -297,3 +298,5 @@ export default function SignupPage() {
     </main>
   );
 }
+
+    
