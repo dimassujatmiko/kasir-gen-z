@@ -14,7 +14,7 @@ export function useImageUploader() {
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
 
-  const compressImage = (file: File): Promise<Blob> => {
+  const compressImage = (file: File | Blob): Promise<Blob> => {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.readAsDataURL(file);
@@ -52,7 +52,6 @@ export function useImageUploader() {
           canvas.toBlob(
             (blob) => {
               if (blob) {
-                // Jika ukuran setelah kompresi awal masih di atas batas, kompres lebih lanjut
                 if (blob.size / 1024 / 1024 > MAX_FILE_SIZE_MB) {
                    canvas.toBlob(
                        (blob2) => {
@@ -60,7 +59,7 @@ export function useImageUploader() {
                            else reject(new Error('Kompresi gagal'))
                        },
                        'image/jpeg',
-                       0.7 // Kualitas lebih rendah
+                       0.7
                    )
                 } else {
                     resolve(blob);
@@ -70,7 +69,7 @@ export function useImageUploader() {
               }
             },
             'image/jpeg',
-            0.9 // Kualitas kompresi awal
+            0.9
           );
         };
         img.onerror = (error) => reject(error);
@@ -79,7 +78,7 @@ export function useImageUploader() {
     });
   };
 
-  const uploadImage = async (file: File, path: string): Promise<string> => {
+  const uploadImage = async (file: File | Blob, path: string): Promise<string> => {
     if (!user) {
       throw new Error('Pengguna tidak terautentikasi.');
     }
@@ -100,11 +99,9 @@ export function useImageUploader() {
         }
 
         const storage = getStorage();
-        const fileExtension = file.name.split('.').pop();
-        const fileName = `${Date.now()}.${fileExtension}`;
+        const fileName = `${Date.now()}.jpeg`;
         const storageRef = ref(storage, `${path}/${fileName}`);
         
-        // Mock progress for blob upload as it's not directly supported
         setUploadProgress(30);
         await uploadBytes(storageRef, compressedBlob);
         setUploadProgress(70);

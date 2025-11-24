@@ -31,10 +31,11 @@ import { useAuth, useUser, useFirestore } from "@/firebase";
 import { useImageUploader } from "@/hooks/use-image-uploader";
 import { Progress } from "@/components/ui/progress";
 import { doc, updateDoc } from "firebase/firestore";
+import { ImageCropDialog } from "@/components/image-crop-dialog";
 
 const profileSchema = z.object({
   name: z.string().min(1, { message: "Nama tidak boleh kosong." }),
-  image: z.instanceof(File).optional(),
+  image: z.union([z.instanceof(File), z.instanceof(Blob)]).optional(),
 });
 
 const passwordSchema = z.object({
@@ -60,6 +61,8 @@ export default function ProfilePage() {
   const { uploadImage, isUploading, uploadProgress } = useImageUploader();
   const [imagePreview, setImagePreview] = React.useState<string | null>(null);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const [cropDialogOpen, setCropDialogOpen] = React.useState(false);
+  const [originalImageSrc, setOriginalImageSrc] = React.useState<string | null>(null);
 
   const profileForm = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
@@ -86,14 +89,20 @@ export default function ProfilePage() {
   const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
-      profileForm.setValue('image', file);
       const reader = new FileReader();
       reader.onloadend = () => {
-        setImagePreview(reader.result as string);
+        setOriginalImageSrc(reader.result as string);
+        setCropDialogOpen(true);
       };
       reader.readAsDataURL(file);
     }
   };
+
+  const handleCropSave = (croppedBlob: Blob) => {
+    profileForm.setValue('image', croppedBlob);
+    setImagePreview(URL.createObjectURL(croppedBlob));
+  };
+
 
   const getInitials = (name: string | null | undefined) => {
     if (!name) return "";
@@ -222,142 +231,148 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="space-y-6">
-        <div>
-            <h1 className="text-3xl font-bold tracking-tight font-headline">
-                Profil Saya
-            </h1>
-            <p className="text-muted-foreground">
-                Kelola detail akun pribadi dan kata sandi Anda.
-            </p>
-        </div>
-        <Form {...profileForm}>
-        <form onSubmit={profileForm.handleSubmit(onProfileSubmit)}>
-        <div className="grid gap-6 md:grid-cols-3">
-            <Card className="md:col-span-1">
-                <CardHeader>
-                    <CardTitle>Foto Profil</CardTitle>
-                    <CardDescription>Perbarui avatar Anda.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    <div className="flex flex-col items-center gap-4">
-                        <Avatar className="h-32 w-32">
-                            <AvatarImage src={imagePreview ?? undefined} alt={user.displayName ?? ''} />
-                            <AvatarFallback>{getInitials(user.displayName)}</AvatarFallback>
-                        </Avatar>
-                         <Input type="file" accept="image/*" ref={fileInputRef} onChange={handleImageChange} className="hidden" />
-                        <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()}>
-                            Ganti Foto
-                        </Button>
-                        {isUploading && <Progress value={uploadProgress} className="w-full" />}
-                    </div >
-                </CardContent>
-            </Card>
-            <div className="md:col-span-2 flex flex-col gap-6">
-                 <Card>
-                    <CardHeader>
-                        <CardTitle>Informasi Pribadi</CardTitle>
-                        <CardDescription>Perbarui nama dan alamat email Anda.</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-6">
-                        <FormField
-                            control={profileForm.control}
-                            name="name"
-                            render={({ field }) => (
-                                <FormItem>
-                                <FormLabel>Nama Lengkap</FormLabel>
-                                <FormControl>
-                                    <Input placeholder="Nama lengkap Anda" {...field} />
-                                </FormControl>
-                                <FormMessage />
-                                </FormItem>
-                            )}
-                        />
-                        <FormItem>
-                            <FormLabel>Alamat Email</FormLabel>
-                            <FormControl>
-                                <Input value={user.email ?? ''} disabled />
-                            </FormControl>
-                            <p className="text-xs text-muted-foreground pt-1">
-                                Alamat email tidak dapat diubah.
-                            </p>
-                        </FormItem>
-                        <FormItem>
-                            <FormLabel>Nomor Telepon</FormLabel>
-                            <FormControl>
-                                <Input value={user.phoneNumber || "Tidak tersedia"} disabled />
-                            </FormControl>
-                        </FormItem>
-                    </CardContent>
-                     <CardFooter className="flex justify-end">
-                        <Button type="submit" disabled={isSubmitting || isUploading}>
-                            {isSubmitting ? "Menyimpan..." : "Simpan Perubahan"}
-                        </Button>
-                    </CardFooter>
-                </Card>
-            </div>
-        </div>
-        </form>
-        </Form>
+    <>
+      <ImageCropDialog 
+        imageSrc={originalImageSrc}
+        open={cropDialogOpen}
+        onOpenChange={setCropDialogOpen}
+        onSave={handleCropSave}
+      />
+      <div className="space-y-6">
+          <div>
+              <h1 className="text-3xl font-bold tracking-tight font-headline">
+                  Profil Saya
+              </h1>
+              <p className="text-muted-foreground">
+                  Kelola detail akun pribadi dan kata sandi Anda.
+              </p>
+          </div>
+          <Form {...profileForm}>
+          <form onSubmit={profileForm.handleSubmit(onProfileSubmit)}>
+          <div className="grid gap-6 md:grid-cols-3">
+              <Card className="md:col-span-1">
+                  <CardHeader>
+                      <CardTitle>Foto Profil</CardTitle>
+                      <CardDescription>Perbarui avatar Anda.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                      <div className="flex flex-col items-center gap-4">
+                          <Avatar className="h-32 w-32">
+                              <AvatarImage src={imagePreview ?? undefined} alt={user.displayName ?? ''} />
+                              <AvatarFallback>{getInitials(user.displayName)}</AvatarFallback>
+                          </Avatar>
+                           <Input type="file" accept="image/*" ref={fileInputRef} onChange={handleImageChange} className="hidden" />
+                          <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()}>
+                              Ganti Foto
+                          </Button>
+                          {isUploading && <Progress value={uploadProgress} className="w-full" />}
+                      </div >
+                  </CardContent>
+              </Card>
+              <div className="md:col-span-2 flex flex-col gap-6">
+                   <Card>
+                      <CardHeader>
+                          <CardTitle>Informasi Pribadi</CardTitle>
+                          <CardDescription>Perbarui nama dan alamat email Anda.</CardDescription>
+                      </CardHeader>
+                      <CardContent className="space-y-6">
+                          <FormField
+                              control={profileForm.control}
+                              name="name"
+                              render={({ field }) => (
+                                  <FormItem>
+                                  <FormLabel>Nama Lengkap</FormLabel>
+                                  <FormControl>
+                                      <Input placeholder="Nama lengkap Anda" {...field} />
+                                  </FormControl>
+                                  <FormMessage />
+                                  </FormItem>
+                              )}
+                          />
+                          <FormItem>
+                              <FormLabel>Alamat Email</FormLabel>
+                              <FormControl>
+                                  <Input value={user.email ?? ''} disabled />
+                              </FormControl>
+                              <p className="text-xs text-muted-foreground pt-1">
+                                  Alamat email tidak dapat diubah.
+                              </p>
+                          </FormItem>
+                          <FormItem>
+                              <FormLabel>Nomor Telepon</FormLabel>
+                              <FormControl>
+                                  <Input value={user.phoneNumber || "Tidak tersedia"} disabled />
+                              </FormControl>
+                          </FormItem>
+                      </CardContent>
+                       <CardFooter className="flex justify-end">
+                          <Button type="submit" disabled={isSubmitting || isUploading}>
+                              {isSubmitting ? "Menyimpan..." : "Simpan Perubahan"}
+                          </Button>
+                      </CardFooter>
+                  </Card>
+              </div>
+          </div>
+          </form>
+          </Form>
 
-        <Card>
-            <Form {...passwordForm}>
-                <form onSubmit={passwordForm.handleSubmit(onPasswordSubmit)}>
-                     <CardHeader>
-                        <CardTitle>Ubah Kata Sandi</CardTitle>
-                        <CardDescription>Perbarui kata sandi akun Anda. Pastikan kata sandi kuat.</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-6">
-                        <FormField
-                            control={passwordForm.control}
-                            name="currentPassword"
-                            render={({ field }) => (
-                                <FormItem>
-                                <FormLabel>Kata Sandi Saat Ini</FormLabel>
-                                <FormControl>
-                                    <Input type="password" {...field} />
-                                </FormControl>
-                                <FormMessage />
-                                </FormItem>
-                            )}
-                        />
-                        <FormField
-                            control={passwordForm.control}
-                            name="newPassword"
-                            render={({ field }) => (
-                                <FormItem>
-                                <FormLabel>Kata Sandi Baru</FormLabel>
-                                <FormControl>
-                                    <Input type="password" {...field} />
-                                </FormControl>
-                                <FormMessage />
-                                </FormItem>
-                            )}
-                        />
-                        <FormField
-                            control={passwordForm.control}
-                            name="confirmPassword"
-                            render={({ field }) => (
-                                <FormItem>
-                                <FormLabel>Konfirmasi Kata Sandi Baru</FormLabel>
-                                <FormControl>
-                                    <Input type="password" {...field} />
-                                </FormControl>
-                                <FormMessage />
-                                </FormItem>
-                            )}
-                        />
-                    </CardContent>
-                    <CardFooter className="flex justify-end">
-                        <Button type="submit" disabled={isPasswordSubmitting}>
-                            {isPasswordSubmitting ? "Menyimpan..." : "Ubah Kata Sandi"}
-                        </Button>
-                    </CardFooter>
-                </form>
-            </Form>
-        </Card>
-    </div>
+          <Card>
+              <Form {...passwordForm}>
+                  <form onSubmit={passwordForm.handleSubmit(onPasswordSubmit)}>
+                       <CardHeader>
+                          <CardTitle>Ubah Kata Sandi</CardTitle>
+                          <CardDescription>Perbarui kata sandi akun Anda. Pastikan kata sandi kuat.</CardDescription>
+                      </CardHeader>
+                      <CardContent className="space-y-6">
+                          <FormField
+                              control={passwordForm.control}
+                              name="currentPassword"
+                              render={({ field }) => (
+                                  <FormItem>
+                                  <FormLabel>Kata Sandi Saat Ini</FormLabel>
+                                  <FormControl>
+                                      <Input type="password" {...field} />
+                                  </FormControl>
+                                  <FormMessage />
+                                  </FormItem>
+                              )}
+                          />
+                          <FormField
+                              control={passwordForm.control}
+                              name="newPassword"
+                              render={({ field }) => (
+                                  <FormItem>
+                                  <FormLabel>Kata Sandi Baru</FormLabel>
+                                  <FormControl>
+                                      <Input type="password" {...field} />
+                                  </FormControl>
+                                  <FormMessage />
+                                  </FormItem>
+                              )}
+                          />
+                          <FormField
+                              control={passwordForm.control}
+                              name="confirmPassword"
+                              render={({ field }) => (
+                                  <FormItem>
+                                  <FormLabel>Konfirmasi Kata Sandi Baru</FormLabel>
+                                  <FormControl>
+                                      <Input type="password" {...field} />
+                                  </FormControl>
+                                  <FormMessage />
+                                  </FormItem>
+                              )}
+                          />
+                      </CardContent>
+                      <CardFooter className="flex justify-end">
+                          <Button type="submit" disabled={isPasswordSubmitting}>
+                              {isPasswordSubmitting ? "Menyimpan..." : "Ubah Kata Sandi"}
+                          </Button>
+                      </CardFooter>
+                  </form>
+              </Form>
+          </Card>
+      </div>
+    </>
   );
 }
-
-    
