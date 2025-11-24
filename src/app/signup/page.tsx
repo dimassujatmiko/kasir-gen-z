@@ -68,6 +68,14 @@ export default function SignupPage() {
     }
   }, [user, router]);
 
+  const getInitials = (name: string) => {
+    const names = name.split(' ');
+    if (names.length > 1) {
+      return (names[0][0] + names[names.length - 1][0]).toUpperCase();
+    }
+    return name.substring(0, 2).toUpperCase();
+  };
+
   const onSubmit = async (data: SignupFormValues) => {
     setIsLoading(true);
     let firebaseUser;
@@ -80,10 +88,12 @@ export default function SignupPage() {
         throw new Error("Gagal membuat pengguna di Firebase Auth.");
       }
       
+      const avatarUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(data.name)}&background=random&color=fff&bold=true`;
+
       // Step 2: Update Firebase Auth profile
       await updateProfile(firebaseUser, {
         displayName: data.name,
-        photoURL: `https://picsum.photos/seed/${data.name.split(' ')[0]}/100/100`
+        photoURL: avatarUrl,
       });
       
       const newTenantId = `tenant-${firebaseUser.uid}`;
@@ -99,7 +109,7 @@ export default function SignupPage() {
         role: 'owner',
         tenant_id: newTenantId,
         branch_ids: [branchDocRef.id],
-        avatarUrl: `https://picsum.photos/seed/${data.name.split(' ')[0]}/100/100`,
+        avatarUrl: avatarUrl,
         subscriptionStatus: 'trial',
         trialEndsAt: new Date(new Date().setDate(new Date().getDate() + 7)).getTime(), // 7-day trial
         status: 'active',

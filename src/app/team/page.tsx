@@ -3,7 +3,7 @@
 
 import React from "react";
 import { MoreHorizontal, Edit, Trash2, PlusCircle } from "lucide-react";
-import Image from "next/image";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -48,6 +48,15 @@ const roleVariant: Record<UserRole, "default" | "secondary" | "outline" | "destr
     waiter: "outline",
     superadmin: "destructive",
 }
+
+const getInitials = (name: string | null | undefined) => {
+  if (!name) return "";
+  const names = name.split(" ");
+  if (names.length > 1) {
+    return (names[0][0] + names[names.length - 1][0]).toUpperCase();
+  }
+  return name.substring(0, 2).toUpperCase();
+};
 
 
 export default function TeamPage() {
@@ -238,14 +247,10 @@ export default function TeamPage() {
                     <TableRow key={u.id}>
                         <TableCell className="font-medium">
                         <div className="flex items-center gap-3">
-                            <Image
-                                src={u.avatarUrl || `https://picsum.photos/seed/${u.id}/40/40`}
-                                alt={u.name}
-                                width={40}
-                                height={40}
-                                className="rounded-full"
-                                data-ai-hint="person portrait"
-                            />
+                            <Avatar>
+                                <AvatarImage src={u.avatarUrl} alt={u.name} />
+                                <AvatarFallback>{getInitials(u.name)}</AvatarFallback>
+                            </Avatar>
                             <div>
                                 <p className="font-medium">{u.name}</p>
                                 <p className="text-sm text-muted-foreground">{u.email}</p>
@@ -303,4 +308,3 @@ export default function TeamPage() {
     </>
   );
 }
-

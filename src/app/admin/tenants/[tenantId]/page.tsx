@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useEffect, useState } from "react";
@@ -12,6 +13,16 @@ import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+
+const getInitials = (name: string | null | undefined) => {
+  if (!name) return "";
+  const names = name.split(" ");
+  if (names.length > 1) {
+    return names[0][0] + names[names.length - 1][0];
+  }
+  return name.substring(0, 2);
+};
+
 
 export default function TenantDetailPage() {
   const params = useParams();
@@ -116,7 +127,7 @@ export default function TenantDetailPage() {
                     <div className="flex items-center gap-3">
                          <Avatar>
                             <AvatarImage src={owner.avatarUrl} alt={owner.name} />
-                            <AvatarFallback>{owner.name.charAt(0)}</AvatarFallback>
+                            <AvatarFallback>{getInitials(owner.name)}</AvatarFallback>
                         </Avatar>
                         <div>
                             <p className="font-semibold">{owner.name}</p>

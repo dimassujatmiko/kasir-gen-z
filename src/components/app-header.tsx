@@ -70,6 +70,15 @@ function BranchSwitcher() {
     );
 }
 
+const getInitials = (name: string | null | undefined) => {
+  if (!name) return "";
+  const names = name.split(" ");
+  if (names.length > 1) {
+    return (names[0][0] + names[names.length - 1][0]).toUpperCase();
+  }
+  return name.substring(0, 2).toUpperCase();
+};
+
 export function AppHeader() {
   const { notifications, markAsRead } = { notifications: [], markAsRead: () => {} }; // useNotification();
   const { setTheme, theme } = useTheme();
@@ -131,7 +140,7 @@ export function AppHeader() {
                 ) : (
                   <Avatar className="h-8 w-8">
                     <AvatarImage src={user?.photoURL ?? undefined} alt={user?.displayName || ""} />
-                    <AvatarFallback>{user?.displayName?.slice(0, 2).toUpperCase()}</AvatarFallback>
+                    <AvatarFallback>{getInitials(user?.displayName)}</AvatarFallback>
                   </Avatar>
                 )}
               </Button>

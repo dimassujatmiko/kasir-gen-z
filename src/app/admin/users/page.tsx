@@ -18,9 +18,18 @@ import { MoreHorizontal, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuLabel } from "@/components/ui/dropdown-menu";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import Image from "next/image";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { useToast } from "@/hooks/use-toast";
+
+const getInitials = (name: string | null | undefined) => {
+  if (!name) return "";
+  const names = name.split(" ");
+  if (names.length > 1) {
+    return names[0][0] + names[names.length - 1][0];
+  }
+  return name.substring(0, 2);
+};
 
 export default function AdminUsersPage() {
     const { user: superAdminUser } = useUser();
@@ -133,14 +142,10 @@ export default function AdminUsersPage() {
                         <TableRow key={user.id}>
                             <TableCell className="font-medium">
                                 <div className="flex items-center gap-3">
-                                    <Image
-                                        src={user.avatarUrl || `https://picsum.photos/seed/${user.id}/40/40`}
-                                        alt={user.name || 'User'}
-                                        width={40}
-                                        height={40}
-                                        className="rounded-full"
-                                        data-ai-hint="person portrait"
-                                    />
+                                    <Avatar>
+                                      <AvatarImage src={user.avatarUrl} alt={user.name} />
+                                      <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
+                                    </Avatar>
                                     <div>
                                         <p className="font-medium">{user.name || 'N/A'}</p>
                                         <p className="text-xs text-muted-foreground">{user.email}</p>

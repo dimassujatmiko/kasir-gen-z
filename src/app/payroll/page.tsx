@@ -1,7 +1,8 @@
+
 "use client";
 
 import React from "react";
-import Image from "next/image";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Card,
   CardContent,
@@ -38,6 +39,15 @@ const roleVariant: Record<UserRole, "default" | "secondary" | "outline"> = {
     barista: "secondary",
     waiter: "outline"
 }
+
+const getInitials = (name: string | null | undefined) => {
+  if (!name) return "";
+  const names = name.split(" ");
+  if (names.length > 1) {
+    return (names[0][0] + names[names.length - 1][0]).toUpperCase();
+  }
+  return name.substring(0, 2).toUpperCase();
+};
 
 
 export default function PayrollPage() {
@@ -151,14 +161,10 @@ export default function PayrollPage() {
                       <TableRow key={u.id}>
                       <TableCell>
                           <div className="flex items-center gap-3">
-                              <Image
-                                  src={u.avatarUrl}
-                                  alt={u.name}
-                                  width={40}
-                                  height={40}
-                                  className="rounded-full"
-                                  data-ai-hint="person portrait"
-                              />
+                              <Avatar>
+                                <AvatarImage src={u.avatarUrl} alt={u.name} />
+                                <AvatarFallback>{getInitials(u.name)}</AvatarFallback>
+                              </Avatar>
                               <div>
                                   <p className="font-medium">{u.name}</p>
                                   <p className="text-sm text-muted-foreground">{u.email}</p>
@@ -209,7 +215,7 @@ export default function PayrollPage() {
                       <Wallet className="mr-2 h-5 w-5" />
                       {isSubmitting ? 'Processing...' : `Run Payroll for this Month`}
                   </Button>
-                  <p className="text-xs text-muted-foreground text-right max-w-sm">This will record an expense of {formatCurrency(totalSalary)} in your financial reports for the current month.</p>
+                  <p className="text-xs text-muted-foreground text-right max-w-sm">This will record an expense of ${formatCurrency(totalSalary)} in your financial reports for the current month.</p>
               </CardFooter>
           </Card>
       </div>
