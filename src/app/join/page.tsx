@@ -99,7 +99,7 @@ export default function JoinPage() {
                     <FormItem>
                       <FormLabel>Kode Undangan</FormLabel>
                       <FormControl>
-                        <Input placeholder="cth. KOPI-ABC-123" {...field} />
+                        <Input placeholder="cth. KOPI-ABC-123" {...field} suppressHydrationWarning />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -112,7 +112,7 @@ export default function JoinPage() {
                     <FormItem>
                       <FormLabel>Nama Lengkap</FormLabel>
                       <FormControl>
-                        <Input placeholder="cth. Budi Doremi" {...field} />
+                        <Input placeholder="cth. Budi Doremi" {...field} suppressHydrationWarning />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -125,7 +125,7 @@ export default function JoinPage() {
                     <FormItem>
                       <FormLabel>Email</FormLabel>
                       <FormControl>
-                        <Input placeholder="nama@email.com" {...field} />
+                        <Input placeholder="nama@email.com" {...field} suppressHydrationWarning />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -139,7 +139,7 @@ export default function JoinPage() {
                       <FormLabel>Kata Sandi</FormLabel>
                       <div className="relative">
                         <FormControl>
-                          <Input type={showPassword ? "text" : "password"} placeholder="••••••••" {...field} />
+                          <Input type={showPassword ? "text" : "password"} placeholder="••••••••" {...field} suppressHydrationWarning />
                         </FormControl>
                         <Button
                           type="button"
