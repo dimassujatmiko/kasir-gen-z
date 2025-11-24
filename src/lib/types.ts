@@ -138,6 +138,7 @@ export interface RecipeDocument {
 
 export interface MenuItem {
   id: string;
+  tenant_id: string;
   name: string;
   description: string;
   price: number;
@@ -192,4 +193,12 @@ export interface StockMovement {
     branch_id: string;
 }
 
-    
+export interface InviteCode {
+    id: string;
+    label: string;
+    tenant_id: string;
+    role: Exclude<UserRole, 'owner' | 'superadmin'>;
+    branchIds: string[];
+    status: 'active' | 'inactive';
+    createdAt: Date;
+}

@@ -1,3 +1,4 @@
+
 rules_version = '2';
 
 service cloud.firestore {
@@ -49,7 +50,7 @@ service cloud.firestore {
       allow list: if isUserRole(request.auth.uid, 'superadmin');
       allow update: if isOwner(userId); // Users can update their own profile
       // Allow create only during signup. The backend handles setting initial data securely.
-      allow create: if isOwner(userId); 
+      allow create: if true; 
       // Only owners can delete users within their tenant, and superadmins can delete any.
       allow delete: if isUserRole(request.auth.uid, 'owner') || isUserRole(request.auth.uid, 'superadmin');
     }
@@ -150,6 +151,16 @@ service cloud.firestore {
         allow list: if false;
         // Only backend can create/update/delete stock movements.
         allow write: if false;
+    }
+
+    match /invites/{inviteId} {
+        // Owner of the tenant can create and read their own invite codes.
+        allow read, create: if isMemberOfTenant(request.resource.data.tenant_id) && isUserRole(request.auth.uid, 'owner');
+        // Users can read an invite code (needed for signup validation)
+        allow get: if isSignedIn();
+        // Only owner can update (e.g. deactivate)
+        allow update: if isMemberOfTenant(resource.data.tenant_id) && isUserRole(request.auth.uid, 'owner');
+        allow delete: if false; // Codes should be deactivated, not deleted.
     }
   }
 }
