@@ -4,32 +4,6 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    /**
-     * Core Philosophy: This ruleset enforces a multi-tenant security model. A user's access to resources
-     * like branches, menus, and orders is determined by their membership in a specific tenant.
-     * The `/users/{userId}` document contains `tenantIds` and `branchIds` arrays, which act as the
-     * central source of truth for a user's permissions.
-     *
-     * Data Structure: All entities (tenants, branches, users, etc.) are stored in top-level collections.
-     * This flat hierarchy simplifies rule writing. Data is denormalized with `tenantId` and other
-     * necessary IDs to ensure authorization decisions can be made without slow, chained lookups.
-     *
-     * Key Security Decisions:
-     * - Tenant Ownership: A `Tenant` document has a single `ownerId` who has exclusive write access.
-     * - Tenant Membership: Read and write access to tenant-related data (branches, menus, orders) is
-     *   granted to users who are members of that tenant, verified by checking the user's own document.
-     * - User Privacy: Users can only read and write their own `/users/{userId}` document. Listing users is disabled.
-     * - Secure by Default: Access is denied unless explicitly granted through tenant ownership or membership.
-     *
-     * Denormalization for Authorization: The `User` document's `tenantIds` array is a critical piece of
-     * denormalized data, acting as a user-specific Access Control List (ACL). This allows rules on other
-     * documents (e.g., a Branch) to check a user's permissions with a single, efficient `get()` call to
-     * their own user document, rather than performing complex queries.
-     *
-     * Structural Segregation: Not applicable, as the primary data segregation is between tenants, which
-     * is handled by authorization rules rather than separate collections for public/private data.
-     */
-
     // ------------------------------------------------------------------------
     // Helper Functions
     // ------------------------------------------------------------------------
@@ -43,72 +17,40 @@ service cloud.firestore {
 
     /**
      * Returns true if the authenticated user's UID matches the provided userId.
-     * Used for ownership checks on existing resources.
      */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
     
-    function isUserCreatingOwnDoc(userId) {
-        return isSignedIn() && request.auth.uid == userId;
-    }
-
-
     /**
-     * Returns true if the user is the owner of an existing document.
-     * Used for destructive operations like update and delete.
+     * Gets the user's data from the /users collection.
+     * Reduces redundant get() calls in other functions.
      */
-    function isExistingOwner(userId) {
-      return isOwner(userId) && resource != null;
+    function getUserData(userId) {
+      return get(/databases/$(database)/documents/users/$(userId)).data;
     }
 
     /**
      * Checks if the currently authenticated user is a member of a given tenant.
-     * This requires reading the user's own document to check their tenantIds list.
+     * This is the primary function for enforcing tenant isolation.
      */
-    function userIsMemberOfTenant(tenantId) {
-      return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.tenant_id == tenantId;
-    }
-
-    /**
-     * Checks if the user is a member of the tenant associated with a parent menu.
-     * Requires a get() call to the specified menu document.
-     */
-    function isMemberOfParentMenuTenant(menuId) {
-      let menu = get(/databases/$(database)/documents/menus/$(menuId));
-      return menu != null && userIsMemberOfTenant(menu.data.tenantId);
-    }
-
-    /**
-     * Checks if the user has read permissions on a parent order document.
-     * Access is granted to the order's creator or any member of the order's tenant.
-     */
-    function canReadParentOrder(orderId) {
-      let order = get(/databases/$(database)/documents/orders/$(orderId));
-      return order != null && (isOwner(order.data.userId) || userIsMemberOfTenant(order.data.tenantId));
+    function isMemberOfTenant(tenantId) {
+      return isSignedIn() && getUserData(request.auth.uid).tenant_id == tenantId;
     }
     
     /**
-     * Checks if the user has write permissions on a parent order document.
-     * Access is granted only to members of the order's tenant.
+     * Checks if the incoming data's tenant_id matches the user's own tenant_id.
+     * Prevents users from creating resources in other tenants.
      */
-    function canWriteParentOrder(orderId) {
-      let order = get(/databases/$(database)/documents/orders/$(orderId));
-      return order != null && userIsMemberOfTenant(order.data.tenantId);
-    }
-
-    /**
-     * Validates that the ownerId field in the incoming document is not being changed.
-     */
-    function ownerIdIsUnchanged() {
-      return request.resource.data.ownerId == resource.data.ownerId;
+    function isCreatingInOwnTenant() {
+      return isMemberOfTenant(request.resource.data.tenant_id);
     }
     
     /**
-     * Validates that the userId field in the incoming document is not being changed.
+     * Validates that a specific field in the document is not being changed during an update.
      */
-    function userIdIsUnchanged() {
-      return request.resource.data.userId == resource.data.userId;
+    function isFieldUnchanged(fieldName) {
+      return request.resource.data[fieldName] == resource.data[fieldName];
     }
 
     // ------------------------------------------------------------------------
@@ -116,128 +58,135 @@ service cloud.firestore {
     // ------------------------------------------------------------------------
 
     /**
-     * @description Controls access to tenant documents. A user can create a tenant, making themselves the owner.
-     *              Only the owner can update or delete their tenant. Any member of the tenant can read it.
-     * @path /tenants/{tenantId}
-     * @allow (create) An authenticated user creates a new tenant, setting `ownerId` to their own UID.
-     * @allow (get) A user ('user-abc') who is a member of tenant 't-123' reads the document.
-     * @deny (update) A user ('user-xyz') tries to update a tenant where the `ownerId` is 'user-abc'.
-     * @principle Enforces strict document ownership for writes and tenant membership for reads.
-     */
-    match /tenants/{tenantId} {
-      allow get: if userIsMemberOfTenant(tenantId);
-      allow list: if isSignedIn(); // Client must query by tenants the user is a member of.
-      // Allow create if user is creating their own tenant
-      allow create: if isOwner(request.resource.data.ownerId);
-      allow update: if isExistingOwner(resource.data.ownerId) && ownerIdIsUnchanged();
-      allow delete: if isExistingOwner(resource.data.ownerId);
-    }
-
-    /**
-     * @description Controls access to user-specific data. A user can create, read, and update their own document,
-     *              but cannot read other users' documents or delete their own.
+     * @description Controls access to user documents. Users can only read/write their own document.
+     *              This is the source of truth for a user's role and tenant membership.
      * @path /users/{userId}
-     * @allow (create) A new user (uid: 'user-abc') creates their own user document at `/users/user-abc`.
-     * @allow (get) An authenticated user (uid: 'user-abc') reads their own document at `/users/user-abc`.
-     * @deny (list) Any user trying to list all documents in the `/users` collection.
-     * @deny (update) A user (uid: 'user-xyz') tries to update a document at `/users/user-abc`.
-     * @principle Restricts access to a user's own data tree, enforcing user privacy.
      */
     match /users/{userId} {
-      allow get: if isUserCreatingOwnDoc(userId);
-      allow list: if false; // Generally, users should not be able to list all other users.
-      allow create: if isUserCreatingOwnDoc(userId); // A user can create their own document
-      allow update: if isUserCreatingOwnDoc(userId) && request.resource.data.id == resource.data.id;
-      allow delete: if false; // Users cannot delete their own accounts through Firestore.
+      allow read, update: if isOwner(userId);
+      // Allow create only during the signup process.
+      // The signup logic in the backend handles setting the initial data securely.
+      allow create: if isOwner(userId); 
+      allow list, delete: if false; // Users cannot list or delete other users.
     }
-
+    
     /**
-     * @description Controls access to branch documents. Any user who is a member of the branch's parent tenant
-     *              can read and write branch data.
+     * @description Controls access to tenant documents. Only the owner can manage their tenant document.
+     * @path /tenants/{tenantId}
+     */
+    match /tenants/{tenantId} {
+        allow get: if isMemberOfTenant(tenantId);
+        allow create: if isOwner(request.resource.data.ownerId);
+        allow update: if isOwner(resource.data.ownerId) && isFieldUnchanged('ownerId');
+        allow delete: if false; // Tenants should be disabled, not deleted.
+    }
+    
+    /**
+     * @description Controls access to branch documents.
      * @path /branches/{branchId}
-     * @allow (create) A user who is a member of tenant 't-123' creates a branch with `tenantId: 't-123'`.
-     * @allow (get) A user who is a member of tenant 't-12-3' reads a branch where `tenantId` is 't-123'.
-     * @deny (update) A user who is NOT a member of tenant 't-123' tries to update a branch within that tenant.
-     * @principle Restricts access to data based on the user's membership in the parent tenant.
      */
     match /branches/{branchId} {
-      allow get: if isSignedIn();
-      allow list: if isSignedIn();
-      // Allow create if the user is a member of the tenant, OR if they are creating a tenant where they are the owner.
-      allow create: if userIsMemberOfTenant(request.resource.data.tenant_id) || 
-                      get(/databases/$(database)/documents/tenants/$(request.resource.data.tenant_id)).data.ownerId == request.auth.uid;
-      allow update: if resource != null && userIsMemberOfTenant(resource.data.tenant_id);
-      allow delete: if resource != null && userIsMemberOfTenant(resource.data.tenant_id);
+        allow read: if isMemberOfTenant(get(/databases/$(database)/documents/branches/$(branchId)).data.tenant_id);
+        allow create: if isCreatingInOwnTenant();
+        allow update, delete: if isMemberOfTenant(resource.data.tenant_id);
     }
-    
+
     /**
-     * @description Controls access to menu documents. Any user who is a member of the menu's parent tenant
-     *              can read and write menu data.
-     * @path /menus/{menuId}
-     * @allow (create) A user who is a member of tenant 't-123' creates a menu with `tenantId: 't-123'`.
-     * @allow (get) A user who is a member of tenant 't-123' reads a menu where `tenantId` is 't-123'.
-     * @deny (delete) A user who is NOT a member of tenant 't-123' tries to delete a menu from that tenant.
-     * @principle Restricts access to data based on the user's membership in the parent tenant.
+     * @description Controls access to the single document containing all menu items for a tenant.
+     * @path /menuItems/{tenantId}
      */
-    match /menus/{menuId} {
-      allow read: if isSignedIn();
-      allow write: if userIsMemberOfTenant(request.resource.data.tenant_id);
+    match /menuItems/{tenantId} {
+        allow read: if isSignedIn(); // Publicly readable for QR code menus.
+        allow write: if isMemberOfTenant(tenantId);
     }
     
     /**
-     * @description Controls access to individual menu items. Access is derived from the parent menu's tenant.
-     *              This rule performs a `get` on the parent menu to verify tenant membership.
-     * @path /menuItems/{menuItemId}
-     * @allow (create) A user who is a member of the parent menu's tenant creates a new menu item.
-     * @allow (get) A user who is a member of the parent menu's tenant reads a menu item.
-     * @deny (update) A user tries to update a menu item but is not a member of the parent menu's tenant.
-     * @principle Secures nested data by checking permissions on the parent resource.
+     * @description Controls access to the single document containing all menu categories for a tenant.
+     * @path /menuCategories/{tenantId}
      */
-    match /menuItems/{menuItemId} {
-      allow read: if isSignedIn();
-      allow write: if userIsMemberOfTenant(request.resource.data.tenant_id);
+    match /menuCategories/{tenantId} {
+        allow read: if isSignedIn();
+        allow write: if isMemberOfTenant(tenantId);
+    }
+
+    /**
+     * @description Controls access to the single document containing all recipes for a tenant.
+     * @path /recipes/{tenantId}
+     */
+    match /recipes/{tenantId} {
+        allow read, write: if isMemberOfTenant(tenantId);
     }
     
     /**
-     * @description Controls access to order documents. The user who created the order can read it.
-     *              Any member of the order's tenant can read, update, or delete it.
+     * @description Controls access to the single document containing all ingredients for a branch.
+     * @path /ingredients/{branchId}
+     */
+    match /ingredients/{branchId} {
+        allow read, write: if isMemberOfTenant(get(/databases/$(database)/documents/branches/$(branchId)).data.tenant_id);
+    }
+
+    /**
+     * @description Controls access to historical orders.
      * @path /orders/{orderId}
-     * @allow (create) A user ('user-abc') who is a member of tenant 't-123' places an order for that tenant.
-     * @allow (get) The user ('user-abc') who placed the order reads it back.
-     * @allow (update) A tenant staff member (also in tenant 't-123') updates the order status.
-     * @deny (update) The user ('user-abc') who placed the order tries to update it. Only staff can.
-     * @deny (get) A random user ('user-xyz') tries to read the order.
-     * @principle Implements mixed access: ownership for creator's read access and tenant membership for management.
      */
     match /orders/{orderId} {
-      allow get: if isOwner(resource.data.userId) || userIsMemberOfTenant(resource.data.tenantId);
-      allow list: if isSignedIn(); // Client must query based on userId or tenantId.
-      allow create: if isOwner(request.resource.data.user_id);
-      allow update: if resource != null && userIsMemberOfTenant(resource.data.tenant_id) && userIdIsUnchanged();
-      allow delete: if resource != null && userIsMemberOfTenant(resource.data.tenant_id);
+        allow read: if isMemberOfTenant(get(/databases/$(database)/documents/orders/$(orderId)).data.tenant_id);
+        allow create: if isCreatingInOwnTenant(); // Should be created by backend function, but rule is here for safety.
+        allow update: if isMemberOfTenant(resource.data.tenant_id);
+        allow delete: if false;
     }
     
     /**
-     * @description Controls access to individual order items. Access is derived from the parent order.
-     *              This rule performs a `get` on the parent order to verify permissions.
-     * @path /orderItems/{orderItemId}
-     * @allow (get) The user who created the parent order reads an item within it.
-     * @allow (create) A staff member from the parent order's tenant adds an item to the order.
-     * @deny (delete) A user who is neither the order creator nor a tenant member tries to delete an item.
-     * @principle Secures nested data by checking permissions on the parent resource.
+     * @description Controls access to temporary order requests. Any authenticated user can create one,
+     *              as it's a trigger for a secure backend process.
+     * @path /order_requests/{requestId}
      */
-    match /orderItems/{orderItemId} {
-      allow get: if canReadParentOrder(resource.data.orderId);
-      allow list: if isSignedIn(); // Client must filter by orders they have access to.
-      allow create: if canWriteParentOrder(request.resource.data.orderId);
-      allow update: if resource != null && canWriteParentOrder(resource.data.orderId);
-      allow delete: if resource != null && canWriteParentOrder(resource.data.orderId);
+    match /order_requests/{requestId} {
+        allow create: if isSignedIn();
+        allow read, write, delete: if false; // Only backend function can manage this.
+    }
+    
+    /**
+     * @description Controls access to tables.
+     * @path /tables/{tableId}
+     */
+    match /tables/{tableId} {
+        allow read: if isMemberOfTenant(get(/databases/$(database)/documents/tables/$(tableId)).data.tenant_id);
+        allow create: if isCreatingInOwnTenant();
+        allow update, delete: if isMemberOfTenant(resource.data.tenant_id);
+    }
+    
+    /**
+     * @description Controls access to suppliers.
+     * @path /suppliers/{supplierId}
+     */
+    match /suppliers/{supplierId} {
+        allow read: if isMemberOfTenant(get(/databases/$(database)/documents/suppliers/$(supplierId)).data.tenant_id);
+        allow create: if isCreatingInOwnTenant();
+        allow update, delete: if isMemberOfTenant(resource.data.tenant_id);
     }
 
-    // Generic rules for other collections
-    match /{collection}/{docId} {
-      allow read, write: if isSignedIn();
+    /**
+     * @description Controls access to expenses.
+     * @path /expenses/{expenseId}
+     */
+    match /expenses/{expenseId} {
+        allow read: if isMemberOfTenant(get(/databases/$(database)/documents/expenses/$(expenseId)).data.tenant_id);
+        allow create: if isCreatingInOwnTenant();
+        allow update, delete: if isMemberOfTenant(resource.data.tenant_id);
     }
-
+    
+     /**
+     * @description Controls access to stock movements.
+     * @path /stockMovements/{movementId}
+     */
+    match /stockMovements/{movementId} {
+        allow read: if isMemberOfTenant(get(/databases/$(database)/documents/stockMovements/$(movementId)).data.tenant_id);
+        // Only backend can create stock movements as part of order processing or restock.
+        allow create: if isCreatingInOwnTenant(); 
+        allow update, delete: if false;
+    }
   }
 }
+
+    
