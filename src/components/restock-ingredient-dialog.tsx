@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import * as React from "react";
@@ -27,9 +28,10 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import type { Ingredient, Expense } from "@/lib/types";
+import type { Ingredient, Expense, UserData } from "@/lib/types";
 import { useBranch } from "@/hooks/use-branch";
-import { useUser } from "@/firebase";
+import { useUser, useFirestore } from "@/firebase";
+import { doc, getDoc } from "firebase/firestore";
 
 const restockSchema = z.object({
   quantityAdded: z.coerce.number().positive({ message: "Jumlah harus lebih besar dari 0." }),
@@ -48,6 +50,7 @@ interface RestockIngredientDialogProps {
 export function RestockIngredientDialog({ ingredient, open, onOpenChange, onSuccess }: RestockIngredientDialogProps) {
   const { toast } = useToast();
   const { user } = useUser();
+  const db = useFirestore();
   const { activeBranch } = useBranch();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
 
@@ -70,41 +73,57 @@ export function RestockIngredientDialog({ ingredient, open, onOpenChange, onSucc
   if (!ingredient) return null;
 
   const onSubmit = async (data: RestockFormValues) => {
-    if (!user || !activeBranch) {
+    if (!user || !activeBranch || !db) {
       toast({ variant: "destructive", title: "Error", description: "Anda harus masuk dan memiliki cabang aktif." });
       return;
     }
     setIsSubmitting(true);
     
-    // In a real app, you would save this to your database.
-    console.log("Menambah stok bahan baku:", {
-        ingredientId: ingredient.id,
-        ...data
-    });
-    
-    // Create an associated expense
-    const newExpense: Expense = {
-      id: `exp-${Date.now()}`,
-      date: new Date(),
-      category: 'Pembelian Bahan Baku',
-      description: `Stok ulang: ${data.quantityAdded} ${ingredient.purchase_unit || ingredient.usage_unit} dari ${ingredient.name}`,
-      amount: data.newPurchasePrice,
-      tenant_id: '...', // user.tenant_id,
-      branch_id: activeBranch.id,
-    };
-    
-    console.log("Membuat pengeluaran dari stok ulang:", newExpense);
+    try {
+        const userDocRef = doc(db, "users", user.uid);
+        const userDocSnap = await getDoc(userDocRef);
+        if (!userDocSnap.exists()) throw new Error("Profil pengguna tidak ditemukan.");
+        const tenantId = (userDocSnap.data() as UserData).tenant_id;
+        if (!tenantId) {
+             toast({ variant: "destructive", title: "Error", description: "Tenant ID tidak ditemukan pada profil Anda." });
+             setIsSubmitting(false);
+             return;
+        }
 
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    toast({
-      title: "Stok Diperbarui",
-      description: `Stok untuk ${ingredient.name} telah diperbarui dan pengeluaran telah dicatat.`,
-    });
-    setIsSubmitting(false);
-    onSuccess(newExpense);
-    onOpenChange(false);
+        // In a real app, you would save this to your database.
+        console.log("Menambah stok bahan baku:", {
+            ingredientId: ingredient.id,
+            ...data
+        });
+        
+        // Create an associated expense
+        const newExpense: Expense = {
+        id: `exp-${Date.now()}`,
+        date: new Date(),
+        category: 'Pembelian Bahan Baku',
+        description: `Stok ulang: ${data.quantityAdded} ${ingredient.purchase_unit || ingredient.usage_unit} dari ${ingredient.name}`,
+        amount: data.newPurchasePrice,
+        tenant_id: tenantId,
+        branch_id: activeBranch.id,
+        };
+        
+        console.log("Membuat pengeluaran dari stok ulang:", newExpense);
+
+        // Simulate API call
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        
+        toast({
+        title: "Stok Diperbarui",
+        description: `Stok untuk ${ingredient.name} telah diperbarui dan pengeluaran telah dicatat.`,
+        });
+        setIsSubmitting(false);
+        onSuccess(newExpense);
+        onOpenChange(false);
+    } catch(error) {
+        console.error("Error restocking ingredient:", error);
+        toast({ variant: "destructive", title: "Gagal Menambah Stok"});
+        setIsSubmitting(false);
+    }
   };
 
   const newTotalStock = (ingredient.stock || 0) + ((quantityAdded || 0) * (ingredient.conversion_factor || 1));

@@ -30,7 +30,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { Textarea } from "@/components/ui/textarea";
-import { User as UserType } from "@/lib/types";
+import { UserData } from "@/lib/types";
 
 const addSupplierSchema = z.object({
   name: z.string().min(1, { message: "Nama pemasok wajib diisi." }),
@@ -75,7 +75,12 @@ export function AddSupplierDialog({ open, onOpenChange, onSuccess }: AddSupplier
         const userDocRef = doc(db, "users", user.uid);
         const userDocSnap = await getDoc(userDocRef);
         if (!userDocSnap.exists()) throw new Error("Profil pengguna tidak ditemukan.");
-        const tenantId = (userDocSnap.data() as UserType).tenant_id;
+        const tenantId = (userDocSnap.data() as UserData).tenant_id;
+        if (!tenantId) {
+             toast({ variant: "destructive", title: "Error", description: "Tenant ID tidak ditemukan pada profil Anda." });
+             setIsSubmitting(false);
+             return;
+        }
 
         await addDoc(collection(db, "suppliers"), {
             ...data,

@@ -5,8 +5,8 @@ import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
-import { collection, doc, onSnapshot, query, serverTimestamp, updateDoc, where } from "firebase/firestore";
-import { useFirestore } from "@/firebase";
+import { collection, doc, onSnapshot, query, serverTimestamp, updateDoc, where, getDoc } from "firebase/firestore";
+import { useFirestore, useUser } from "@/firebase";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -35,8 +35,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import type { Ingredient, IngredientCategory, Supplier } from "@/lib/types";
-import { useUser } from "@/firebase";
+import type { Ingredient, IngredientCategory, Supplier, UserData } from "@/lib/types";
 
 const editIngredientSchema = z.object({
   name: z.string().min(1, "Nama wajib diisi"),
@@ -78,23 +77,36 @@ export function EditIngredientDialog({ ingredient, open, onOpenChange }: EditIng
 
   React.useEffect(() => {
     if (!user) return;
-    const tenantId = '...'; // user.tenant_id
-
-    const catQuery = query(collection(db, "ingredientCategories"), where("tenant_id", "==", tenantId));
-    const supQuery = query(collection(db, "suppliers"), where("tenant_id", "==", tenantId));
-
-    const unsubCategories = onSnapshot(catQuery, (snapshot) => {
-      setCategories(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as IngredientCategory)));
-    });
     
-    const unsubSuppliers = onSnapshot(supQuery, (snapshot) => {
-      setSuppliers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Supplier)));
-    });
+    const fetchTenantData = async () => {
+        const userDocRef = doc(db, "users", user.uid);
+        const userDocSnap = await getDoc(userDocRef);
+        if (!userDocSnap.exists()) {
+            console.error("User document not found");
+            return;
+        }
+        const tenantId = (userDocSnap.data() as UserData).tenant_id;
+        if (!tenantId) return;
 
-    return () => {
-      unsubCategories();
-      unsubSuppliers();
+        const catQuery = query(collection(db, "ingredientCategories"), where("tenant_id", "==", tenantId));
+        const supQuery = query(collection(db, "suppliers"), where("tenant_id", "==", tenantId));
+
+        const unsubCategories = onSnapshot(catQuery, (snapshot) => {
+        setCategories(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as IngredientCategory)));
+        });
+        
+        const unsubSuppliers = onSnapshot(supQuery, (snapshot) => {
+        setSuppliers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Supplier)));
+        });
+
+        return () => {
+            unsubCategories();
+            unsubSuppliers();
+        };
     };
+    
+    fetchTenantData();
+
   }, [user, db]);
   
   if (!ingredient) return null;

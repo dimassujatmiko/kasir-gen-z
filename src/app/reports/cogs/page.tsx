@@ -30,10 +30,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import type { MenuItem, Recipe, Ingredient, Order } from "@/lib/types";
+import type { MenuItem, Recipe, Ingredient, Order, UserData } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { useBranch } from "@/hooks/use-branch";
-import { collection, onSnapshot, query, where } from "firebase/firestore";
+import { collection, onSnapshot, query, where, getDoc, doc } from "firebase/firestore";
 import { useFirestore, useUser } from "@/firebase";
 
 interface CogsDetail {
@@ -61,34 +61,40 @@ export default function CogsPage() {
     const [ingredients, setIngredients] = React.useState<Ingredient[]>([]);
 
     React.useEffect(() => {
-        const tenantId = '...'; // user.tenant_id
-        if (!tenantId) return;
+        if (!user) return;
+        const fetchTenantData = async () => {
+            const userDocRef = doc(db, "users", user.uid);
+            const userDocSnap = await getDoc(userDocRef);
+            if (!userDocSnap.exists()) return;
+            const tenantId = (userDocSnap.data() as UserData).tenant_id;
+            if (!tenantId) return;
 
-        const unsubs: (() => void)[] = [];
-        const collectionsToFetch = [
-            { name: "menuItems", setter: setMenuItems },
-            { name: "recipes", setter: setRecipes },
-        ];
+            const unsubs: (() => void)[] = [];
+            const collectionsToFetch = [
+                { name: "menuItems", setter: setMenuItems },
+                { name: "recipes", setter: setRecipes },
+            ];
 
-        collectionsToFetch.forEach(({ name, setter }) => {
-            const q = query(collection(db, name), where("tenant_id", "==", tenantId));
-            const unsub = onSnapshot(q, (snapshot) => {
-                setter(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as any)));
+            collectionsToFetch.forEach(({ name, setter }) => {
+                const q = query(collection(db, name), where("tenant_id", "==", tenantId));
+                const unsub = onSnapshot(q, (snapshot) => {
+                    setter(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as any)));
+                });
+                unsubs.push(unsub);
             });
-            unsubs.push(unsub);
-        });
+            return unsubs;
+        }
 
-        return () => unsubs.forEach(unsub => unsub());
+        fetchTenantData().then(unsubs => {
+            return () => unsubs?.forEach(unsub => unsub());
+        })
     }, [user, db]);
     
     React.useEffect(() => {
         if (!activeBranch?.id || !date?.from || !date?.to) return;
         
         const unsubs: (() => void)[] = [];
-        const collectionsToFetch = [
-            { name: "ingredients", setter: setIngredients },
-        ];
-
+        
         const ordersQuery = query(
             collection(db, "orders"),
             where("branch_id", "==", activeBranch.id),
@@ -106,13 +112,12 @@ export default function CogsPage() {
         });
         unsubs.push(unsubOrders);
 
-        collectionsToFetch.forEach(({ name, setter }) => {
-            const q = query(collection(db, name), where("branch_id", "==", activeBranch.id));
-            const unsub = onSnapshot(q, (snapshot) => {
-                setter(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as any)));
-            });
-            unsubs.push(unsub);
+        const ingredientsQuery = query(collection(db, "ingredients"), where("branch_id", "==", activeBranch.id));
+        const unsubIngredients = onSnapshot(ingredientsQuery, (snapshot) => {
+            setIngredients(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Ingredient)));
         });
+        unsubs.push(unsubIngredients);
+
 
         return () => unsubs.forEach(unsub => unsub());
     }, [activeBranch?.id, date, db]);

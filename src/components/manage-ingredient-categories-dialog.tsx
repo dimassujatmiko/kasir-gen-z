@@ -28,7 +28,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { IngredientCategory, User as UserType } from "@/lib/types";
+import { IngredientCategory, UserData } from "@/lib/types";
 import { collection, onSnapshot, query, where, doc, deleteDoc, getDoc } from "firebase/firestore";
 import { useFirestore, useUser } from "@/firebase";
 import { AddIngredientCategoryDialog } from "@/app/add-ingredient-category-dialog";
@@ -56,7 +56,7 @@ export function ManageIngredientCategoriesDialog({ open, onOpenChange, children 
         const userDocRef = doc(db, "users", user.uid);
         const userDocSnap = await getDoc(userDocRef);
         if (!userDocSnap.exists()) return;
-        const tenantId = (userDocSnap.data() as UserType).tenant_id;
+        const tenantId = (userDocSnap.data() as UserData).tenant_id;
         if (!tenantId) return;
 
         const q = query(collection(db, "ingredientCategories"), where("tenant_id", "==", tenantId));

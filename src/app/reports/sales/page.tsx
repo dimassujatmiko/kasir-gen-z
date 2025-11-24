@@ -40,10 +40,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Order, OrderStatus, MenuItem } from "@/lib/types";
+import { Order, OrderStatus, MenuItem, UserData } from "@/lib/types";
 import { useBranch } from "@/hooks/use-branch";
 import { useUser, useFirestore } from "@/firebase";
-import { collection, onSnapshot, query, where, orderBy } from "firebase/firestore";
+import { collection, onSnapshot, query, where, orderBy, doc, getDoc } from "firebase/firestore";
 
 const statusVariant: Record<
   OrderStatus,
@@ -94,16 +94,26 @@ export default function SalesReportPage() {
   }, [activeBranch?.id, date, db]);
 
   React.useEffect(() => {
-    const tenantId = '...'; // user.tenant_id
-    if (!tenantId) return;
-    
-    const q = query(collection(db, "menuItems"), where("tenant_id", "==", tenantId));
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const fetchedItems = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuItem));
-      setMenuItems(fetchedItems);
+    if (!user) return;
+    const fetchTenantData = async () => {
+        const userDocRef = doc(db, "users", user.uid);
+        const userDocSnap = await getDoc(userDocRef);
+        if (!userDocSnap.exists()) return;
+        const tenantId = (userDocSnap.data() as UserData).tenant_id;
+        if (!tenantId) return;
+
+        const q = query(collection(db, "menuItems"), where("tenant_id", "==", tenantId));
+        const unsubscribe = onSnapshot(q, (snapshot) => {
+        const fetchedItems = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuItem));
+        setMenuItems(fetchedItems);
+        });
+        return unsubscribe;
+    }
+
+    fetchTenantData().then(unsub => {
+        if (unsub) return () => unsub();
     });
 
-    return () => unsubscribe();
   }, [user, db]);
 
 

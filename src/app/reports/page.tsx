@@ -21,8 +21,8 @@ import { cn, formatCurrency } from "@/lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { useBranch } from "@/hooks/use-branch";
-import type { Order, MenuItem, Recipe, Ingredient, Expense } from "@/lib/types";
-import { collection, onSnapshot, query, where } from "firebase/firestore";
+import type { Order, MenuItem, Recipe, Ingredient, Expense, UserData } from "@/lib/types";
+import { collection, onSnapshot, query, where, doc, getDoc } from "firebase/firestore";
 import { useFirestore, useUser } from "@/firebase";
 
 
@@ -80,25 +80,34 @@ export default function ReportsPage() {
   const [expenses, setExpenses] = React.useState<Expense[]>([]);
 
   React.useEffect(() => {
-    const tenantId = '...'; // user.tenant_id
-    if (!tenantId) return;
+    if (!user) return;
+    const fetchTenantData = async () => {
+        const userDocRef = doc(db, "users", user.uid);
+        const userDocSnap = await getDoc(userDocRef);
+        if (!userDocSnap.exists()) return;
+        const tenantId = (userDocSnap.data() as UserData).tenant_id;
+        if (!tenantId) return;
 
-    const collectionsToFetch = [
-      { name: "menuItems", setter: setMenuItems },
-      { name: "recipes", setter: setRecipes },
-    ];
-    
-    const unsubs: (() => void)[] = [];
+        const collectionsToFetch = [
+            { name: "menuItems", setter: setMenuItems },
+            { name: "recipes", setter: setRecipes },
+        ];
+        
+        const unsubs: (() => void)[] = [];
 
-    collectionsToFetch.forEach(({ name, setter }) => {
-        const q = query(collection(db, name), where("tenant_id", "==", tenantId));
-        const unsub = onSnapshot(q, (snapshot) => {
-            setter(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as any)));
+        collectionsToFetch.forEach(({ name, setter }) => {
+            const q = query(collection(db, name), where("tenant_id", "==", tenantId));
+            const unsub = onSnapshot(q, (snapshot) => {
+                setter(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as any)));
+            });
+            unsubs.push(unsub);
         });
-        unsubs.push(unsub);
-    });
+        return unsubs;
+    };
     
-    return () => unsubs.forEach(unsub => unsub());
+    fetchTenantData().then(unsubs => {
+        return () => unsubs?.forEach(unsub => unsub());
+    });
   }, [user, db]);
 
 
@@ -132,7 +141,6 @@ export default function ReportsPage() {
               return { 
                 id: doc.id, 
                 ...docData,
-                // Convert Firestore Timestamps to JS Dates
                 ...(docData.createdAt && { createdAt: docData.createdAt.toDate() }),
                 ...(docData.date && { date: docData.date.toDate() }),
               } as any;

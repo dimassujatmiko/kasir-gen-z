@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -13,7 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import type { Order, OrderStatus, Table, MenuItem } from "@/lib/types";
+import type { Order, OrderStatus, Table, MenuItem, UserData } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { ChefHat, Check, CheckCheck, Moon, Sun } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -21,7 +22,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useTheme } from "next-themes";
 import { useRouter } from "next/navigation";
 import { useBranch } from "@/hooks/use-branch";
-import { collection, doc, onSnapshot, query, updateDoc, where } from "firebase/firestore";
+import { collection, doc, onSnapshot, query, updateDoc, where, getDoc } from "firebase/firestore";
 import { useFirestore, useUser } from "@/firebase";
 
 
@@ -90,7 +91,7 @@ function OrderCard({ order, onStatusChange, tables, menuItems }: { order: Order,
             return (
                 <div key={`${item.menuItemId}-${index}`}>
                     <div className="flex justify-between items-center text-lg">
-                        <p className="font-semibold">{menuItem?.name || "Item Tidak Dikenal"}</p>
+                        <p className="font-semibold">{menuItem?.name || item.name || "Item Tidak Dikenal"}</p>
                         <p className="font-bold">x{item.quantity}</p>
                     </div>
                     {index < order.items.length - 1 && <Separator className="mt-2" />}
@@ -130,48 +131,58 @@ export default function KitchenDisplayPage() {
     const prevOrderIds = React.useRef<Set<string>>(new Set());
 
     React.useEffect(() => {
-        // if (user && !['owner', 'admin', 'barista', 'waiter'].includes(user.role)) {
-        //     router.push('/dashboard');
-        // }
+        if (user && !['owner', 'admin', 'barista', 'waiter'].includes(user.role)) {
+            router.push('/dashboard');
+        }
     }, [user, router]);
     
     React.useEffect(() => {
       if (!user || !activeBranch?.id) return;
-      const tenantId = '...'; // user.tenant_id
+        const fetchTenantData = async () => {
+            const userDocRef = doc(db, "users", user.uid);
+            const userDocSnap = await getDoc(userDocRef);
+            if (!userDocSnap.exists()) return;
 
-        const unsubs: (()=>void)[] = [];
+            const tenantId = (userDocSnap.data() as UserData).tenant_id;
+            if (!tenantId) return;
 
-        // Listen for active orders
-        const ordersQuery = query(
-            collection(db, "orders"),
-            where("branch_id", "==", activeBranch.id),
-            where("status", "in", ["pending", "in-progress"])
-        );
-        const unsubOrders = onSnapshot(ordersQuery, (snapshot) => {
-            const fetchedOrders = snapshot.docs.map(doc => {
-                const data = doc.data();
-                return { id: doc.id, ...data, createdAt: data.createdAt.toDate() } as Order;
+            const unsubs: (()=>void)[] = [];
+
+            // Listen for active orders
+            const ordersQuery = query(
+                collection(db, "orders"),
+                where("branch_id", "==", activeBranch.id),
+                where("status", "in", ["pending", "in-progress"])
+            );
+            const unsubOrders = onSnapshot(ordersQuery, (snapshot) => {
+                const fetchedOrders = snapshot.docs.map(doc => {
+                    const data = doc.data();
+                    return { id: doc.id, ...data, createdAt: data.createdAt.toDate() } as Order;
+                });
+                setOrders(fetchedOrders);
             });
-            setOrders(fetchedOrders);
-        });
-        unsubs.push(unsubOrders);
+            unsubs.push(unsubOrders);
 
-        // Fetch tables for the branch
-        const tablesQuery = query(collection(db, "tables"), where("branch_id", "==", activeBranch.id));
-        const unsubTables = onSnapshot(tablesQuery, (snapshot) => {
-            setTables(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Table)));
-        });
-        unsubs.push(unsubTables);
+            // Fetch tables for the branch
+            const tablesQuery = query(collection(db, "tables"), where("branch_id", "==", activeBranch.id));
+            const unsubTables = onSnapshot(tablesQuery, (snapshot) => {
+                setTables(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Table)));
+            });
+            unsubs.push(unsubTables);
 
-        // Fetch all menu items for the tenant
-        const menuItemsQuery = query(collection(db, "menuItems"), where("tenant_id", "==", tenantId));
-        const unsubMenuItems = onSnapshot(menuItemsQuery, (snapshot) => {
-            setMenuItems(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuItem)));
-        });
-        unsubs.push(unsubMenuItems);
+            // Fetch all menu items for the tenant
+            const menuItemsQuery = query(collection(db, "menuItems"), where("tenant_id", "==", tenantId));
+            const unsubMenuItems = onSnapshot(menuItemsQuery, (snapshot) => {
+                setMenuItems(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuItem)));
+            });
+            unsubs.push(unsubMenuItems);
 
-        return () => unsubs.forEach(unsub => unsub());
+            return unsubs;
+        }
 
+        fetchTenantData().then(unsubs => {
+            return () => unsubs?.forEach(unsub => unsub());
+        })
     }, [user, activeBranch?.id, db]);
 
     
@@ -220,9 +231,9 @@ export default function KitchenDisplayPage() {
             .sort((a,b) => a.createdAt.getTime() - b.createdAt.getTime());
     }, [orders, filter]);
     
-  // if (!user || !['owner', 'admin', 'barista', 'waiter'].includes(user.role)) {
-  //   return <div className="flex h-screen items-center justify-center"><p>Akses Ditolak</p></div>;
-  // }
+  if (!user || !['owner', 'admin', 'barista', 'waiter'].includes(user.role)) {
+    return <div className="flex h-screen items-center justify-center"><p>Akses Ditolak</p></div>;
+  }
 
   return (
     <main className="p-2 sm:p-4">

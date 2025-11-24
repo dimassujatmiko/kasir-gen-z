@@ -7,7 +7,7 @@ import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { format } from "date-fns";
 import { CalendarIcon, PlusCircle } from "lucide-react";
-
+import { doc, getDoc } from "firebase/firestore";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -36,7 +36,7 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { useBranch } from "@/hooks/use-branch";
-import { Expense, ExpenseCategory } from "@/lib/types";
+import { Expense, ExpenseCategory, UserData } from "@/lib/types";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { Calendar } from "./ui/calendar";
 import { cn } from "@/lib/utils";
@@ -60,6 +60,7 @@ interface AddExpenseDialogProps {
 export function AddExpenseDialog({ open, onOpenChange, onSuccess }: AddExpenseDialogProps) {
   const { toast } = useToast();
   const { user } = useUser();
+  const db = useFirestore();
   const { activeBranch } = useBranch();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [categories, setCategories] = React.useState<ExpenseCategory[]>([]);
@@ -72,35 +73,51 @@ export function AddExpenseDialog({ open, onOpenChange, onSuccess }: AddExpenseDi
   });
 
   const onSubmit = async (data: AddExpenseFormValues) => {
-    if (!user || !activeBranch) {
+    if (!user || !activeBranch || !db) {
         toast({ variant: "destructive", title: "Error", description: "Anda harus masuk dan memiliki cabang aktif." });
         return;
     }
     
     setIsSubmitting(true);
     
-    const newExpense: Expense = {
-        id: `exp-${Date.now()}`,
-        // tenant_id: user.tenant_id,
-        tenant_id: '...',
-        branch_id: activeBranch.id,
-        ...data,
-    };
+    try {
+        const userDocRef = doc(db, "users", user.uid);
+        const userDocSnap = await getDoc(userDocRef);
+        if (!userDocSnap.exists()) throw new Error("Profil pengguna tidak ditemukan.");
+        const tenantId = (userDocSnap.data() as UserData).tenant_id;
+        if (!tenantId) {
+             toast({ variant: "destructive", title: "Error", description: "Tenant ID tidak ditemukan pada profil Anda." });
+             setIsSubmitting(false);
+             return;
+        }
 
-    // In a real app, you would perform a database operation here.
-    console.log("Menambahkan pengeluaran:", newExpense);
-    
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    toast({
-      title: "Pengeluaran Ditambahkan",
-      description: `Pengeluaran untuk "${data.description}" telah berhasil ditambahkan.`,
-    });
-    setIsSubmitting(false);
-    onSuccess?.(newExpense);
-    onOpenChange(false);
-    form.reset({ date: new Date() });
+        const newExpense: Omit<Expense, 'id'> = {
+            tenant_id: tenantId,
+            branch_id: activeBranch.id,
+            ...data,
+        };
+
+        // In a real app, you would perform a database operation here.
+        console.log("Menambahkan pengeluaran:", newExpense);
+        
+        // Simulate API call
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        
+        toast({
+        title: "Pengeluaran Ditambahkan",
+        description: `Pengeluaran untuk "${data.description}" telah berhasil ditambahkan.`,
+        });
+        setIsSubmitting(false);
+        // onSuccess?.(newExpense); // This would need the new ID from DB
+        onOpenChange(false);
+        form.reset({ date: new Date() });
+
+    } catch (error) {
+        console.error("Error adding expense: ", error);
+        toast({ variant: "destructive", title: "Gagal Menambah Pengeluaran"});
+    } finally {
+        setIsSubmitting(false);
+    }
   };
 
   return (

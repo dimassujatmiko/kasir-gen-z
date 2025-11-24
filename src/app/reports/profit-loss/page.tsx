@@ -1,11 +1,12 @@
 
+
 "use client";
 
 import * as React from "react";
 import { addDays, format, isWithinInterval } from "date-fns";
 import { DateRange } from "react-day-picker";
 import { Calendar as CalendarIcon, DollarSign, TrendingUp, TrendingDown, Percent } from "lucide-react";
-import { collection, onSnapshot, query, where } from "firebase/firestore";
+import { collection, onSnapshot, query, where, doc, getDoc } from "firebase/firestore";
 import { useFirestore, useUser } from "@/firebase";
 import { cn, formatCurrency } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -30,7 +31,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import type { Order, MenuItem, Recipe, Ingredient, Expense } from "@/lib/types";
+import type { Order, MenuItem, Recipe, Ingredient, Expense, UserData } from "@/lib/types";
 import { useBranch } from "@/hooks/use-branch";
 
 interface ProfitabilityDetails {
@@ -58,21 +59,33 @@ export default function ProfitLossPage() {
   const [expenses, setExpenses] = React.useState<Expense[]>([]);
 
   React.useEffect(() => {
-    const tenantId = '...'; // user.tenant_id
-    if (!tenantId) return;
-    const unsubs: (() => void)[] = [];
-    const collectionsToFetch = [
-      { name: "menuItems", setter: setMenuItems },
-      { name: "recipes", setter: setRecipes },
-    ];
-    collectionsToFetch.forEach(({ name, setter }) => {
-        const q = query(collection(db, name), where("tenant_id", "==", tenantId));
-        const unsub = onSnapshot(q, (snapshot) => {
-            setter(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as any)));
+    if (!user) return;
+    const fetchTenantData = async () => {
+        const userDocRef = doc(db, "users", user.uid);
+        const userDocSnap = await getDoc(userDocRef);
+        if (!userDocSnap.exists()) return;
+        const tenantId = (userDocSnap.data() as UserData).tenant_id;
+        if (!tenantId) return;
+
+        const unsubs: (() => void)[] = [];
+        const collectionsToFetch = [
+            { name: "menuItems", setter: setMenuItems },
+            { name: "recipes", setter: setRecipes },
+        ];
+        collectionsToFetch.forEach(({ name, setter }) => {
+            const q = query(collection(db, name), where("tenant_id", "==", tenantId));
+            const unsub = onSnapshot(q, (snapshot) => {
+                setter(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as any)));
+            });
+            unsubs.push(unsub);
         });
-        unsubs.push(unsub);
+        return unsubs;
+    }
+    
+    fetchTenantData().then(unsubs => {
+        return () => unsubs?.forEach(unsub => unsub());
     });
-    return () => unsubs.forEach(unsub => unsub());
+
   }, [user, db]);
   
   React.useEffect(() => {
