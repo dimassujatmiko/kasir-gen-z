@@ -2,7 +2,7 @@
 "use client";
 
 import React from "react";
-import { collection, query, where, onSnapshot, deleteDoc, doc, writeBatch } from "firebase/firestore";
+import { collection, query, where, onSnapshot, deleteDoc, doc, writeBatch, getDoc } from "firebase/firestore";
 import { ref, deleteObject } from "firebase/storage";
 import { useUser, useFirestore, getSdks } from "@/firebase";
 import { useToast } from "@/hooks/use-toast";
