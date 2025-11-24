@@ -27,7 +27,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { updatePassword, EmailAuthProvider, reauthenticateWithCredential, updateProfile } from "firebase/auth";
-import { useAuth, useUser, useFirestore } from "@/firebase/provider";
+import { useAuth, useUser, useFirestore } from "@/firebase";
 import { useImageUploader } from "@/hooks/use-image-uploader";
 import { Progress } from "@/components/ui/progress";
 import { doc, updateDoc } from "firebase/firestore";

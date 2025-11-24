@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -46,3 +47,5 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     </SidebarProvider>
   );
 }
+
+    
