@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -33,9 +34,9 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { PlusCircle, Trash2 } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
-import { Ingredient } from "@/lib/types";
+import { Ingredient, User as UserType } from "@/lib/types";
 import { useBranch } from "@/hooks/use-branch";
-import { addDoc, collection, onSnapshot, query, serverTimestamp, where } from "firebase/firestore";
+import { addDoc, collection, onSnapshot, query, serverTimestamp, where, getDoc, doc } from "firebase/firestore";
 import { useFirestore, useUser } from "@/firebase";
 
 const recipeSchema = z.object({
@@ -91,11 +92,20 @@ export function AddRecipeDialog({ open, onOpenChange }: AddRecipeDialogProps) {
         toast({ variant: "destructive", title: "Error", description: "Anda harus login untuk membuat resep." });
         return;
     }
-    const tenantId = '...'; // Placeholder
 
     setIsSubmitting(true);
     
     try {
+        const userDocRef = doc(db, 'users', user.uid);
+        const userDocSnap = await getDoc(userDocRef);
+        if (!userDocSnap.exists()) throw new Error("Profil pengguna tidak ditemukan.");
+        const tenantId = (userDocSnap.data() as UserType).tenant_id;
+        if (!tenantId) {
+            toast({ variant: "destructive", title: "Error", description: "Tenant ID tidak ditemukan pada profil Anda." });
+            setIsSubmitting(false);
+            return;
+        }
+
         await addDoc(collection(db, "recipes"), {
             ...data,
             tenant_id: tenantId,

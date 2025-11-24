@@ -7,7 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { PlusCircle } from "lucide-react";
-import { addDoc, collection, serverTimestamp, doc, getDoc, updateDoc, setDoc } from "firebase/firestore";
+import { addDoc, collection, serverTimestamp, doc, getDoc } from "firebase/firestore";
 import { useFirestore, useUser } from "@/firebase";
 
 import { Button } from "@/components/ui/button";
@@ -70,20 +70,23 @@ export function AddIngredientCategoryDialog({ open, onOpenChange, onSuccess }: A
         const userDocSnap = await getDoc(userDocRef);
         if (!userDocSnap.exists()) throw new Error("Profil pengguna tidak ditemukan.");
         const tenantId = (userDocSnap.data() as UserType).tenant_id;
-        
-        const newCategoryId = `cat_${Date.now()}`;
-        const newCategory: IngredientCategory = {
-            id: newCategoryId,
-            name: data.name,
-        };
+        if (!tenantId) {
+             toast({ variant: "destructive", title: "Error", description: "Tenant ID tidak ditemukan pada profil Anda." });
+             setIsSubmitting(false);
+             return;
+        }
 
-        const inventoryDocRef = doc(db, "inventories", tenantId);
+        const docRef = await addDoc(collection(db, "ingredientCategories"), {
+            tenant_id: tenantId,
+            name: data.name,
+            createdAt: serverTimestamp(),
+        });
         
-        await setDoc(inventoryDocRef, {
-            categories: {
-                [newCategoryId]: newCategory
-            }
-        }, { merge: true });
+        const newCategory: IngredientCategory = {
+            id: docRef.id,
+            name: data.name,
+            tenant_id: tenantId,
+        };
 
         toast({
           title: "Kategori Ditambahkan",

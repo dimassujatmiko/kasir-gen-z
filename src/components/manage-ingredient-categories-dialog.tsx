@@ -29,9 +29,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { IngredientCategory, User as UserType } from "@/lib/types";
-import { collection, onSnapshot, query, where, doc, deleteDoc, updateDoc, deleteField } from "firebase/firestore";
+import { collection, onSnapshot, query, where, doc, deleteDoc, getDoc } from "firebase/firestore";
 import { useFirestore, useUser } from "@/firebase";
-import { AddIngredientCategoryDialog } from "../app/add-ingredient-category-dialog";
+import { AddIngredientCategoryDialog } from "@/app/add-ingredient-category-dialog";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { useToast } from "@/hooks/use-toast";
 
@@ -49,48 +49,46 @@ export function ManageIngredientCategoriesDialog({ open, onOpenChange, children 
   const [isAddDialogOpen, setAddDialogOpen] = React.useState(false);
   const [deleteTarget, setDeleteTarget] = React.useState<IngredientCategory | null>(null);
   const [isConfirmDeleteDialogOpen, setConfirmDeleteDialogOpen] = React.useState(false);
-  const [tenantId, setTenantId] = React.useState<string | null>(null);
-
 
   React.useEffect(() => {
     if (!user) return;
-    const userDocRef = doc(db, "users", user.uid);
-    const unsubProfile = onSnapshot(userDocRef, (docSnap) => {
-        if (!docSnap.exists()) return;
-        const tenantId = (docSnap.data() as UserType).tenant_id;
+    const fetchTenantAndSubscribe = async () => {
+        const userDocRef = doc(db, "users", user.uid);
+        const userDocSnap = await getDoc(userDocRef);
+        if (!userDocSnap.exists()) return;
+        const tenantId = (userDocSnap.data() as UserType).tenant_id;
         if (!tenantId) return;
-        setTenantId(tenantId);
-        
-        const invDocRef = doc(db, "inventories", tenantId);
-        const unsubscribe = onSnapshot(invDocRef, (snapshot) => {
-            const data = snapshot.data();
-            const cats = data?.categories ? Object.values(data.categories) : [];
-            setCategories(cats as IngredientCategory[]);
+
+        const q = query(collection(db, "ingredientCategories"), where("tenant_id", "==", tenantId));
+        const unsubscribe = onSnapshot(q, (snapshot) => {
+          const cats = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as IngredientCategory));
+          setCategories(cats);
         });
 
-        return () => unsubscribe();
-    });
-    return () => unsubProfile();
+        return unsubscribe;
+    }
+    
+    let unsubscribe: (()=>void) | undefined;
+    fetchTenantAndSubscribe().then(unsub => {
+        if(unsub) unsubscribe = unsub;
+    })
+    
+    return () => unsubscribe && unsubscribe();
   }, [user, db]);
 
   const handleAddSuccess = (newCategory: IngredientCategory) => {
     // The onSnapshot listener will automatically update the state,
-    // but you could add optimistic updates here if needed.
-    // setCategories(prev => [...prev, newCategory]);
   };
 
   const handleDelete = async () => {
-    if (!deleteTarget || !tenantId) return;
+    if (!deleteTarget) return;
 
     try {
-        const invDocRef = doc(db, "inventories", tenantId);
-        await updateDoc(invDocRef, {
-            [`categories.${deleteTarget.id}`]: deleteField()
-        });
-        toast({
-            title: "Kategori Dihapus",
-            description: `Kategori "${deleteTarget.name}" telah berhasil dihapus.`,
-        });
+      await deleteDoc(doc(db, "ingredientCategories", deleteTarget.id));
+      toast({
+        title: "Kategori Dihapus",
+        description: `Kategori "${deleteTarget.name}" telah berhasil dihapus.`,
+      });
     } catch (error) {
       console.error("Error deleting ingredient category: ", error);
       toast({

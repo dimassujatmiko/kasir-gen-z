@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -5,7 +6,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { PlusCircle } from "lucide-react";
-import { collection, addDoc, serverTimestamp } from "firebase/firestore";
+import { collection, addDoc, serverTimestamp, doc, getDoc } from "firebase/firestore";
+import { useFirestore, useUser } from "@/firebase";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -27,8 +29,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { useBranch } from "@/hooks/use-branch";
-import { Table as TableType } from "@/lib/types";
-import { useFirestore, useUser } from "@/firebase";
+import { Table as TableType, User as UserType } from "@/lib/types";
 
 const addTableSchema = z.object({
   name: z.string().min(1, { message: "Nama meja wajib diisi." }),
@@ -64,14 +65,19 @@ export function AddTableDialog({ open, onOpenChange, onSuccess }: AddTableDialog
         return;
     }
 
-    // This needs to be fixed. The user from useUser() doesn't have tenant_id directly.
-    // We need to fetch the user profile from Firestore.
-    // For now, let's assume we can get it.
-    const tenantId = '...'; // Placeholder
-
     setIsSubmitting(true);
     
     try {
+        const userDocRef = doc(db, 'users', user.uid);
+        const userDocSnap = await getDoc(userDocRef);
+        if (!userDocSnap.exists()) throw new Error("Profil pengguna tidak ditemukan.");
+        const tenantId = (userDocSnap.data() as UserType).tenant_id;
+        if (!tenantId) {
+            toast({ variant: "destructive", title: "Error", description: "Tenant ID tidak ditemukan pada profil Anda." });
+            setIsSubmitting(false);
+            return;
+        }
+
         const docRef = await addDoc(collection(db, "tables"), {
             ...data,
             branch_id: activeBranch.id,

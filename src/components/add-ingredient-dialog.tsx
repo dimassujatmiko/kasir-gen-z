@@ -1,11 +1,12 @@
+
 "use client";
 
 import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
-import { collection, writeBatch, serverTimestamp, query, where, onSnapshot, doc } from "firebase/firestore";
-import { useFirestore } from "@/firebase";
+import { collection, writeBatch, serverTimestamp, query, where, onSnapshot, doc, getDoc } from "firebase/firestore";
+import { useFirestore, useUser } from "@/firebase";
 
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
@@ -27,11 +28,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { IngredientCategory, Supplier } from "@/lib/types";
+import { IngredientCategory, Supplier, User as UserType } from "@/lib/types";
 import { useBranch } from "@/hooks/use-branch";
 import { formatCurrency } from "@/lib/utils";
-import { Card } from "./ui/card";
-import { useUser } from "@/firebase";
+import { Card } from "@/components/ui/card";
 
 const addIngredientSchema = z.object({
   name: z.string().min(1, "Nama wajib diisi"),
@@ -86,25 +86,34 @@ export function AddIngredientForm({ onOpenChange, onSuccess }: AddIngredientForm
 
 
   React.useEffect(() => {
-    // if (!user?.tenant_id) return;
     if (!user) return;
-    const tenantId = '...'; // Placeholder
 
-    const catQuery = query(collection(db, "ingredientCategories"), where("tenant_id", "==", tenantId));
-    const supQuery = query(collection(db, "suppliers"), where("tenant_id", "==", tenantId));
+    const userDocRef = doc(db, "users", user.uid);
+    const unsubProfile = onSnapshot(userDocRef, (docSnap) => {
+        if (!docSnap.exists()) return;
+        const userData = docSnap.data() as UserType;
+        const tenantId = userData.tenant_id;
+        if (!tenantId) return;
 
-    const unsubCategories = onSnapshot(catQuery, (snapshot) => {
-      setCategories(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as IngredientCategory)));
+        const catQuery = query(collection(db, "ingredientCategories"), where("tenant_id", "==", tenantId));
+        const supQuery = query(collection(db, "suppliers"), where("tenant_id", "==", tenantId));
+
+        const unsubCategories = onSnapshot(catQuery, (snapshot) => {
+          setCategories(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as IngredientCategory)));
+        });
+        
+        const unsubSuppliers = onSnapshot(supQuery, (snapshot) => {
+          setSuppliers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Supplier)));
+        });
+
+        // Return cleanup functions for nested listeners
+        return () => {
+          unsubCategories();
+          unsubSuppliers();
+        };
     });
-    
-    const unsubSuppliers = onSnapshot(supQuery, (snapshot) => {
-      setSuppliers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Supplier)));
-    });
 
-    return () => {
-      unsubCategories();
-      unsubSuppliers();
-    };
+    return () => unsubProfile();
   }, [user, db]);
 
 
@@ -113,80 +122,90 @@ export function AddIngredientForm({ onOpenChange, onSuccess }: AddIngredientForm
         toast({ variant: "destructive", title: "Tidak ada cabang aktif atau sesi pengguna."});
         return;
     }
-    const tenantId = '...'; // Placeholder
+
     setIsSubmitting(true);
     
     try {
-      const batch = writeBatch(db);
-      const total_purchase_price = data.initial_purchase_quantity * data.price_per_purchase_unit;
+        const userDocRef = doc(db, 'users', user.uid);
+        const userDocSnap = await getDoc(userDocRef);
+        if (!userDocSnap.exists()) throw new Error("Profil pengguna tidak ditemukan.");
+        const tenantId = (userDocSnap.data() as UserType).tenant_id;
+        if (!tenantId) {
+             toast({ variant: "destructive", title: "Error", description: "Tenant ID tidak ditemukan pada profil Anda." });
+             setIsSubmitting(false);
+             return;
+        }
 
-      // Calculate initial stock in usage units
-      const initialStock = data.initial_purchase_quantity * data.conversion_factor;
-      // Calculate cost per usage unit (HPP)
-      const costPerUsageUnit = total_purchase_price / initialStock;
+        const batch = writeBatch(db);
+        const total_purchase_price = data.initial_purchase_quantity * data.price_per_purchase_unit;
 
-      // 1. Create the ingredient document
-      const ingredientColRef = collection(db, "ingredients");
-      const newIngredientRef = doc(ingredientColRef); // Create a reference with a new ID
-      batch.set(newIngredientRef, {
-          branch_id: activeBranch.id,
-          tenant_id: tenantId,
-          name: data.name,
-          category: data.category,
-          stock: initialStock,
-          usage_unit: data.usage_unit,
-          purchase_unit: data.purchase_unit,
-          conversion_factor: data.conversion_factor,
-          cost_per_unit: costPerUsageUnit,
-          last_purchase_price: total_purchase_price,
-          supplierId: data.supplierId === 'none' ? null : data.supplierId,
-          min_stock_alert: data.min_stock_alert,
-          createdAt: serverTimestamp(),
-      });
+        // Calculate initial stock in usage units
+        const initialStock = data.initial_purchase_quantity * data.conversion_factor;
+        // Calculate cost per usage unit (HPP)
+        const costPerUsageUnit = total_purchase_price / initialStock;
 
-      // 2. Create an expense record
-      const expenseColRef = collection(db, "expenses");
-      const newExpenseRef = doc(expenseColRef);
-      batch.set(newExpenseRef, {
-          date: new Date(),
-          category: 'Pembelian Bahan Baku',
-          description: `Pembelian awal: ${data.initial_purchase_quantity} ${data.purchase_unit} ${data.name}`,
-          amount: total_purchase_price,
-          branch_id: activeBranch.id,
-          tenant_id: tenantId,
-          createdAt: serverTimestamp(),
-      });
+        // 1. Create the ingredient document
+        const ingredientColRef = collection(db, "ingredients");
+        const newIngredientRef = doc(ingredientColRef); // Create a reference with a new ID
+        batch.set(newIngredientRef, {
+            branch_id: activeBranch.id,
+            tenant_id: tenantId,
+            name: data.name,
+            category: data.category,
+            stock: initialStock,
+            usage_unit: data.usage_unit,
+            purchase_unit: data.purchase_unit,
+            conversion_factor: data.conversion_factor,
+            cost_per_unit: costPerUsageUnit,
+            last_purchase_price: total_purchase_price,
+            supplierId: data.supplierId === 'none' ? null : data.supplierId,
+            min_stock_alert: data.min_stock_alert,
+            createdAt: serverTimestamp(),
+        });
 
-      // 3. Create a stock movement record
-      const stockMovementColRef = collection(db, "stockMovements");
-      const newStockMovementRef = doc(stockMovementColRef);
-      batch.set(newStockMovementRef, {
-          ingredientId: newIngredientRef.id,
-          userId: user.uid,
-          type: 'stock-in',
-          quantity: initialStock,
-          notes: 'Pembelian stok awal',
-          createdAt: serverTimestamp(),
-          branch_id: activeBranch.id,
-          tenant_id: tenantId,
-      });
+        // 2. Create an expense record
+        const expenseColRef = collection(db, "expenses");
+        const newExpenseRef = doc(expenseColRef);
+        batch.set(newExpenseRef, {
+            date: new Date(),
+            category: 'Pembelian Bahan Baku',
+            description: `Pembelian awal: ${data.initial_purchase_quantity} ${data.purchase_unit} ${data.name}`,
+            amount: total_purchase_price,
+            branch_id: activeBranch.id,
+            tenant_id: tenantId,
+            createdAt: serverTimestamp(),
+        });
 
-      await batch.commit();
-      
-      toast({
-        title: "Bahan Baku Ditambahkan",
-        description: `${data.name} telah ditambahkan dan pengeluaran telah dicatat.`,
-      });
+        // 3. Create a stock movement record
+        const stockMovementColRef = collection(db, "stockMovements");
+        const newStockMovementRef = doc(stockMovementColRef);
+        batch.set(newStockMovementRef, {
+            ingredientId: newIngredientRef.id,
+            userId: user.uid,
+            type: 'stock-in',
+            quantity: initialStock,
+            notes: 'Pembelian stok awal',
+            createdAt: serverTimestamp(),
+            branch_id: activeBranch.id,
+            tenant_id: tenantId,
+        });
 
-      onSuccess?.();
-      onOpenChange(false);
-      form.reset();
+        await batch.commit();
+        
+        toast({
+            title: "Bahan Baku Ditambahkan",
+            description: `${data.name} telah ditambahkan dan pengeluaran telah dicatat.`,
+        });
+
+        onSuccess?.();
+        onOpenChange(false);
+        form.reset();
 
     } catch (error) {
-      console.error("Error adding ingredient:", error);
-      toast({ variant: "destructive", title: "Error", description: "Gagal menambahkan bahan baku." });
+        console.error("Error adding ingredient:", error);
+        toast({ variant: "destructive", title: "Error", description: "Gagal menambahkan bahan baku." });
     } finally {
-      setIsSubmitting(false);
+        setIsSubmitting(false);
     }
   };
 
