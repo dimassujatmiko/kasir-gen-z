@@ -47,7 +47,6 @@ export async function POST(req: NextRequest) {
 
         // 2. Disable each user in Firebase Auth
         const disablePromises = usersSnapshot.docs.map(doc => {
-            console.log(`Menonaktifkan pengguna: ${doc.id}`);
             return adminAuth.updateUser(doc.id, { disabled: true });
         });
         await Promise.all(disablePromises);

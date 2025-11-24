@@ -42,16 +42,12 @@ export async function POST(req: NextRequest) {
         if (inviterDoc.data()?.tenant_id !== tenantId) {
              return NextResponse.json({ message: "Tindakan tidak diizinkan. Anda hanya dapat mengundang pengguna ke tenant Anda sendiri." }, { status: 403 });
         }
-
-        console.log(`Mencoba membuat pengguna dengan email: ${email}`);
         
         const userRecord = await adminAuth.createUser({
           email,
           emailVerified: false,
           disabled: false,
         });
-
-        console.log(`Pengguna berhasil dibuat di Auth: ${userRecord.uid}`);
 
         const userDocRef = adminDb.collection("users").doc(userRecord.uid);
         await userDocRef.set({
@@ -64,8 +60,6 @@ export async function POST(req: NextRequest) {
           createdAt: new Date(),
           status: 'invited',
         });
-
-        console.log(`Dokumen pengguna berhasil dibuat di Firestore untuk: ${userRecord.uid}`);
         
         return NextResponse.json({ success: true, message: `Undangan berhasil dikirim ke ${email}.` });
 
@@ -80,5 +74,3 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ message: error.message || "Terjadi kesalahan yang tidak diketahui." }, { status: 500 });
     }
 }
-
-    
