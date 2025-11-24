@@ -17,13 +17,23 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useFirestore } from "@/firebase";
-import { collection, onSnapshot } from "firebase/firestore";
+import { useFirestore, useUser } from "@/firebase";
+import { collection, onSnapshot, doc, updateDoc } from "firebase/firestore";
 import type { User, SubscriptionStatus } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { 
+    DropdownMenu, 
+    DropdownMenuContent, 
+    DropdownMenuItem, 
+    DropdownMenuTrigger,
+    DropdownMenuSub,
+    DropdownMenuSubTrigger,
+    DropdownMenuSubContent,
+    DropdownMenuPortal
+} from "@/components/ui/dropdown-menu";
+import { useToast } from "@/hooks/use-toast";
 
 interface Tenant {
     id: string;
@@ -46,6 +56,7 @@ export default function AdminTenantsPage() {
     const [tenantsWithDetails, setTenantsWithDetails] = useState<TenantWithDetails[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const db = useFirestore();
+    const { toast } = useToast();
 
     useEffect(() => {
         if (!db) return;
@@ -54,7 +65,6 @@ export default function AdminTenantsPage() {
         const unsubTenants = onSnapshot(collection(db, "tenants"), (tenantsSnapshot) => {
             const tenantsData = tenantsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Tenant));
             
-            // Now that we have tenants, fetch all users to map owners
             const unsubUsers = onSnapshot(collection(db, "users"), (usersSnapshot) => {
                 const usersData = usersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
                 
@@ -70,18 +80,45 @@ export default function AdminTenantsPage() {
                 setIsLoading(false);
             });
 
-            // Return the cleanup function for the users listener
             return unsubUsers;
         }, (error) => {
             console.error("Error fetching tenants:", error);
             setIsLoading(false);
         });
 
-        // Return the cleanup function for the tenants listener
         return () => {
             unsubTenants();
         };
     }, [db]);
+
+    const handleStatusChange = async (ownerId: string | undefined, newStatus: SubscriptionStatus) => {
+        if (!ownerId) {
+            toast({
+                variant: "destructive",
+                title: "Gagal Mengubah Status",
+                description: "ID pemilik tidak ditemukan untuk tenant ini."
+            });
+            return;
+        }
+
+        const userDocRef = doc(db, "users", ownerId);
+        try {
+            await updateDoc(userDocRef, {
+                subscriptionStatus: newStatus
+            });
+            toast({
+                title: "Status Langganan Diperbarui",
+                description: `Status telah diubah menjadi ${newStatus}.`,
+            });
+        } catch (error) {
+            console.error("Error updating subscription status:", error);
+            toast({
+                variant: "destructive",
+                title: "Gagal Mengubah Status",
+                description: "Terjadi kesalahan saat memperbarui status di database."
+            });
+        }
+    };
   
   return (
     <div className="space-y-8">
@@ -152,6 +189,18 @@ export default function AdminTenantsPage() {
                                     </Button>
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent align="end">
+                                        <DropdownMenuSub>
+                                            <DropdownMenuSubTrigger>
+                                                <span>Ubah Status Langganan</span>
+                                            </DropdownMenuSubTrigger>
+                                            <DropdownMenuPortal>
+                                                <DropdownMenuSubContent>
+                                                    <DropdownMenuItem onSelect={() => handleStatusChange(tenant.owner?.id, 'trial')}>Trial</DropdownMenuItem>
+                                                    <DropdownMenuItem onSelect={() => handleStatusChange(tenant.owner?.id, 'active')}>Active</DropdownMenuItem>
+                                                    <DropdownMenuItem onSelect={() => handleStatusChange(tenant.owner?.id, 'expired')}>Expired</DropdownMenuItem>
+                                                </DropdownMenuSubContent>
+                                            </DropdownMenuPortal>
+                                        </DropdownMenuSub>
                                         <DropdownMenuItem disabled>Nonaktifkan Tenant</DropdownMenuItem>
                                         <DropdownMenuItem disabled>Lihat Detail</DropdownMenuItem>
                                     </DropdownMenuContent>
