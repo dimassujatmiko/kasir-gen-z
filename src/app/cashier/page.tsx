@@ -389,24 +389,18 @@ export default function CashierPage() {
     setIsSubmitting(true);
     
     // Create a temporary order request document
+    // PRICES AND TOTALS ARE NO LONGER SENT FROM CLIENT.
+    // The backend will calculate them based on the menu items in the database.
     const orderRequestData = {
         tenant_id: tenantId,
         branch_id: activeBranch.id,
         user_id: user.uid,
         userName: user.displayName,
         customerName: customerName,
-        status: 'pending' as const,
-        subtotal: orderCalculations.subtotal,
-        tax: orderCalculations.tax,
-        serviceCharge: orderCalculations.serviceCharge,
-        total: orderCalculations.total,
-        createdAt: serverTimestamp(),
         paymentMethod: paymentMethod,
-        items: orderItems.map(oi => ({
+        items: orderItems.map(oi => ({ // Only send ID and quantity
             menuItemId: oi.id,
-            name: oi.name,
             quantity: oi.quantity,
-            price: oi.price,
         })),
         tableId: tableId === 'takeaway' ? null : tableId,
         tableName: tableId === 'takeaway' ? 'Takeaway' : tables.find(t => t.id === tableId)?.name,
@@ -416,11 +410,18 @@ export default function CashierPage() {
     try {
         const docRef = await addDoc(collection(db, "order_requests"), orderRequestData);
         
-        // This is the order object we'll show on the receipt, even though the final `Order` doc is created on the backend
+        // This is a *temporary* order object we'll show on the receipt, 
+        // the final validated `Order` doc is created on the backend.
         const finalOrderForUI: Order = {
             ...orderRequestData,
             id: docRef.id,
             createdAt: new Date(),
+            items: orderItems, // Use client-side items for immediate UI
+            subtotal: orderCalculations.subtotal,
+            tax: orderCalculations.tax,
+            serviceCharge: orderCalculations.serviceCharge,
+            total: orderCalculations.total,
+            status: 'pending',
         };
         
         setLastCompletedOrder(finalOrderForUI);
@@ -712,5 +713,3 @@ export default function CashierPage() {
     </>
   );
 }
-
-    
