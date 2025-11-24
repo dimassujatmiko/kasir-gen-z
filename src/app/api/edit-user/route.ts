@@ -2,17 +2,20 @@
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { NextRequest, NextResponse } from "next/server";
-import { initializeApp, getApps, applicationDefault } from "firebase-admin/app";
+import { initializeApp, getApps, App, applicationDefault } from "firebase-admin/app";
 
 // Initialize Firebase Admin SDK
+let app: App;
 if (!getApps().length) {
-  initializeApp({
+  app = initializeApp({
     credential: applicationDefault(),
   });
+} else {
+  app = getApps()[0];
 }
 
-const adminAuth = getAuth();
-const adminDb = getFirestore();
+const adminAuth = getAuth(app);
+const adminDb = getFirestore(app);
 
 export async function POST(req: NextRequest) {
     try {

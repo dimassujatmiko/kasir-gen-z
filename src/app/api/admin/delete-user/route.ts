@@ -5,14 +5,18 @@ import { NextRequest, NextResponse } from "next/server";
 import { initializeApp, getApps, App, applicationDefault } from "firebase-admin/app";
 
 // Inisialisasi Firebase Admin SDK dengan metode yang lebih andal
+let app: App;
 if (!getApps().length) {
-  initializeApp({
+  app = initializeApp({
     credential: applicationDefault(),
   });
+} else {
+  app = getApps()[0];
 }
 
-const adminAuth = getAuth();
-const adminDb = getFirestore();
+
+const adminAuth = getAuth(app);
+const adminDb = getFirestore(app);
 
 export async function POST(req: NextRequest) {
     try {
