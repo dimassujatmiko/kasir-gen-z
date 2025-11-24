@@ -22,7 +22,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { useToast } from "@/hooks/use-toast";
 import { useUser, useAuth, useFirestore, FirestorePermissionError, errorEmitter } from "@/firebase";
 import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth";
-import type { User, Branch } from "@/lib/types";
+import type { User, Branch, UserData } from "@/lib/types";
 import { Eye, EyeOff } from "lucide-react";
 
 
@@ -88,56 +88,71 @@ export default function SignupPage() {
         photoURL: avatarUrl,
       });
       
-      const newTenantId = `tenant-${firebaseUser.uid}`;
+      // Step 3: Create User Document in Firestore
+      // This is a separate step to satisfy security rules that might check for user existence.
       const userDocRef = doc(db, "users", firebaseUser.uid);
+      const tempUserDoc = {
+          id: firebaseUser.uid,
+          name: data.name,
+          email: data.email,
+          phone: data.phone,
+          role: 'owner',
+          avatarUrl: avatarUrl,
+          subscriptionStatus: 'trial',
+          trialEndsAt: new Date(new Date().setDate(new Date().getDate() + 7)).getTime(), // 7-day trial
+          status: 'active',
+          // tenant_id and branch_ids will be added in the next step
+          tenant_id: null,
+          branch_ids: [],
+      };
+      await setDoc(userDocRef, tempUserDoc);
+
+
+      // Step 4: Create Tenant and Branch, then update the User document
+      const newTenantId = `tenant-${firebaseUser.uid}`;
       const tenantDocRef = doc(db, "tenants", newTenantId);
       const branchDocRef = doc(collection(db, "branches"));
 
-      const newUserDoc: User = {
-        id: firebaseUser.uid,
-        name: data.name,
-        email: data.email,
-        phone: data.phone,
-        role: 'owner',
-        tenant_id: newTenantId,
-        branch_ids: [branchDocRef.id],
-        avatarUrl: avatarUrl,
-        subscriptionStatus: 'trial',
-        trialEndsAt: new Date(new Date().setDate(new Date().getDate() + 7)).getTime(), // 7-day trial
-        status: 'active',
-      };
-
-      const newTenantDoc = {
-        id: newTenantId,
-        name: data.businessName,
-        ownerId: firebaseUser.uid,
-        createdAt: serverTimestamp(),
-        menuVersion: 1, // Initialize menu version
-      };
-
-      const newBranchDoc: Omit<Branch, 'id'> = {
-        tenant_id: newTenantId,
-        name: "Cabang Utama",
-        location: data.businessName,
-        createdAt: serverTimestamp(),
-        heroImageUrl: `https://picsum.photos/seed/${data.businessName.replace(/\s/g, '')}/1200/400`,
-      };
-
-      // Step 3: Create Tenant, Branch, and User documents in Firestore using a transaction
       await runTransaction(db, async (transaction) => {
-        transaction.set(userDocRef, newUserDoc);
-        transaction.set(tenantDocRef, newTenantDoc);
-        transaction.set(branchDocRef, newBranchDoc);
+          // Read the user doc to ensure it's not tampered with
+          const freshUserDoc = await transaction.get(userDocRef);
+          if (!freshUserDoc.exists()) {
+              throw "User document does not exist, cannot proceed.";
+          }
+
+          // Define the new tenant and branch
+          const newTenantDoc = {
+              id: newTenantId,
+              name: data.businessName,
+              ownerId: firebaseUser.uid,
+              createdAt: serverTimestamp(),
+              status: 'active',
+              menuVersion: 1,
+          };
+          const newBranchDoc: Omit<Branch, 'id'> = {
+              tenant_id: newTenantId,
+              name: "Cabang Utama",
+              location: data.businessName,
+              createdAt: serverTimestamp(),
+              heroImageUrl: `https://picsum.photos/seed/${data.businessName.replace(/\s/g, '')}/1200/400`,
+          };
+          
+          // Write tenant and branch
+          transaction.set(tenantDocRef, newTenantDoc);
+          transaction.set(branchDocRef, newBranchDoc);
+
+          // Finally, update the user document with the new tenant and branch info
+          transaction.update(userDocRef, {
+              tenant_id: newTenantId,
+              branch_ids: [branchDocRef.id]
+          });
       }).catch(serverError => {
-          // This is the new error handling block.
-          // We create a detailed error object and emit it globally.
           const permissionError = new FirestorePermissionError({
-            path: `users/${firebaseUser?.uid}`, // Best guess for the failing path
+            path: `tenants/${newTenantId}`, 
             operation: 'create',
-            requestResourceData: newUserDoc,
+            requestResourceData: { name: data.businessName, ownerId: firebaseUser?.uid },
           });
           errorEmitter.emit('permission-error', permissionError);
-          // We still re-throw to allow for other error handling if needed
           throw serverError;
       });
 
@@ -152,9 +167,6 @@ export default function SignupPage() {
       router.push("/dashboard");
 
     } catch (error: any) {
-       // This catch block will now handle both regular errors and our re-thrown permission error.
-       // The UI for the permission error is handled by the global error listener, so we only
-       // show a toast for other types of errors.
        if (!(error instanceof FirestorePermissionError)) {
         toast({
             variant: "destructive",

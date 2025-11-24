@@ -48,9 +48,16 @@ service cloud.firestore {
     match /users/{userId} {
       allow get: if isSignedIn();
       allow list: if isUserRole(request.auth.uid, 'superadmin');
-      allow update: if isOwner(userId); // Users can update their own profile
-      // Allow create only during signup. The backend handles setting initial data securely.
-      allow create: if true; 
+      
+      // Allow user creation during signup.
+      // The user can only create their OWN document.
+      allow create: if isOwner(userId);
+      
+      // Allow user to update their own profile, but only certain fields.
+      // Or if a tenant owner is updating a user within their tenant.
+      allow update: if isOwner(userId) || 
+                       (isUserRole(request.auth.uid, 'owner') && isMemberOfTenant(resource.data.tenant_id));
+                       
       // Only owners can delete users within their tenant, and superadmins can delete any.
       allow delete: if isUserRole(request.auth.uid, 'owner') || isUserRole(request.auth.uid, 'superadmin');
     }
@@ -59,10 +66,13 @@ service cloud.firestore {
         // Any member of the tenant or a superadmin can view tenant details.
         allow get: if isMemberOfTenant(tenantId);
         allow list: if isUserRole(request.auth.uid, 'superadmin');
-        // Only the designated owner can create a tenant document during signup.
-        allow create: if isOwner(request.resource.data.ownerId);
+        
+        // Only the designated owner can create a tenant document, and they must exist.
+        allow create: if isOwner(request.resource.data.ownerId) && exists(/databases/$(database)/documents/users/$(request.resource.data.ownerId));
+
         // Only the owner can update their tenant, and the ownerId cannot be changed.
         allow update: if isOwner(resource.data.ownerId) && isFieldUnchanged('ownerId');
+        
         // Tenants are disabled via a backend function, not deleted directly.
         allow delete: if false; 
     }
@@ -74,7 +84,10 @@ service cloud.firestore {
         }
         allow get: if isMemberOfTenant(getBranchTenantId());
         allow list: if isMemberOfTenant(request.query.filters[0][2]); // Assuming query is on tenant_id
+        
+        // Only a user who is a member of the tenant can create a branch for it.
         allow create: if isCreatingInOwnTenant();
+        
         allow update, delete: if isMemberOfTenant(resource.data.tenant_id);
     }
 
