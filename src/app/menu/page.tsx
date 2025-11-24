@@ -25,7 +25,7 @@ import React from "react";
 import { AddMenuItemDialog } from "@/app/add-menu-item-dialog";
 import { formatCurrency } from "@/lib/utils";
 import { ManageCategoriesDialog } from "@/app/manage-categories-dialog";
-import { MenuItem, MenuCategory, Recipe, UserData } from "@/lib/types";
+import { MenuItem, MenuCategory, Recipe, UserData, Tenant } from "@/lib/types";
 import { collection, query, where, getDocs, doc, deleteDoc, getDoc, updateDoc, increment, onSnapshot } from "firebase/firestore";
 import { useFirestore, useUser } from "@/firebase";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -163,6 +163,7 @@ export default function MenuPage() {
 
   const handleMutationSuccess = () => {
     // onSnapshot will handle refetching automatically
+    // The cache is invalidated inside the dialog components.
   }
 
   if (isAuthLoading) {
@@ -349,3 +350,5 @@ export default function MenuPage() {
     </>
   );
 }
+
+    

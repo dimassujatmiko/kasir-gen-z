@@ -295,3 +295,5 @@ export function AddMenuItemDialog({ open, onOpenChange, categories, recipes, onS
     </Dialog>
   );
 }
+
+    

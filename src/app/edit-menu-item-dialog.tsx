@@ -287,3 +287,5 @@ export function EditMenuItemDialog({ menuItem, open, onOpenChange, categories, r
     </Dialog>
   );
 }
+
+    
