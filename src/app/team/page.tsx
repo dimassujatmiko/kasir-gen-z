@@ -2,7 +2,7 @@
 "use client";
 
 import React from "react";
-import { MoreHorizontal } from "lucide-react";
+import { MoreHorizontal, Edit, Trash2 } from "lucide-react";
 import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,14 +26,18 @@ import {
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuLabel,
+    DropdownMenuSeparator,
     DropdownMenuTrigger,
   } from "@/components/ui/dropdown-menu"
-import { UserRole, User } from "@/lib/types";
+import { UserRole, User, Branch } from "@/lib/types";
 import { InviteUserDialog } from "@/components/invite-user-dialog";
-import { useBranch } from "@/hooks/use-branch";
 import { useRouter } from "next/navigation";
+import { EditUserDialog } from "@/components/edit-user-dialog";
 import { collection, query, where, onSnapshot, doc, getDoc } from "firebase/firestore";
-import { useUser, useFirestore } from "@/firebase";
+import { useFirestore, useUser } from "@/firebase";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { useToast } from "@/hooks/use-toast";
+import { useBranch } from "@/hooks/use-branch";
 
 const roleVariant: Record<UserRole, "default" | "secondary" | "outline"> = {
     owner: "default",
@@ -41,19 +45,26 @@ const roleVariant: Record<UserRole, "default" | "secondary" | "outline"> = {
     hr: "default",
     kasir: "secondary",
     barista: "secondary",
-    waiter: "outline"
+    waiter: "outline",
+    superadmin: "default",
 }
 
 
 export default function TeamPage() {
   const { user } = useUser();
   const router = useRouter();
-  const { activeBranch } = useBranch();
+  const { toast } = useToast();
+  const db = useFirestore();
+  const { availableBranches } = useBranch();
   const [isInviteDialogOpen, setInviteDialogOpen] = React.useState(false);
+  const [isEditDialogOpen, setEditDialogOpen] = React.useState(false);
+  const [selectedUser, setSelectedUser] = React.useState<User | null>(null);
   const [users, setUsers] = React.useState<User[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
+  const [deleteTarget, setDeleteTarget] = React.useState<User | null>(null);
+  const [isConfirmDeleteDialogOpen, setConfirmDeleteDialogOpen] = React.useState(false);
   const [tenantId, setTenantId] = React.useState<string | null>(null);
-  const db = useFirestore();
+
 
   React.useEffect(() => {
     // if (user && !['owner', 'admin', 'hr'].includes(user.role)) {
@@ -63,31 +74,31 @@ export default function TeamPage() {
   
   React.useEffect(() => {
     if (!user) {
-      setIsLoading(false);
-      return;
-    }
-    const userDocRef = doc(db, 'users', user.uid);
-    const unsub = onSnapshot(userDocRef, (docSnap) => {
-      if (docSnap.exists()) {
-        const userData = docSnap.data() as User;
-        if(userData.tenant_id) {
-          setTenantId(userData.tenant_id);
-        } else {
-          setIsLoading(false);
-        }
-      } else {
         setIsLoading(false);
-      }
+        return;
+    };
+    
+    // Fetch tenantId from the user's own document
+    const userDocRef = doc(db, "users", user.uid);
+    getDoc(userDocRef).then(docSnap => {
+        if(docSnap.exists()){
+            const userData = docSnap.data();
+            if (userData.tenant_id) {
+                setTenantId(userData.tenant_id);
+            } else {
+                setIsLoading(false);
+            }
+        } else {
+            setIsLoading(false);
+        }
     });
-    return () => unsub();
-  }, [user, db]);
 
+  }, [user, db]);
 
   React.useEffect(() => {
     if (!tenantId) {
-      setIsLoading(false);
-      return;
-    };
+        return;
+    }
     
     setIsLoading(true);
 
@@ -106,10 +117,56 @@ export default function TeamPage() {
   }, [tenantId, db]);
 
 
-  const branchUsers = React.useMemo(() => {
-    if (!activeBranch) return [];
-    return users.filter(u => u.branch_ids.includes(activeBranch.id));
-  }, [activeBranch, users]);
+  const getBranchName = (branchId: string) => {
+    return availableBranches.find(b => b.id === branchId)?.name || branchId;
+  }
+  
+  const handleEditClick = (userToEdit: User) => {
+    setSelectedUser(userToEdit);
+    setEditDialogOpen(true);
+  }
+
+  const handleUpdateUser = (updatedUser: User) => {
+    // This will be handled by the onSnapshot listener, but we can do it optimistically too
+    // setUsers(prevUsers => prevUsers.map(u => u.id === updatedUser.id ? updatedUser : u));
+  }
+
+  const handleDelete = async () => {
+    if (!deleteTarget || !user) return;
+
+    try {
+        const idToken = await user.getIdToken(true);
+        const response = await fetch('/api/delete-user', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${idToken}`,
+            },
+            body: JSON.stringify({ uid: deleteTarget.id }),
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+            toast({
+                title: "Pengguna Dihapus",
+                description: result.message,
+            });
+        } else {
+            throw new Error(result.message);
+        }
+    } catch (error: any) {
+      console.error("Error deleting user: ", error);
+      toast({
+        variant: "destructive",
+        title: "Gagal Menghapus",
+        description: error.message || "Terjadi kesalahan saat menghapus pengguna.",
+      });
+    } finally {
+      setDeleteTarget(null);
+    }
+  };
+
 
   // if (!user || !['owner', 'admin', 'hr'].includes(user.role)) {
   //   return <div className="flex h-full items-center justify-center"><p>Akses Ditolak.</p></div>;
@@ -117,12 +174,29 @@ export default function TeamPage() {
 
   return (
     <>
+      <ConfirmationDialog
+        open={isConfirmDeleteDialogOpen}
+        onOpenChange={setConfirmDeleteDialogOpen}
+        onConfirm={handleDelete}
+        title="Anda Yakin?"
+        description={`Tindakan ini akan menghapus akun pengguna "${deleteTarget?.name}" secara permanen. Pengguna ini akan kehilangan semua akses. Tindakan ini tidak dapat dibatalkan.`}
+      />
+      <InviteUserDialog 
+        open={isInviteDialogOpen}
+        onOpenChange={setInviteDialogOpen}
+      />
+      <EditUserDialog 
+        userToEdit={selectedUser}
+        open={isEditDialogOpen}
+        onOpenChange={setEditDialogOpen}
+        onUserUpdate={handleUpdateUser}
+      />
       <div className="space-y-8">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight font-headline">Tim</h1>
+            <h1 className="text-3xl font-bold tracking-tight font-headline">Manajemen Tim</h1>
             <p className="text-muted-foreground">
-              Kelola anggota tim Anda dan peran mereka untuk {activeBranch?.name}.
+              Kelola anggota tim Anda dan peran mereka di seluruh cabang.
             </p>
           </div>
           <InviteUserDialog 
@@ -133,9 +207,9 @@ export default function TeamPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="font-headline text-2xl">Anggota Tim</CardTitle>
+            <CardTitle className="font-headline text-2xl">Semua Anggota Tim</CardTitle>
             <CardDescription>
-              Pengguna berikut memiliki akses ke cabang ini.
+              Pengguna berikut memiliki akses ke bisnis Anda.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -144,6 +218,7 @@ export default function TeamPage() {
                 <TableRow>
                   <TableHead>Anggota</TableHead>
                   <TableHead>Peran</TableHead>
+                  <TableHead>Akses Cabang</TableHead>
                   <TableHead>
                     <span className="sr-only">Aksi</span>
                   </TableHead>
@@ -152,52 +227,69 @@ export default function TeamPage() {
               <TableBody>
                 {isLoading ? (
                     <TableRow>
-                        <TableCell colSpan={3} className="h-24 text-center">
+                        <TableCell colSpan={4} className="h-24 text-center">
                             Memuat data tim...
                         </TableCell>
                     </TableRow>
-                ) : branchUsers.map((user) => (
-                  <TableRow key={user.id}>
+                ) : users.map((u) => (
+                  <TableRow key={u.id}>
                     <TableCell className="font-medium">
                       <div className="flex items-center gap-3">
                           <Image
-                              src={user.avatarUrl}
-                              alt={user.name}
+                              src={u.avatarUrl}
+                              alt={u.name}
                               width={40}
                               height={40}
                               className="rounded-full"
                               data-ai-hint="person portrait"
                           />
                           <div>
-                              <p className="font-medium">{user.name}</p>
-                              <p className="text-sm text-muted-foreground">{user.email}</p>
+                              <p className="font-medium">{u.name}</p>
+                              <p className="text-sm text-muted-foreground">{u.email}</p>
                           </div>
                       </div>
                     </TableCell>
                     <TableCell>
-                      <Badge variant={roleVariant[user.role]} className="capitalize">{user.role}</Badge>
+                      <Badge variant={roleVariant[u.role]} className="capitalize">{u.role}</Badge>
+                    </TableCell>
+                     <TableCell>
+                        <div className="flex flex-wrap gap-1">
+                            {u.branch_ids.map(id => <Badge key={id} variant="outline">{getBranchName(id)}</Badge>)}
+                        </div>
                     </TableCell>
                     <TableCell className="text-right">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button aria-haspopup="true" size="icon" variant="ghost">
+                          <Button aria-haspopup="true" size="icon" variant="ghost" disabled={u.role === 'owner'}>
                             <MoreHorizontal className="h-4 w-4" />
                             <span className="sr-only">Buka menu</span>
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuLabel>Aksi</DropdownMenuLabel>
-                          <DropdownMenuItem>Ubah Peran</DropdownMenuItem>
-                          <DropdownMenuItem className="text-destructive focus:text-destructive">Hapus Pengguna</DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => handleEditClick(u)}>
+                            <Edit className="mr-2 h-4 w-4" /> Ubah Pengguna
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem 
+                            className="text-destructive focus:text-destructive"
+                            onSelect={() => {
+                              setDeleteTarget(u);
+                              setConfirmDeleteDialogOpen(true);
+                            }}
+                          >
+                              <Trash2 className="mr-2 h-4 w-4" />
+                              <span>Hapus</span>
+                          </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>
                   </TableRow>
                 ))}
-                {!isLoading && branchUsers.length === 0 && (
+                {!isLoading && users.length === 0 && (
                     <TableRow>
-                        <TableCell colSpan={3} className="h-24 text-center">
-                            Tidak ada anggota tim untuk cabang ini.
+                        <TableCell colSpan={4} className="text-center h-24">
+                            Tidak ada anggota tim yang ditemukan.
                         </TableCell>
                     </TableRow>
                 )}

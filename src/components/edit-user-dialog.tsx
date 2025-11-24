@@ -57,6 +57,7 @@ interface EditUserDialogProps {
 export function EditUserDialog({ userToEdit, open, onOpenChange, onUserUpdate }: EditUserDialogProps) {
   const { toast } = useToast();
   const db = useFirestore();
+  const { user: currentUser } = useUser();
   const { availableBranches } = useBranch();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   
@@ -74,20 +75,34 @@ export function EditUserDialog({ userToEdit, open, onOpenChange, onUserUpdate }:
   }, [userToEdit, form]);
 
   const onSubmit = async (data: EditUserFormValues) => {
-    if (!userToEdit) return;
+    if (!userToEdit || !currentUser) return;
 
     setIsSubmitting(true);
 
     try {
-      const userDocRef = doc(db, "users", userToEdit.id);
-      await updateDoc(userDocRef, {
-        role: data.role,
-        branch_ids: data.branchIds,
+      const idToken = await currentUser.getIdToken(true);
+      const response = await fetch('/api/edit-user', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({ 
+          uid: userToEdit.id,
+          role: data.role,
+          branchIds: data.branchIds,
+        }),
       });
 
+      const result = await response.json();
+      
+      if (!response.ok) {
+        throw new Error(result.message || "Gagal memperbarui pengguna.");
+      }
+      
       toast({
         title: "Pengguna Diperbarui",
-        description: `Peran dan akses cabang ${userToEdit.name} telah diperbarui.`,
+        description: result.message,
       });
       
       onUserUpdate({ ...userToEdit, role: data.role, branch_ids: data.branchIds });
@@ -97,7 +112,7 @@ export function EditUserDialog({ userToEdit, open, onOpenChange, onUserUpdate }:
         toast({
             variant: "destructive",
             title: "Gagal Memperbarui",
-            description: error.message || "Terjadi kesalahan saat memperbarui data pengguna.",
+            description: error.message,
         });
     } finally {
         setIsSubmitting(false);
