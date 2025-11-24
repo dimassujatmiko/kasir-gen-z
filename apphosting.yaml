@@ -5,9 +5,6 @@ runConfig:
   # Increase this value if you'd like to automatically spin up
   # more instances in response to increased traffic.
   maxInstances: 10
-  # Set a timeout for server-side operations to prevent them from being
-  # terminated prematurely.
-  timeoutSeconds: 120
 
 # Optional VPC connector for connecting to other Google Cloud services.
 # vpcConnector:
