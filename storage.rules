@@ -3,22 +3,31 @@ rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
-    // Aturan untuk folder 'users'
-    match /users/{userId}/{allPaths=**} {
-      // Izinkan operasi baca (read) oleh siapa saja (untuk menampilkan gambar profil)
-      allow read: if true;
-      
-      // Izinkan operasi tulis (create, update, delete) hanya jika pengguna
-      // yang melakukan permintaan adalah pemilik folder tersebut.
-      allow write: if request.auth != null && request.auth.uid == userId;
+    
+    // Helper function to check ownership of a user document
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
     }
 
-    // Aturan untuk gambar menu dan gambar hero
-    match /tenants/{tenantId}/{allPaths=**} {
-       // Izinkan siapa saja membaca gambar
+    // Aturan untuk folder avatar pengguna
+    match /users/{userId}/avatars/{fileName} {
+      // Siapa saja bisa membaca gambar profil
       allow read: if true;
-      // Izinkan pengguna yang login untuk mengunggah
-      allow write: if request.auth != null;
+      
+      // Hanya pengguna yang terautentikasi dan memiliki ID yang cocok yang bisa menulis (mengunggah)
+      // Aturan ini juga memeriksa bahwa nama file dimulai dengan UID pengguna untuk keamanan ekstra.
+      allow write: if isOwner(userId) && resource.name.matches(userId + '.*');
+    }
+
+    // Aturan untuk gambar menu dan hero yang spesifik untuk tenant
+    match /tenants/{tenantId}/{allPaths=**} {
+      // Siapa saja bisa membaca gambar
+      allow read: if true;
+
+      // Izinkan tulis HANYA jika pengguna yang terautentikasi adalah anggota dari tenant tersebut.
+      // Ini mengharuskan kita untuk melakukan panggilan `get` ke Firestore.
+      // Ini lebih aman daripada `allow write: if request.auth != null;`
+      allow write: if request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.tenant_id == tenantId;
     }
   }
 }

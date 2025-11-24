@@ -1,26 +1,48 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { useToast } from './use-toast';
-import { useUser } from '@/firebase';
+import { useUser, useFirestore } from '@/firebase';
 import { getStorage, ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
+import { doc, getDoc } from 'firebase/firestore';
+import type { UserData } from '@/lib/types';
 
 const MAX_FILE_SIZE_MB = 1;
 
 export function useImageUploader() {
   const { user } = useUser();
+  const db = useFirestore();
   const { toast } = useToast();
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
+
+  const getTenantId = useCallback(async (): Promise<string> => {
+    if (!user || !db) {
+      throw new Error('Pengguna tidak terautentikasi atau database tidak tersedia.');
+    }
+    const userDocRef = doc(db, "users", user.uid);
+    const userDocSnap = await getDoc(userDocRef);
+    if (!userDocSnap.exists()) {
+      throw new Error("Dokumen pengguna tidak ditemukan.");
+    }
+    const tenantId = (userDocSnap.data() as UserData).tenant_id;
+    if (!tenantId) {
+      throw new Error("Tenant ID tidak ditemukan pada profil pengguna.");
+    }
+    return tenantId;
+  }, [user, db]);
 
   const compressImage = (file: File | Blob): Promise<Blob> => {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.readAsDataURL(file);
       reader.onload = (event) => {
+        if (!event.target?.result) {
+          return reject(new Error('Gagal membaca file gambar.'));
+        }
         const img = new Image();
-        img.src = event.target?.result as string;
+        img.src = event.target.result as string;
         img.onload = () => {
           const canvas = document.createElement('canvas');
           const ctx = canvas.getContext('2d');
@@ -79,68 +101,82 @@ export function useImageUploader() {
   };
 
   const uploadImage = async (file: File | Blob, pathPrefix: string): Promise<string> => {
-    return new Promise(async (resolve, reject) => {
-        if (!user) {
-            const error = new Error('Pengguna tidak terautentikasi.');
-            toast({
-                variant: 'destructive',
-                title: 'Gagal Mengunggah',
-                description: error.message,
-            });
-            return reject(error);
-        }
+    if (!user) {
+      const errorMsg = 'Pengguna tidak terautentikasi.';
+      toast({
+        variant: 'destructive',
+        title: 'Gagal Mengunggah',
+        description: errorMsg,
+      });
+      throw new Error(errorMsg);
+    }
+    
+    setIsUploading(true);
+    setUploadProgress(0);
 
-        setIsUploading(true);
-        setUploadProgress(0);
+    try {
+      const storage = getStorage();
+      const compressedBlob = await compressImage(file);
+      
+      const fileName = `${user.uid}-${Date.now()}-${Math.round(Math.random() * 1E9)}.jpeg`;
+      const storagePath = `${pathPrefix}/${fileName}`;
+      const storageRef = ref(storage, storagePath);
 
-        try {
-            const storage = getStorage();
-            const compressedBlob = await compressImage(file);
+      const uploadTask = uploadBytesResumable(storageRef, compressedBlob);
+
+      return new Promise((resolve, reject) => {
+        uploadTask.on('state_changed',
+          (snapshot) => {
+            const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+            setUploadProgress(progress);
+          },
+          (error) => {
+            console.error("Error during firebase storage upload: ", error);
+            const errorDescription = error.code === 'storage/unauthorized'
+              ? "Anda tidak memiliki izin untuk mengunggah ke lokasi ini. Periksa aturan keamanan Storage."
+              : error.message;
             
-            const fileName = `${Date.now()}-${Math.round(Math.random() * 1E9)}.jpeg`;
-            const storagePath = `${pathPrefix}/${fileName}`;
-            const storageRef = ref(storage, storagePath);
-
-            const uploadTask = uploadBytesResumable(storageRef, compressedBlob);
-
-            uploadTask.on('state_changed',
-                (snapshot) => {
-                    const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-                    setUploadProgress(progress);
-                },
-                (error) => {
-                    console.error("Error during firebase storage upload: ", error);
-                     toast({
-                        variant: 'destructive',
-                        title: 'Gagal Mengunggah Gambar',
-                        description: error.message,
-                    });
-                    setIsUploading(false);
-                    reject(error);
-                },
-                async () => {
-                    const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
-                    setUploadProgress(100);
-                    setIsUploading(false);
-                     toast({
-                        title: 'Unggah Berhasil',
-                        description: 'Gambar telah berhasil diunggah.',
-                    });
-                    resolve(downloadURL);
-                }
-            );
-
-        } catch (error: any) {
-            console.error('Error in uploadImage function:', error);
             toast({
-                variant: 'destructive',
-                title: 'Gagal Memproses Gambar',
-                description: error.message || 'Terjadi kesalahan yang tidak diketahui.',
+              variant: 'destructive',
+              title: 'Gagal Mengunggah Gambar',
+              description: errorDescription,
             });
             setIsUploading(false);
             reject(error);
-        }
-    });
+          },
+          async () => {
+            try {
+              const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
+              setUploadProgress(100);
+              setIsUploading(false);
+              toast({
+                title: 'Unggah Berhasil',
+                description: 'Gambar telah berhasil diunggah.',
+              });
+              resolve(downloadURL);
+            } catch (error) {
+               console.error("Error getting download URL: ", error);
+               toast({
+                  variant: 'destructive',
+                  title: 'Gagal Mendapatkan URL',
+                  description: 'Gambar berhasil diunggah, tetapi gagal mendapatkan URL.',
+               });
+               setIsUploading(false);
+               reject(error);
+            }
+          }
+        );
+      });
+    } catch (error: any) {
+      console.error('Error in uploadImage function:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Gagal Memproses Gambar',
+        description: error.message || 'Terjadi kesalahan yang tidak diketahui.',
+      });
+      setIsUploading(false);
+      throw error;
+    }
   };
 
 
