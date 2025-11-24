@@ -1,34 +1,17 @@
 
 "use client";
 
-import { useState, useEffect } from 'react';
-import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { useState } from 'react';
 import { useToast } from './use-toast';
-import { useUser, useFirestore } from '@/firebase';
-import { doc, getDoc } from 'firebase/firestore';
-import type { UserData } from '@/lib/types';
+import { useUser } from '@/firebase';
 
 const MAX_FILE_SIZE_MB = 1;
 
 export function useImageUploader() {
   const { user } = useUser();
-  const db = useFirestore();
   const { toast } = useToast();
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
-  const [tenantId, setTenantId] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (user?.uid && db) {
-      const userDocRef = doc(db, 'users', user.uid);
-      getDoc(userDocRef).then((docSnap) => {
-        if (docSnap.exists()) {
-          const userData = docSnap.data() as UserData;
-          setTenantId(userData.tenant_id);
-        }
-      });
-    }
-  }, [user, db]);
 
   const compressImage = (file: File | Blob): Promise<Blob> => {
     return new Promise((resolve, reject) => {
@@ -68,7 +51,7 @@ export function useImageUploader() {
           canvas.toBlob(
             (blob) => {
               if (blob) {
-                if (blob.size / 1024 / 1024 > MAX_FILE_SIZE_MB) {
+                 if (blob.size / 1024 / 1024 > MAX_FILE_SIZE_MB) {
                    canvas.toBlob(
                        (blob2) => {
                            if(blob2) resolve(blob2)
@@ -94,40 +77,49 @@ export function useImageUploader() {
     });
   };
 
-  const uploadImage = async (file: File | Blob, path: string): Promise<string> => {
-    if (!user || !tenantId) {
+  const uploadImage = async (file: File | Blob, pathPrefix: string): Promise<string> => {
+    if (!user) {
       toast({
         variant: 'destructive',
         title: 'Gagal Mengunggah',
-        description: 'Autentikasi atau informasi tenant tidak ditemukan. Silakan muat ulang halaman.',
+        description: 'Autentikasi tidak ditemukan. Silakan muat ulang halaman.',
       });
-      throw new Error('Pengguna atau tenantId tidak terautentikasi.');
+      throw new Error('Pengguna tidak terautentikasi.');
     }
     
     setIsUploading(true);
-    setUploadProgress(0);
+    setUploadProgress(10); // Initial progress
 
     try {
         const compressedBlob = await compressImage(file);
-        
-        if (compressedBlob.size / 1024 / 1024 > MAX_FILE_SIZE_MB) {
-            toast({
-                variant: 'destructive',
-                title: 'Ukuran Gambar Terlalu Besar',
-                description: `Ukuran gambar setelah kompresi masih melebihi ${MAX_FILE_SIZE_MB}MB.`,
-            });
-            throw new Error(`Ukuran file melebihi ${MAX_FILE_SIZE_MB}MB`);
+        setUploadProgress(30);
+
+        const formData = new FormData();
+        const fileName = `${Date.now()}.jpeg`;
+        const fullPath = `${pathPrefix}/${fileName}`;
+
+        formData.append('file', compressedBlob, fileName);
+        formData.append('path', fullPath);
+
+        const idToken = await user.getIdToken(true);
+        setUploadProgress(50);
+
+        const response = await fetch('/api/upload-image', {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${idToken}`,
+            },
+            body: formData,
+        });
+
+        setUploadProgress(80);
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.message || 'Gagal mengunggah gambar ke server.');
         }
 
-        const storage = getStorage();
-        const fileName = `${Date.now()}.jpeg`;
-        const storageRef = ref(storage, `${path}/${fileName}`);
-        
-        setUploadProgress(30);
-        await uploadBytes(storageRef, compressedBlob);
-        setUploadProgress(70);
-        
-        const downloadURL = await getDownloadURL(storageRef);
+        const result = await response.json();
         setUploadProgress(100);
         
         toast({
@@ -135,7 +127,7 @@ export function useImageUploader() {
             description: 'Gambar telah berhasil diunggah.',
         });
 
-        return downloadURL;
+        return result.downloadURL;
 
     } catch (error: any) {
         console.error('Error during image upload:', error);
