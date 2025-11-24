@@ -36,7 +36,7 @@ import { Form, FormControl, FormField, FormItem, FormMessage, FormLabel } from "
 import { Input } from "@/components/ui/input";
 import { MenuCategory, User as UserType } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
-import { addDoc, collection, serverTimestamp, doc, deleteDoc, updateDoc, onSnapshot, query, where, getDoc } from "firebase/firestore";
+import { addDoc, collection, serverTimestamp, doc, deleteDoc, updateDoc, onSnapshot, query, where, getDoc, setDoc, FieldValue, deleteField } from "firebase/firestore";
 import { useFirestore, useUser } from "@/firebase";
 import { ConfirmationDialog } from "./ui/confirmation-dialog";
 
@@ -61,6 +61,7 @@ export function ManageCategoriesDialog({ open, onOpenChange, categories: initial
   const [deleteTarget, setDeleteTarget] = React.useState<MenuCategory | null>(null);
   const [editTarget, setEditTarget] = React.useState<MenuCategory | null>(null);
   const [isConfirmDeleteDialogOpen, setConfirmDeleteDialogOpen] = React.useState(false);
+  const [tenantId, setTenantId] = React.useState<string | null>(null);
   
   const addForm = useForm<CategoryFormValues>({
     resolver: zodResolver(categorySchema),
@@ -75,20 +76,24 @@ export function ManageCategoriesDialog({ open, onOpenChange, categories: initial
   React.useEffect(() => {
     if (!user) return;
     const userDocRef = doc(db, 'users', user.uid);
-    const unsubProfile = onSnapshot(userDocRef, (docSnap) => {
-        if (!docSnap.exists()) return;
-        const tenantId = (docSnap.data() as UserType).tenant_id;
-        if (tenantId) {
-            const q = query(collection(db, "menuCategories"), where("tenant_id", "==", tenantId));
-            const unsubscribe = onSnapshot(q, (snapshot) => {
-                const fetchedCategories = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuCategory));
-                setCategories(fetchedCategories);
-            });
-            return () => unsubscribe();
-        }
+    getDoc(userDocRef).then(docSnap => {
+      if (docSnap.exists()) {
+        const userData = docSnap.data() as UserType;
+        setTenantId(userData.tenant_id);
+      }
     });
-    return () => unsubProfile();
   }, [user, db]);
+
+  React.useEffect(() => {
+    if (!tenantId) return;
+    const menuDocRef = doc(db, "menus", tenantId);
+    const unsubscribe = onSnapshot(menuDocRef, (snapshot) => {
+        const data = snapshot.data();
+        const fetchedCategories = data?.categories ? Object.values(data.categories) : [];
+        setCategories(fetchedCategories as MenuCategory[]);
+    });
+    return () => unsubscribe();
+  }, [tenantId, db]);
 
 
   React.useEffect(() => {
@@ -98,29 +103,25 @@ export function ManageCategoriesDialog({ open, onOpenChange, categories: initial
   }, [editTarget, editForm]);
 
   const onAddSubmit = async (data: CategoryFormValues) => {
-    if (!user) {
-      toast({ variant: "destructive", title: "Error", description: "Pengguna tidak terautentikasi."});
-      return;
-    }
+    if (!tenantId) return;
     setIsSubmitting(true);
 
     try {
-      const userDocRef = doc(db, 'users', user.uid);
-      const userDocSnap = await getDoc(userDocRef);
-      if (!userDocSnap.exists()) throw new Error("Profil pengguna tidak ditemukan.");
-      const tenantId = (userDocSnap.data() as UserType).tenant_id;
-        
-      await addDoc(collection(db, "menuCategories"), {
-        tenant_id: tenantId,
-        name: data.name,
-        createdAt: serverTimestamp(),
-      });
+        const newCategoryId = `cat_${Date.now()}`;
+        const newCategory: MenuCategory = {
+            id: newCategoryId,
+            name: data.name,
+        };
+        const menuDocRef = doc(db, 'menus', tenantId);
+        await setDoc(menuDocRef, {
+            categories: { [newCategoryId]: newCategory }
+        }, { merge: true });
 
-      toast({
-        title: "Kategori Ditambahkan",
-        description: `Kategori "${data.name}" telah berhasil ditambahkan.`,
-      });
-      addForm.reset();
+        toast({
+            title: "Kategori Ditambahkan",
+            description: `Kategori "${data.name}" telah berhasil ditambahkan.`,
+        });
+        addForm.reset();
     } catch (error) {
       console.error("Error adding category: ", error);
       toast({ variant: "destructive", title: "Error", description: "Tidak dapat menambahkan kategori." });
@@ -130,14 +131,16 @@ export function ManageCategoriesDialog({ open, onOpenChange, categories: initial
   };
 
   const onEditSubmit = async (data: CategoryFormValues) => {
-    if (!editTarget) return;
+    if (!editTarget || !tenantId) return;
     setIsSubmitting(true);
     try {
-        const categoryRef = doc(db, "menuCategories", editTarget.id);
-        await updateDoc(categoryRef, { name: data.name });
+        const menuDocRef = doc(db, "menus", tenantId);
+        await updateDoc(menuDocRef, {
+            [`categories.${editTarget.id}.name`]: data.name
+        });
         toast({
             title: "Kategori Diperbarui",
-            description: `Kategori "${editTarget.name}" telah diubah menjadi "${data.name}".`,
+            description: `Kategori telah diubah menjadi "${data.name}".`,
         });
         setEditTarget(null);
     } catch (error) {
@@ -150,14 +153,16 @@ export function ManageCategoriesDialog({ open, onOpenChange, categories: initial
 
 
   const handleDelete = async () => {
-    if (!deleteTarget) return;
-
+    if (!deleteTarget || !tenantId) return;
     try {
-      await deleteDoc(doc(db, "menuCategories", deleteTarget.id));
-      toast({
-        title: "Kategori Dihapus",
-        description: `Kategori "${deleteTarget.name}" telah berhasil dihapus.`,
-      });
+        const menuDocRef = doc(db, "menus", tenantId);
+        await updateDoc(menuDocRef, {
+            [`categories.${deleteTarget.id}`]: deleteField()
+        });
+        toast({
+            title: "Kategori Dihapus",
+            description: `Kategori "${deleteTarget.name}" telah berhasil dihapus.`,
+        });
     } catch (error) {
       console.error("Error deleting category: ", error);
       toast({

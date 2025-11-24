@@ -29,7 +29,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { IngredientCategory, User as UserType } from "@/lib/types";
-import { collection, onSnapshot, query, where, doc, deleteDoc } from "firebase/firestore";
+import { collection, onSnapshot, query, where, doc, deleteDoc, updateDoc, deleteField } from "firebase/firestore";
 import { useFirestore, useUser } from "@/firebase";
 import { AddIngredientCategoryDialog } from "../app/add-ingredient-category-dialog";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
@@ -49,6 +49,8 @@ export function ManageIngredientCategoriesDialog({ open, onOpenChange, children 
   const [isAddDialogOpen, setAddDialogOpen] = React.useState(false);
   const [deleteTarget, setDeleteTarget] = React.useState<IngredientCategory | null>(null);
   const [isConfirmDeleteDialogOpen, setConfirmDeleteDialogOpen] = React.useState(false);
+  const [tenantId, setTenantId] = React.useState<string | null>(null);
+
 
   React.useEffect(() => {
     if (!user) return;
@@ -57,12 +59,13 @@ export function ManageIngredientCategoriesDialog({ open, onOpenChange, children 
         if (!docSnap.exists()) return;
         const tenantId = (docSnap.data() as UserType).tenant_id;
         if (!tenantId) return;
+        setTenantId(tenantId);
         
-        const q = query(collection(db, "ingredientCategories"), where("tenant_id", "==", tenantId));
-        
-        const unsubscribe = onSnapshot(q, (snapshot) => {
-        const cats = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as IngredientCategory));
-        setCategories(cats);
+        const invDocRef = doc(db, "inventories", tenantId);
+        const unsubscribe = onSnapshot(invDocRef, (snapshot) => {
+            const data = snapshot.data();
+            const cats = data?.categories ? Object.values(data.categories) : [];
+            setCategories(cats as IngredientCategory[]);
         });
 
         return () => unsubscribe();
@@ -71,18 +74,23 @@ export function ManageIngredientCategoriesDialog({ open, onOpenChange, children 
   }, [user, db]);
 
   const handleAddSuccess = (newCategory: IngredientCategory) => {
-    // The onSnapshot listener will automatically update the state
+    // The onSnapshot listener will automatically update the state,
+    // but you could add optimistic updates here if needed.
+    // setCategories(prev => [...prev, newCategory]);
   };
 
   const handleDelete = async () => {
-    if (!deleteTarget) return;
+    if (!deleteTarget || !tenantId) return;
 
     try {
-      await deleteDoc(doc(db, "ingredientCategories", deleteTarget.id));
-      toast({
-        title: "Kategori Dihapus",
-        description: `Kategori "${deleteTarget.name}" telah berhasil dihapus.`,
-      });
+        const invDocRef = doc(db, "inventories", tenantId);
+        await updateDoc(invDocRef, {
+            [`categories.${deleteTarget.id}`]: deleteField()
+        });
+        toast({
+            title: "Kategori Dihapus",
+            description: `Kategori "${deleteTarget.name}" telah berhasil dihapus.`,
+        });
     } catch (error) {
       console.error("Error deleting ingredient category: ", error);
       toast({

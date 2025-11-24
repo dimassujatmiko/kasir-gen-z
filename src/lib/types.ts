@@ -53,13 +53,16 @@ export interface Branch {
 export interface MenuCategory {
   id: string;
   name: string;
-  tenant_id: string;
+}
+
+export interface MenuDocument {
+    items: Record<string, MenuItem>;
+    categories: Record<string, MenuCategory>;
 }
 
 export interface IngredientCategory {
   id: string;
   name: string;
-  tenant_id: string;
 }
 
 export interface ExpenseCategory {
@@ -95,6 +98,11 @@ export interface Supplier {
   tenant_id: string;
 }
 
+export interface InventoryDocument {
+    ingredients: Record<string, Ingredient>;
+    categories: Record<string, IngredientCategory>;
+}
+
 export interface Ingredient {
   id: string;
   name: string;
@@ -107,7 +115,6 @@ export interface Ingredient {
   min_stock_alert: number;
   cost_per_unit?: number;
   last_purchase_price?: number;
-  branch_id: string;
 }
 
 export interface RecipeIngredient {
@@ -119,12 +126,15 @@ export interface Recipe {
   id: string;
   name: string;
   ingredients: RecipeIngredient[];
-  tenant_id: string;
 }
+
+export interface RecipeDocument {
+    recipes: Record<string, Recipe>;
+}
+
 
 export interface MenuItem {
   id: string;
-  tenant_id: string;
   name: string;
   description: string;
   price: number;
