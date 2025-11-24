@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useEffect, useState } from "react";
@@ -9,20 +10,25 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useFirestore } from "@/firebase";
-import { collection, onSnapshot } from "firebase/firestore";
+import { useFirestore, useUser } from "@/firebase";
+import { collection, onSnapshot, doc } from "firebase/firestore";
 import type { User } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
-import { MoreHorizontal } from "lucide-react";
+import { MoreHorizontal, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuLabel } from "@/components/ui/dropdown-menu";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import Image from "next/image";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { useToast } from "@/hooks/use-toast";
 
 export default function AdminUsersPage() {
+    const { user: superAdminUser } = useUser();
     const [users, setUsers] = useState<User[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const db = useFirestore();
+    const { toast } = useToast();
+    const [deleteTarget, setDeleteTarget] = useState<User | null>(null);
 
     useEffect(() => {
         if (!db) return;
@@ -42,7 +48,52 @@ export default function AdminUsersPage() {
         };
     }, [db]);
 
+    const handleDelete = async () => {
+        if (!deleteTarget || !superAdminUser) return;
+        
+        try {
+            const idToken = await superAdminUser.getIdToken();
+            const response = await fetch('/api/admin/delete-user', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${idToken}`,
+                },
+                body: JSON.stringify({ uid: deleteTarget.id }),
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.message || "Gagal menghapus pengguna.");
+            }
+
+            toast({
+                title: "Pengguna Dihapus",
+                description: `Pengguna ${deleteTarget.name} telah berhasil dihapus.`,
+            });
+
+        } catch (error: any) {
+            toast({
+                variant: "destructive",
+                title: "Gagal Menghapus",
+                description: error.message,
+            });
+        } finally {
+            setDeleteTarget(null);
+        }
+    };
+
+
   return (
+    <>
+    <ConfirmationDialog
+        open={!!deleteTarget}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+        onConfirm={handleDelete}
+        title="Anda Yakin?"
+        description={`Tindakan ini akan menghapus akun untuk ${deleteTarget?.name} (${deleteTarget?.email}) secara permanen. Tindakan ini tidak bisa dibatalkan.`}
+    />
     <div className="space-y-8">
       <div>
         <h1 className="text-3xl font-bold tracking-tight font-headline">
@@ -101,13 +152,20 @@ export default function AdminUsersPage() {
                              <TableCell className="text-right">
                                 <DropdownMenu>
                                     <DropdownMenuTrigger asChild>
-                                    <Button aria-haspopup="true" size="icon" variant="ghost">
+                                    <Button aria-haspopup="true" size="icon" variant="ghost" disabled={user.id === superAdminUser?.uid}>
                                         <MoreHorizontal className="h-4 w-4" />
                                         <span className="sr-only">Buka menu</span>
                                     </Button>
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent align="end">
-                                        <DropdownMenuItem disabled>Nonaktifkan Pengguna</DropdownMenuItem>
+                                        <DropdownMenuLabel>Aksi</DropdownMenuLabel>
+                                        <DropdownMenuItem 
+                                            className="text-destructive focus:text-destructive"
+                                            onSelect={() => setDeleteTarget(user)}
+                                        >
+                                            <Trash2 className="mr-2 h-4 w-4" />
+                                            <span>Hapus Pengguna</span>
+                                        </DropdownMenuItem>
                                         <DropdownMenuItem disabled>Lihat Detail</DropdownMenuItem>
                                     </DropdownMenuContent>
                                 </DropdownMenu>
@@ -126,5 +184,6 @@ export default function AdminUsersPage() {
         </CardContent>
       </Card>
     </div>
+    </>
   );
 }
