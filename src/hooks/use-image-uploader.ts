@@ -1,18 +1,34 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { useToast } from './use-toast';
-import { useUser } from '@/firebase';
+import { useUser, useFirestore } from '@/firebase';
+import { doc, getDoc } from 'firebase/firestore';
+import type { UserData } from '@/lib/types';
 
 const MAX_FILE_SIZE_MB = 1;
 
 export function useImageUploader() {
   const { user } = useUser();
+  const db = useFirestore();
   const { toast } = useToast();
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [tenantId, setTenantId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (user?.uid && db) {
+      const userDocRef = doc(db, 'users', user.uid);
+      getDoc(userDocRef).then((docSnap) => {
+        if (docSnap.exists()) {
+          const userData = docSnap.data() as UserData;
+          setTenantId(userData.tenant_id);
+        }
+      });
+    }
+  }, [user, db]);
 
   const compressImage = (file: File | Blob): Promise<Blob> => {
     return new Promise((resolve, reject) => {
@@ -79,8 +95,13 @@ export function useImageUploader() {
   };
 
   const uploadImage = async (file: File | Blob, path: string): Promise<string> => {
-    if (!user) {
-      throw new Error('Pengguna tidak terautentikasi.');
+    if (!user || !tenantId) {
+      toast({
+        variant: 'destructive',
+        title: 'Gagal Mengunggah',
+        description: 'Autentikasi atau informasi tenant tidak ditemukan. Silakan muat ulang halaman.',
+      });
+      throw new Error('Pengguna atau tenantId tidak terautentikasi.');
     }
     
     setIsUploading(true);
