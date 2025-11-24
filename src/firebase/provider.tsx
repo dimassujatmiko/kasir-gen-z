@@ -7,7 +7,7 @@ import { Firestore, doc, getDoc } from 'firebase/firestore';
 import { Auth, User as FirebaseUser, onAuthStateChanged } from 'firebase/auth';
 import { FirebaseStorage } from 'firebase/storage';
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener'
-import type { User } from '@/lib/types';
+import type { User, UserData } from '@/lib/types';
 
 interface FirebaseProviderProps {
   children: ReactNode;
@@ -48,13 +48,6 @@ export interface FirebaseServicesAndUser {
   userError: Error | null;
 }
 
-// Return type for useUser() - specific to user auth state
-export interface UserHookResult { 
-  user: User | null;
-  isUserLoading: boolean;
-  userError: Error | null;
-}
-
 // React Context
 export const FirebaseContext = createContext<FirebaseContextState | undefined>(undefined);
 
@@ -77,25 +70,26 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
   const fetchUserProfile = useCallback(async (firebaseUser: FirebaseUser): Promise<User | null> => {
     const userDocRef = doc(firestore, "users", firebaseUser.uid);
     const userDocSnap = await getDoc(userDocRef);
+
     if (userDocSnap.exists()) {
-      return { 
-        id: firebaseUser.uid,
-        ...firebaseUser, // Spread the original FirebaseUser to retain methods like getIdToken
-        ...userDocSnap.data() 
-      } as User;
+      const userData = userDocSnap.data() as UserData;
+      // Combine the original FirebaseUser object with Firestore data
+      // This preserves methods like getIdToken()
+      return Object.assign(firebaseUser, userData) as User;
     }
+
     // For superadmin not in firestore
     if (firebaseUser.email === 'superadmin@multytenant.dev') {
-        return {
-            id: firebaseUser.uid,
-            ...firebaseUser,
-            name: 'Super Admin',
-            email: firebaseUser.email,
-            role: 'superadmin',
-            tenant_id: 'superadmin',
-            branch_ids: [],
-            avatarUrl: ''
-        } as User
+      const superAdminData: UserData = {
+          id: firebaseUser.uid,
+          name: 'Super Admin',
+          email: firebaseUser.email || '',
+          role: 'superadmin',
+          tenant_id: 'superadmin',
+          branch_ids: [],
+          avatarUrl: ''
+      };
+       return Object.assign(firebaseUser, superAdminData) as User;
     }
     return null;
   }, [firestore]);
@@ -210,13 +204,3 @@ export function useMemoFirebase<T>(factory: () => T, deps: DependencyList): T | 
   
   return memoized;
 }
-
-/**
- * Hook specifically for accessing the authenticated user's state.
- * This provides the User object, loading status, and any auth errors.
- * @returns {UserHookResult} Object with user, isUserLoading, userError.
- */
-export const useUser = (): UserHookResult => {
-  const { user, isUserLoading, userError } = useFirebase();
-  return { user, isUserLoading, userError };
-};

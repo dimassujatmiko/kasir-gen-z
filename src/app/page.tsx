@@ -7,8 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import Link from "next/link";
-import { initiateEmailSignIn } from "@/firebase";
-import { useUser, useAuth } from "@/firebase/provider";
+import { initiateEmailSignIn, useAuth, useUser } from "@/firebase";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -35,7 +34,7 @@ export default function LoginPage() {
   const { user, userError, isUserLoading } = useUser();
   const router = useRouter();
   const { toast } = useToast();
-  const [isLoading, setIsLoading] = React.useState(false);
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
 
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -68,12 +67,12 @@ export default function LoginPage() {
         title: "Gagal Masuk",
         description,
       });
-      setIsLoading(false);
+      setIsSubmitting(false); // Make sure to stop loading on error
     }
   }, [userError, toast]);
 
   const onSubmit = async (data: LoginFormValues) => {
-    setIsLoading(true);
+    setIsSubmitting(true);
     initiateEmailSignIn(auth, data.email, data.password);
   };
 
@@ -135,8 +134,8 @@ export default function LoginPage() {
                     </FormItem>
                   )}
                 />
-                <Button type="submit" className="w-full" disabled={isLoading}>
-                  {isLoading ? "Masuk..." : "Masuk"}
+                <Button type="submit" className="w-full" disabled={isSubmitting}>
+                  {isSubmitting ? "Masuk..." : "Masuk"}
                 </Button>
               </form>
             </Form>

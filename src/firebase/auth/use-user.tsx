@@ -14,10 +14,12 @@ export function useUser() {
 
   const signOut = useCallback(async () => {
     if (auth) {
-      await firebaseSignOut(auth);
+      try {
+        await firebaseSignOut(auth);
+      } catch (error) {
+        console.error("Error during sign out:", error);
+      }
     } else {
-      // Handle the case where auth is not available, though it shouldn't happen
-      // if used within the provider.
       console.error("Firebase Auth instance not available for signOut.");
     }
   }, [auth]);

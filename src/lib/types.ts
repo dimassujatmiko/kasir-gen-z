@@ -11,7 +11,7 @@ export type SubscriptionStatus = 'trial' | 'active' | 'expired';
 export type UserStatus = 'invited' | 'active';
 
 // A "tenant" is a single business entity (e.g., a specific coffeeshop brand) that subscribes to your application.
-export interface User extends FirebaseUser {
+export interface UserData {
   id: string;
   name: string;
   email: string;
@@ -27,6 +27,9 @@ export interface User extends FirebaseUser {
   trialEndsAt?: number; // Unix timestamp
   status?: UserStatus;
 }
+
+
+export type User = FirebaseUser & UserData;
 
 export interface Branch {
     id: string;
