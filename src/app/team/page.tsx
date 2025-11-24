@@ -30,7 +30,6 @@ import {
     DropdownMenuTrigger,
   } from "@/components/ui/dropdown-menu"
 import { UserRole, User, Branch } from "@/lib/types";
-import { InviteUserDialog } from "@/components/invite-user-dialog";
 import { useRouter } from "next/navigation";
 import { EditUserDialog } from "@/components/edit-user-dialog";
 import { collection, query, where, onSnapshot, doc, getDoc } from "firebase/firestore";
@@ -58,7 +57,6 @@ export default function TeamPage() {
   const { toast } = useToast();
   const db = useFirestore();
   const { availableBranches } = useBranch();
-  const [isInviteDialogOpen, setInviteDialogOpen] = React.useState(false);
   const [isEditDialogOpen, setEditDialogOpen] = React.useState(false);
   const [selectedUser, setSelectedUser] = React.useState<User | null>(null);
   const [users, setUsers] = React.useState<User[]>([]);
@@ -182,10 +180,6 @@ export default function TeamPage() {
         title="Anda Yakin?"
         description={`Tindakan ini akan menghapus akun pengguna "${deleteTarget?.name}" secara permanen. Pengguna ini akan kehilangan semua akses. Tindakan ini tidak dapat dibatalkan.`}
       />
-      <InviteUserDialog 
-        open={isInviteDialogOpen}
-        onOpenChange={setInviteDialogOpen}
-      />
       <EditUserDialog 
         userToEdit={selectedUser}
         open={isEditDialogOpen}
@@ -217,7 +211,6 @@ export default function TeamPage() {
                                 Pengguna berikut memiliki akses ke bisnis Anda.
                                 </CardDescription>
                             </div>
-                            <Button onClick={() => setInviteDialogOpen(true)}>Undang via Email</Button>
                         </div>
                     </CardHeader>
                     <CardContent>

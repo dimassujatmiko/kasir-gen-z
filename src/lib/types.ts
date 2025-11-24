@@ -7,6 +7,15 @@ import type { User as FirebaseUser } from 'firebase/auth';
 // As the application developer, you are above this role, managing all tenants.
 export type UserRole = 'superadmin' | 'owner' | 'admin' | 'hr' | 'kasir' | 'barista' | 'waiter';
 
+export const roles: { value: Exclude<UserRole, 'superadmin'>; label: string }[] = [
+  { value: "owner", label: "Owner" },
+  { value: "admin", label: "Admin" },
+  { value: "hr", label: "HR" },
+  { value: "kasir", label: "Kasir" },
+  { value: "barista", label: "Barista" },
+  { value: "waiter", label: "Waiter" },
+];
+
 export type SubscriptionStatus = 'trial' | 'active' | 'expired';
 export type UserStatus = 'invited' | 'active';
 

@@ -31,10 +31,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { User, UserRole } from "@/lib/types";
+import { User, UserRole, roles } from "@/lib/types";
 import { useBranch } from "@/hooks/use-branch";
 import { Checkbox } from "./ui/checkbox";
-import { roles } from "./invite-user-dialog";
 import { useFirestore, useUser } from "@/firebase";
 import { doc, updateDoc } from "firebase/firestore";
 
@@ -68,7 +67,7 @@ export function EditUserDialog({ userToEdit, open, onOpenChange, onUserUpdate }:
   React.useEffect(() => {
     if (userToEdit) {
       form.reset({
-        role: userToEdit.role as Exclude<UserRole, 'owner'>,
+        role: userToEdit.role as Exclude<UserRole, 'owner' | 'superadmin'>,
         branchIds: userToEdit.branch_ids,
       });
     }
@@ -121,6 +120,8 @@ export function EditUserDialog({ userToEdit, open, onOpenChange, onUserUpdate }:
   
   if (!userToEdit) return null;
 
+  const selectableRoles = roles.filter(r => r.value !== 'owner' && r.value !== 'superadmin');
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
@@ -145,7 +146,7 @@ export function EditUserDialog({ userToEdit, open, onOpenChange, onUserUpdate }:
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {roles.map((role) => (
+                      {selectableRoles.map((role) => (
                         <SelectItem key={role.value} value={role.value}>
                           {role.label}
                         </SelectItem>

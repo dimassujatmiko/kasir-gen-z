@@ -5,7 +5,6 @@ import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
-import { PlusCircle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -15,7 +14,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
   Form,
@@ -25,7 +23,6 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -33,15 +30,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Input } from "./ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { UserRole } from "@/lib/types";
+import { UserRole, roles } from "@/lib/types";
 import { useBranch } from "@/hooks/use-branch";
 import { Checkbox } from "./ui/checkbox";
-import { useUser, useFirestore } from "@/firebase";
-import { doc, getDoc }from "firebase/firestore";
+import { useUser } from "@/firebase";
 
-
-const inviteSchema = z.object({
+const inviteUserSchema = z.object({
   email: z.string().email({ message: "Silakan masukkan alamat email yang valid." }),
   role: z.enum(["admin", "hr", "kasir", "barista", "waiter"], {
     required_error: "Silakan pilih peran.",
@@ -49,15 +45,8 @@ const inviteSchema = z.object({
   branchIds: z.array(z.string()).nonempty({ message: "Silakan pilih setidaknya satu cabang." }),
 });
 
-type InviteFormValues = z.infer<typeof inviteSchema>;
+type InviteUserFormValues = z.infer<typeof inviteUserSchema>;
 
-export const roles: { value: Exclude<UserRole, "owner">; label: string }[] = [
-  { value: "admin", label: "Admin" },
-  { value: "hr", label: "HR" },
-  { value: "kasir", label: "Kasir" },
-  { value: "barista", label: "Barista" },
-  { value: "waiter", label: "Waiter" },
-];
 
 interface InviteUserDialogProps {
   open: boolean;
@@ -66,88 +55,67 @@ interface InviteUserDialogProps {
 
 export function InviteUserDialog({ open, onOpenChange }: InviteUserDialogProps) {
   const { toast } = useToast();
-  const { user } = useUser();
-  const db = useFirestore();
+  const { user: currentUser } = useUser();
   const { availableBranches } = useBranch();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
-  const [tenantId, setTenantId] = React.useState<string | null>(null);
-  
-  const form = useForm<InviteFormValues>({
-    resolver: zodResolver(inviteSchema),
+
+  const form = useForm<InviteUserFormValues>({
+    resolver: zodResolver(inviteUserSchema),
     defaultValues: {
       email: "",
       branchIds: [],
     },
   });
 
-  React.useEffect(() => {
-    if (user?.uid && db) {
-      const userDocRef = doc(db, "users", user.uid);
-      getDoc(userDocRef).then(docSnap => {
-        if(docSnap.exists()){
-          const userData = docSnap.data();
-          if (userData.tenant_id) {
-            setTenantId(userData.tenant_id);
-          }
-        }
-      })
-    }
-  }, [user, db]);
-
-
-  const onSubmit = async (data: InviteFormValues) => {
-    if (!user || !tenantId) {
-        toast({ variant: "destructive", title: "Error", description: "Tidak ada sesi pengguna atau ID tenant." });
+  const onSubmit = async (data: InviteUserFormValues) => {
+    if (!currentUser) {
+        toast({ variant: "destructive", title: "Error", description: "Tidak ada sesi pengguna." });
         return;
     }
+
     setIsSubmitting(true);
     
     try {
-        const idToken = await user.getIdToken();
+        const idToken = await currentUser.getIdToken(true);
         const response = await fetch('/api/invite-user', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${idToken}`
+                'Authorization': `Bearer ${idToken}`,
             },
-            body: JSON.stringify({ ...data, tenantId }),
+            body: JSON.stringify(data),
         });
 
         const result = await response.json();
 
         if (response.ok) {
             toast({
-              title: "Pengguna Diundang",
-              description: result.message,
+                title: "Undangan Terkirim",
+                description: result.message,
             });
             onOpenChange(false);
             form.reset();
         } else {
             throw new Error(result.message);
         }
-        
     } catch (error: any) {
         console.error("Error inviting user: ", error);
-        toast({ variant: "destructive", title: "Gagal Mengundang", description: error.message || "Terjadi kesalahan saat mengirim undangan." });
+        toast({ variant: "destructive", title: "Gagal Mengundang", description: error.message || "Terjadi kesalahan." });
     } finally {
       setIsSubmitting(false);
     }
   };
   
-  const descriptionText = "Undang anggota baru dan tugaskan mereka ke satu atau lebih cabang.";
+  const selectableRoles = roles.filter(r => r.value !== 'owner' && r.value !== 'superadmin');
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogTrigger asChild>
-        <Button>
-          <PlusCircle className="mr-2 h-4 w-4" />
-          Undang Pengguna
-        </Button>
-      </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Undang anggota tim baru</DialogTitle>
-          <DialogDescription>{descriptionText}</DialogDescription>
+          <DialogTitle>Undang Pengguna Baru</DialogTitle>
+          <DialogDescription>
+            Masukkan email pengguna, peran, dan akses cabang. Pengguna akan menerima email undangan untuk bergabung.
+          </DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
@@ -156,9 +124,9 @@ export function InviteUserDialog({ open, onOpenChange }: InviteUserDialogProps) 
               name="email"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Email</FormLabel>
+                  <FormLabel>Email Pengguna</FormLabel>
                   <FormControl>
-                    <Input placeholder="nama@contoh.com" {...field} />
+                    <Input placeholder="nama@email.com" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -177,7 +145,7 @@ export function InviteUserDialog({ open, onOpenChange }: InviteUserDialogProps) 
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {roles.map((role) => (
+                      {selectableRoles.map((role) => (
                         <SelectItem key={role.value} value={role.value}>
                           {role.label}
                         </SelectItem>
@@ -188,64 +156,61 @@ export function InviteUserDialog({ open, onOpenChange }: InviteUserDialogProps) 
                 </FormItem>
               )}
             />
-
-            {true && ( // user?.role === 'owner'
-                <FormField
-                    control={form.control}
-                    name="branchIds"
-                    render={() => (
-                        <FormItem>
-                            <div className="mb-4">
-                                <FormLabel className="text-base">Tetapkan ke Cabang</FormLabel>
-                                <p className="text-sm text-muted-foreground">
-                                    Pilih cabang yang dapat diakses oleh pengguna ini.
-                                </p>
-                            </div>
-                            <div className="max-h-48 overflow-y-auto space-y-2 pr-2">
-                              {availableBranches.map((branch) => (
-                                  <FormField
-                                      key={branch.id}
-                                      control={form.control}
-                                      name="branchIds"
-                                      render={({ field }) => {
-                                          return (
-                                          <FormItem
-                                              key={branch.id}
-                                              className="flex flex-row items-start space-x-3 space-y-0"
-                                          >
-                                              <FormControl>
-                                              <Checkbox
-                                                  checked={field.value?.includes(branch.id)}
-                                                  onCheckedChange={(checked) => {
-                                                  return checked
-                                                      ? field.onChange([...(field.value || []), branch.id])
-                                                      : field.onChange(
-                                                          field.value?.filter(
-                                                          (value) => value !== branch.id
-                                                          )
+            <FormField
+                control={form.control}
+                name="branchIds"
+                render={() => (
+                    <FormItem>
+                        <div className="mb-4">
+                            <FormLabel className="text-base">Akses Cabang</FormLabel>
+                            <p className="text-sm text-muted-foreground">
+                                Pengguna akan mendapatkan akses ke cabang yang dipilih.
+                            </p>
+                        </div>
+                        <div className="max-h-48 overflow-y-auto space-y-2 pr-2">
+                          {availableBranches.map((branch) => (
+                              <FormField
+                                  key={branch.id}
+                                  control={form.control}
+                                  name="branchIds"
+                                  render={({ field }) => {
+                                      return (
+                                      <FormItem
+                                          key={branch.id}
+                                          className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-3"
+                                      >
+                                          <FormControl>
+                                          <Checkbox
+                                              checked={field.value?.includes(branch.id)}
+                                              onCheckedChange={(checked) => {
+                                              return checked
+                                                  ? field.onChange([...(field.value || []), branch.id])
+                                                  : field.onChange(
+                                                      field.value?.filter(
+                                                      (value) => value !== branch.id
                                                       )
-                                                  }}
-                                              />
-                                              </FormControl>
-                                              <FormLabel className="font-normal">
-                                                  {branch.name} <span className="text-muted-foreground">({branch.location})</span>
-                                              </FormLabel>
-                                          </FormItem>
-                                          )
-                                      }}
-                                  />
-                              ))}
-                            </div>
-                            <FormMessage />
-                        </FormItem>
-                    )}
-                />
-            )}
-
-             <DialogFooter>
+                                                  )
+                                              }}
+                                          />
+                                          </FormControl>
+                                          <FormLabel className="font-normal leading-snug">
+                                              {branch.name} <br/>
+                                              <span className="text-xs text-muted-foreground -mt-1">{branch.location}</span>
+                                          </FormLabel>
+                                      </FormItem>
+                                      )
+                                  }}
+                              />
+                          ))}
+                        </div>
+                        <FormMessage />
+                    </FormItem>
+                )}
+            />
+             <DialogFooter className="pt-4">
                 <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Batal</Button>
                 <Button type="submit" disabled={isSubmitting}>
-                    {isSubmitting ? "Mengirim..." : "Kirim Undangan"}
+                    {isSubmitting ? "Mengundang..." : "Kirim Undangan"}
                 </Button>
             </DialogFooter>
           </form>

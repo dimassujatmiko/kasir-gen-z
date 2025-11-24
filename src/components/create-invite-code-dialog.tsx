@@ -32,10 +32,9 @@ import {
 } from "@/components/ui/select";
 import { Input } from "./ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { UserRole } from "@/lib/types";
+import { UserRole, roles } from "@/lib/types";
 import { useBranch } from "@/hooks/use-branch";
 import { Checkbox } from "./ui/checkbox";
-import { roles } from "./invite-user-dialog";
 import { useFirestore, useUser } from "@/firebase";
 import { doc, setDoc, serverTimestamp, getDoc } from "firebase/firestore";
 
@@ -67,6 +66,7 @@ export function CreateInviteCodeDialog({ open, onOpenChange }: CreateInviteCodeD
     defaultValues: {
       label: "",
       branchIds: [],
+      role: undefined,
     },
   });
 
@@ -120,6 +120,8 @@ export function CreateInviteCodeDialog({ open, onOpenChange }: CreateInviteCodeD
     }
   };
   
+  const selectableRoles = roles.filter(r => r.value !== 'owner' && r.value !== 'superadmin');
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
@@ -157,7 +159,7 @@ export function CreateInviteCodeDialog({ open, onOpenChange }: CreateInviteCodeD
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {roles.map((role) => (
+                      {selectableRoles.map((role) => (
                         <SelectItem key={role.value} value={role.value}>
                           {role.label}
                         </SelectItem>
