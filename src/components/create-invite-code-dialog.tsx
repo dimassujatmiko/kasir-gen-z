@@ -37,7 +37,7 @@ import { useBranch } from "@/hooks/use-branch";
 import { Checkbox } from "./ui/checkbox";
 import { roles } from "./invite-user-dialog";
 import { useFirestore, useUser } from "@/firebase";
-import { doc, setDoc } from "firebase/firestore";
+import { doc, setDoc, serverTimestamp, getDoc } from "firebase/firestore";
 
 const createCodeSchema = z.object({
   label: z.string().min(1, { message: "Label wajib diisi." }),
@@ -65,19 +65,33 @@ export function CreateInviteCodeDialog({ open, onOpenChange }: CreateInviteCodeD
   const form = useForm<CreateCodeFormValues>({
     resolver: zodResolver(createCodeSchema),
     defaultValues: {
+      label: "",
       branchIds: [],
     },
   });
 
   const onSubmit = async (data: CreateCodeFormValues) => {
-    if (!user || !user.tenant_id) {
-        toast({ variant: "destructive", title: "Error", description: "Tidak ada sesi pengguna atau ID tenant." });
+    if (!user) {
+        toast({ variant: "destructive", title: "Error", description: "Tidak ada sesi pengguna." });
         return;
     }
+
+    const userDocRef = doc(db, "users", user.uid);
+    const userDoc = await getDoc(userDocRef);
+    if (!userDoc.exists()) {
+        toast({ variant: "destructive", title: "Error", description: "Dokumen pengguna tidak ditemukan." });
+        return;
+    }
+    const tenantId = userDoc.data()?.tenant_id;
+    if (!tenantId) {
+        toast({ variant: "destructive", title: "Error", description: "ID Tenant tidak ditemukan." });
+        return;
+    }
+
     setIsSubmitting(true);
     
     try {
-        const codePrefix = user.tenant_id.substring(0, 4).toUpperCase();
+        const codePrefix = tenantId.substring(0, 4).toUpperCase();
         const randomPart = Math.random().toString(36).substring(2, 8).toUpperCase();
         const newCodeId = `${codePrefix}-${randomPart}`;
 
@@ -85,9 +99,9 @@ export function CreateInviteCodeDialog({ open, onOpenChange }: CreateInviteCodeD
         
         await setDoc(inviteRef, {
             ...data,
-            tenant_id: user.tenant_id,
+            tenant_id: tenantId,
             status: 'active',
-            createdAt: new Date(),
+            createdAt: serverTimestamp(),
         });
         
         toast({
