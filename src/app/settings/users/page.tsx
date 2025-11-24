@@ -44,7 +44,8 @@ const roleVariant: Record<UserRole, "default" | "secondary" | "outline"> = {
     hr: "default",
     kasir: "secondary",
     barista: "secondary",
-    waiter: "outline"
+    waiter: "outline",
+    superadmin: "default",
 }
 
 
@@ -139,7 +140,7 @@ export default function UsersPage() {
     if (!deleteTarget || !user) return;
 
     try {
-        const idToken = await user.getIdToken();
+        const idToken = await user.getIdToken(true);
         const response = await fetch('/api/delete-user', {
             method: 'POST',
             headers: {

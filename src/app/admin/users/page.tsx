@@ -52,7 +52,7 @@ export default function AdminUsersPage() {
         if (!deleteTarget || !superAdminUser) return;
         
         try {
-            const idToken = await superAdminUser.getIdToken();
+            const idToken = await superAdminUser.getIdToken(true);
             const response = await fetch('/api/admin/delete-user', {
                 method: 'POST',
                 headers: {
