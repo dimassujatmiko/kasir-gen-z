@@ -120,7 +120,7 @@ export function ImageCropDialog({ imageSrc, open, onOpenChange, onSave }: ImageC
             Sesuaikan area gambar yang ingin Anda gunakan sebagai foto profil.
           </DialogDescription>
         </DialogHeader>
-        <div className="flex-1 overflow-y-auto flex justify-center items-center">
+        <div className="flex-grow flex justify-center items-center min-h-0">
             {imageSrc && (
                 <ReactCrop
                     crop={crop}
