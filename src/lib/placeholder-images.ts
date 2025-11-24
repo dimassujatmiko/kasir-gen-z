@@ -1,5 +1,4 @@
-import data from './placeholder-images.json';
-
+// This file is now empty as Unsplash images are no longer used.
 export type ImagePlaceholder = {
   id: string;
   description: string;
@@ -7,4 +6,4 @@ export type ImagePlaceholder = {
   imageHint: string;
 };
 
-export const PlaceHolderImages: ImagePlaceholder[] = data.placeholderImages;
+export const PlaceHolderImages: ImagePlaceholder[] = [];
