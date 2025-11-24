@@ -6,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { PlusCircle, Image as ImageIcon } from "lucide-react";
-import { collection, addDoc, serverTimestamp, doc, updateDoc, increment } from "firebase/firestore";
+import { collection, addDoc, serverTimestamp, doc, updateDoc, increment, getDoc } from "firebase/firestore";
 import { useFirestore, useUser } from "@/firebase";
 
 import { Button } from "@/components/ui/button";
@@ -36,7 +36,7 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { Textarea } from "@/components/ui/textarea";
-import { MenuCategory, Recipe } from "@/lib/types";
+import { MenuCategory, Recipe, User as UserType } from "@/lib/types";
 import { useImageUploader } from "@/hooks/use-image-uploader";
 import { Progress } from "@/components/ui/progress";
 import Image from "next/image";
@@ -105,17 +105,26 @@ export function AddMenuItemDialog({ open, onOpenChange, categories, recipes }: A
   };
 
   const onSubmit = async (data: AddMenuItemFormValues) => {
-    const tenantId = (user as any)?.tenant_id;
-    if (!tenantId) {
-      toast({ variant: "destructive", title: "Error", description: "Tenant ID tidak ditemukan." });
+    if (!user) {
+      toast({ variant: "destructive", title: "Error", description: "Pengguna tidak terautentikasi." });
       return;
     }
 
     setIsSubmitting(true);
     
     try {
+      const userDocRef = doc(db, 'users', user.uid);
+      const userDocSnap = await getDoc(userDocRef);
+      if (!userDocSnap.exists()) throw new Error("Profil pengguna tidak ditemukan.");
+      const tenantId = (userDocSnap.data() as UserType).tenant_id;
+      if (!tenantId) {
+        toast({ variant: "destructive", title: "Error", description: "Tenant ID tidak ditemukan pada profil Anda." });
+        setIsSubmitting(false);
+        return;
+      }
+
       let imageUrl = `https://picsum.photos/seed/${data.name.replace(/\s/g, '')}/600/400`;
-      if (data.image && user) {
+      if (data.image) {
         imageUrl = await uploadImage(data.image, `tenants/${tenantId}/menuItems`);
       }
 

@@ -114,6 +114,10 @@
           "type": "string",
           "description": "Unique identifier for the menu item."
         },
+        "tenant_id": {
+          "type": "string",
+          "description": "Reference to Tenant. (Relationship: Tenant 1:N MenuItem)"
+        },
         "menuId": {
           "type": "string",
           "description": "Reference to Menu. (Relationship: Menu 1:N MenuItem)"
@@ -133,6 +137,7 @@
       },
       "required": [
         "id",
+        "tenant_id",
         "menuId",
         "name",
         "price"
@@ -310,7 +315,7 @@
           "schema": {
             "$ref": "#/backend/entities/MenuItem"
           },
-          "description": "Stores menu item information. Includes denormalized 'menuId' (and implicitly 'tenantId' via the menu) for authorization independence.",
+          "description": "Stores menu item information. Includes denormalized 'tenant_id' for authorization.",
           "params": [
             {
               "name": "menuItemId",

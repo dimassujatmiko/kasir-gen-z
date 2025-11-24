@@ -38,8 +38,9 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ message: "Parameter tidak lengkap." }, { status: 400 });
         }
         
+        // Security Check: Ensure owner is not inviting users to a different tenant
         if (inviterDoc.data()?.tenant_id !== tenantId) {
-             return NextResponse.json({ message: "Tindakan tidak diizinkan." }, { status: 403 });
+             return NextResponse.json({ message: "Tindakan tidak diizinkan. Anda hanya dapat mengundang pengguna ke tenant Anda sendiri." }, { status: 403 });
         }
 
         console.log(`Mencoba membuat pengguna dengan email: ${email}`);
@@ -79,3 +80,5 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ message: error.message || "Terjadi kesalahan yang tidak diketahui." }, { status: 500 });
     }
 }
+
+    
