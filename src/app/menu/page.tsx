@@ -26,7 +26,7 @@ import { AddMenuItemDialog } from "@/app/add-menu-item-dialog";
 import { formatCurrency } from "@/lib/utils";
 import { ManageCategoriesDialog } from "@/app/manage-categories-dialog";
 import { MenuItem, MenuCategory, Recipe, UserData } from "@/lib/types";
-import { collection, query, where, getDocs, doc, deleteDoc, getDoc, updateDoc, increment } from "firebase/firestore";
+import { collection, query, where, getDocs, doc, deleteDoc, getDoc, updateDoc, increment, onSnapshot } from "firebase/firestore";
 import { useFirestore, useUser } from "@/firebase";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
@@ -80,7 +80,7 @@ export default function MenuPage() {
     }
   }, [user, db]);
   
-  const fetchData = React.useCallback(async () => {
+  const fetchData = React.useCallback(() => {
     if (!tenantId) {
         if (user) setIsLoading(true);
         else setIsLoading(false);
@@ -88,30 +88,48 @@ export default function MenuPage() {
     };
     
     setIsLoading(true);
-    try {
-        const menuQuery = query(collection(db, "menuItems"), where("tenant_id", "==", tenantId));
-        const catQuery = query(collection(db, "menuCategories"), where("tenant_id", "==", tenantId));
-        const recipesQuery = query(collection(db, "recipes"), where("tenant_id", "==", tenantId));
+    
+    const menuQuery = query(collection(db, "menuItems"), where("tenant_id", "==", tenantId));
+    const catQuery = query(collection(db, "menuCategories"), where("tenant_id", "==", tenantId));
+    const recipesQuery = query(collection(db, "recipes"), where("tenant_id", "==", tenantId));
 
-        const [menuSnapshot, catSnapshot, recipesSnapshot] = await Promise.all([
-            getDocs(menuQuery),
-            getDocs(catQuery),
-            getDocs(recipesQuery),
-        ]);
-
-        setMenuItems(menuSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuItem)));
-        setCategories(catSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuCategory)));
-        setRecipes(recipesSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Recipe)));
-    } catch (error) {
-        console.error("Error fetching menu data: ", error);
-        toast({ variant: "destructive", title: "Gagal memuat data", description: "Tidak dapat mengambil data menu." });
-    } finally {
+    const unsubMenu = onSnapshot(menuQuery, (snapshot) => {
+        setMenuItems(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuItem)));
         setIsLoading(false);
-    }
+    }, (error) => {
+        console.error("Error fetching menu items:", error);
+        toast({ variant: "destructive", title: "Gagal memuat item menu." });
+        setIsLoading(false);
+    });
+
+    const unsubCat = onSnapshot(catQuery, (snapshot) => {
+        setCategories(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuCategory)));
+    }, (error) => {
+        console.error("Error fetching categories:", error);
+        toast({ variant: "destructive", title: "Gagal memuat kategori." });
+    });
+
+    const unsubRecipes = onSnapshot(recipesQuery, (snapshot) => {
+        setRecipes(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Recipe)));
+    }, (error) => {
+        console.error("Error fetching recipes:", error);
+        toast({ variant: "destructive", title: "Gagal memuat resep." });
+    });
+
+    return () => {
+        unsubMenu();
+        unsubCat();
+        unsubRecipes();
+    };
   }, [tenantId, db, toast, user]);
 
   React.useEffect(() => {
-    fetchData();
+    const unsubscribe = fetchData();
+    return () => {
+        if (unsubscribe) {
+            unsubscribe();
+        }
+    }
   }, [fetchData]);
   
   const filteredMenuItems = React.useMemo(() => {
@@ -130,7 +148,7 @@ export default function MenuPage() {
         title: "Item Menu Dihapus",
         description: `"${deleteTarget.name}" telah berhasil dihapus dari menu.`,
       });
-      fetchData(); // Refetch data
+      // Data will refetch via onSnapshot
     } catch (error) {
       console.error("Error deleting menu item: ", error);
       toast({
@@ -144,7 +162,7 @@ export default function MenuPage() {
   };
 
   const handleMutationSuccess = () => {
-    fetchData();
+    // onSnapshot will handle refetching automatically
   }
 
   if (isAuthLoading) {
