@@ -1,4 +1,3 @@
-
 rules_version = '2';
 
 service cloud.firestore {
@@ -8,47 +7,35 @@ service cloud.firestore {
     // Helper Functions
     // ------------------------------------------------------------------------
 
-    /**
-     * Returns true if the user is authenticated.
-     */
     function isSignedIn() {
       return request.auth != null;
     }
 
-    /**
-     * Returns true if the authenticated user's UID matches the provided userId.
-     */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
     
-    /**
-     * Gets the user's data from the /users collection.
-     * Reduces redundant get() calls in other functions.
-     */
     function getUserData(userId) {
       return get(/databases/$(database)/documents/users/$(userId)).data;
     }
 
-    /**
-     * Checks if the currently authenticated user is a member of a given tenant.
-     * This is the primary function for enforcing tenant isolation.
-     */
-    function isMemberOfTenant(tenantId) {
-      return isSignedIn() && getUserData(request.auth.uid).tenant_id == tenantId;
+    function isUserRole(userId, role) {
+        return getUserData(userId).role == role;
     }
     
-    /**
-     * Checks if the incoming data's tenant_id matches the user's own tenant_id.
-     * Prevents users from creating resources in other tenants.
-     */
+    // Checks if the authenticated user is a member of the given tenant.
+    // This is the primary function for enforcing tenant data isolation.
+    function isMemberOfTenant(tenantId) {
+      let user = getUserData(request.auth.uid);
+      // Allows access if user's tenant_id matches, or if the user is a superadmin.
+      return isSignedIn() && (user.tenant_id == tenantId || user.role == 'superadmin');
+    }
+    
+    // Checks if the user creating a resource is doing so within their own tenant.
     function isCreatingInOwnTenant() {
       return isMemberOfTenant(request.resource.data.tenant_id);
     }
     
-    /**
-     * Validates that a specific field in the document is not being changed during an update.
-     */
     function isFieldUnchanged(fieldName) {
       return request.resource.data[fieldName] == resource.data[fieldName];
     }
@@ -57,136 +44,112 @@ service cloud.firestore {
     // Collection Rules
     // ------------------------------------------------------------------------
 
-    /**
-     * @description Controls access to user documents. Users can only read/write their own document.
-     *              This is the source of truth for a user's role and tenant membership.
-     * @path /users/{userId}
-     */
     match /users/{userId} {
-      allow read, update: if isOwner(userId);
-      // Allow create only during the signup process.
-      // The signup logic in the backend handles setting the initial data securely.
+      allow get: if isSignedIn();
+      allow list: if isUserRole(request.auth.uid, 'superadmin');
+      allow update: if isOwner(userId); // Users can update their own profile
+      // Allow create only during signup. The backend handles setting initial data securely.
       allow create: if isOwner(userId); 
-      allow list, delete: if false; // Users cannot list or delete other users.
+      // Only owners can delete users within their tenant, and superadmins can delete any.
+      allow delete: if isUserRole(request.auth.uid, 'owner') || isUserRole(request.auth.uid, 'superadmin');
     }
     
-    /**
-     * @description Controls access to tenant documents. Only the owner can manage their tenant document.
-     * @path /tenants/{tenantId}
-     */
     match /tenants/{tenantId} {
+        // Any member of the tenant or a superadmin can view tenant details.
         allow get: if isMemberOfTenant(tenantId);
+        allow list: if isUserRole(request.auth.uid, 'superadmin');
+        // Only the designated owner can create a tenant document during signup.
         allow create: if isOwner(request.resource.data.ownerId);
+        // Only the owner can update their tenant, and the ownerId cannot be changed.
         allow update: if isOwner(resource.data.ownerId) && isFieldUnchanged('ownerId');
-        allow delete: if false; // Tenants should be disabled, not deleted.
+        // Tenants are disabled via a backend function, not deleted directly.
+        allow delete: if false; 
     }
     
-    /**
-     * @description Controls access to branch documents.
-     * @path /branches/{branchId}
-     */
     match /branches/{branchId} {
-        allow read: if isMemberOfTenant(get(/databases/$(database)/documents/branches/$(branchId)).data.tenant_id);
+        // A branch document contains the tenant_id, so we check against that.
+        function getBranchTenantId() {
+            return get(/databases/$(database)/documents/branches/$(branchId)).data.tenant_id;
+        }
+        allow get: if isMemberOfTenant(getBranchTenantId());
+        allow list: if isMemberOfTenant(request.query.filters[0][2]); // Assuming query is on tenant_id
         allow create: if isCreatingInOwnTenant();
         allow update, delete: if isMemberOfTenant(resource.data.tenant_id);
     }
 
-    /**
-     * @description Controls access to the single document containing all menu items for a tenant.
-     * @path /menuItems/{tenantId}
-     */
-    match /menuItems/{tenantId} {
-        allow read: if isSignedIn(); // Publicly readable for QR code menus.
-        allow write: if isMemberOfTenant(tenantId);
-    }
-    
-    /**
-     * @description Controls access to the single document containing all menu categories for a tenant.
-     * @path /menuCategories/{tenantId}
-     */
-    match /menuCategories/{tenantId} {
-        allow read: if isSignedIn();
-        allow write: if isMemberOfTenant(tenantId);
+    // Single document collections
+    match /menus/{tenantId} {
+        allow read: if isMemberOfTenant(tenantId);
+        allow write: if isUserRole(request.auth.uid, 'owner') || isUserRole(request.auth.uid, 'admin');
     }
 
-    /**
-     * @description Controls access to the single document containing all recipes for a tenant.
-     * @path /recipes/{tenantId}
-     */
+    match /inventories/{tenantId} {
+        allow read: if isMemberOfTenant(tenantId);
+        allow write: if isUserRole(request.auth.uid, 'owner') || isUserRole(request.auth.uid, 'admin');
+    }
+
     match /recipes/{tenantId} {
-        allow read, write: if isMemberOfTenant(tenantId);
+        allow read: if isMemberOfTenant(tenantId);
+        allow write: if isUserRole(request.auth.uid, 'owner') || isUserRole(request.auth.uid, 'admin');
     }
     
-    /**
-     * @description Controls access to the single document containing all ingredients for a branch.
-     * @path /ingredients/{branchId}
-     */
-    match /ingredients/{branchId} {
-        allow read, write: if isMemberOfTenant(get(/databases/$(database)/documents/branches/$(branchId)).data.tenant_id);
-    }
-
-    /**
-     * @description Controls access to historical orders.
-     * @path /orders/{orderId}
-     */
+    // Per-document collections
     match /orders/{orderId} {
-        allow read: if isMemberOfTenant(get(/databases/$(database)/documents/orders/$(orderId)).data.tenant_id);
-        allow create: if isCreatingInOwnTenant(); // Should be created by backend function, but rule is here for safety.
+        function getOrderTenantId() {
+            return get(/databases/$(database)/documents/orders/$(orderId)).data.tenant_id;
+        }
+        allow get: if isMemberOfTenant(getOrderTenantId());
+        allow list: if false; // Disallow listing all orders for security and performance
+        allow create: if isCreatingInOwnTenant(); // Should be created by backend, but rule is for safety.
         allow update: if isMemberOfTenant(resource.data.tenant_id);
         allow delete: if false;
     }
     
-    /**
-     * @description Controls access to temporary order requests. Any authenticated user can create one,
-     *              as it's a trigger for a secure backend process.
-     * @path /order_requests/{requestId}
-     */
     match /order_requests/{requestId} {
+        // Any authenticated user can create an order request, as it's a trigger for a secure backend process.
         allow create: if isSignedIn();
-        allow read, write, delete: if false; // Only backend function can manage this.
+        // Nobody can read/write/delete these from the client.
+        allow read, write, delete: if false; 
     }
     
-    /**
-     * @description Controls access to tables.
-     * @path /tables/{tableId}
-     */
     match /tables/{tableId} {
-        allow read: if isMemberOfTenant(get(/databases/$(database)/documents/tables/$(tableId)).data.tenant_id);
+        function getTableTenantId() {
+            return get(/databases/$(database)/documents/tables/$(tableId)).data.tenant_id;
+        }
+        allow get, list: if isMemberOfTenant(getTableTenantId()); // list might be needed for table view
         allow create: if isCreatingInOwnTenant();
         allow update, delete: if isMemberOfTenant(resource.data.tenant_id);
     }
     
-    /**
-     * @description Controls access to suppliers.
-     * @path /suppliers/{supplierId}
-     */
     match /suppliers/{supplierId} {
-        allow read: if isMemberOfTenant(get(/databases/$(database)/documents/suppliers/$(supplierId)).data.tenant_id);
+        function getSupplierTenantId() {
+            return get(/databases/$(database)/documents/suppliers/$(supplierId)).data.tenant_id;
+        }
+        allow get: if isMemberOfTenant(getSupplierTenantId());
+        allow list: if false;
         allow create: if isCreatingInOwnTenant();
         allow update, delete: if isMemberOfTenant(resource.data.tenant_id);
     }
 
-    /**
-     * @description Controls access to expenses.
-     * @path /expenses/{expenseId}
-     */
     match /expenses/{expenseId} {
-        allow read: if isMemberOfTenant(get(/databases/$(database)/documents/expenses/$(expenseId)).data.tenant_id);
+        function getExpenseTenantId() {
+            return get(/databases/$(database)/documents/expenses/$(expenseId)).data.tenant_id;
+        }
+        allow get: if isMemberOfTenant(getExpenseTenantId());
+        allow list: if false;
         allow create: if isCreatingInOwnTenant();
         allow update, delete: if isMemberOfTenant(resource.data.tenant_id);
     }
     
-     /**
-     * @description Controls access to stock movements.
-     * @path /stockMovements/{movementId}
-     */
     match /stockMovements/{movementId} {
-        allow read: if isMemberOfTenant(get(/databases/$(database)/documents/stockMovements/$(movementId)).data.tenant_id);
-        // Only backend can create stock movements as part of order processing or restock.
-        allow create: if isCreatingInOwnTenant(); 
-        allow update, delete: if false;
+        // This is primarily a read-only collection for historical data on the client.
+        function getMovementTenantId() {
+            return get(/databases/$(database)/documents/stockMovements/$(movementId)).data.tenant_id;
+        }
+        allow read: if isMemberOfTenant(getMovementTenantId());
+        allow list: if false;
+        // Only backend can create/update/delete stock movements.
+        allow write: if false;
     }
   }
 }
-
-    

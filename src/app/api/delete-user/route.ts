@@ -1,10 +1,9 @@
-
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { NextRequest, NextResponse } from "next/server";
-import { initializeApp, getApps, App, applicationDefault } from "firebase-admin/app";
+import { initializeApp, getApps, applicationDefault } from "firebase-admin/app";
 
-// Inisialisasi Firebase Admin SDK dengan metode yang lebih andal
+// Initialize Firebase Admin SDK
 if (!getApps().length) {
   initializeApp({
     credential: applicationDefault(),
@@ -28,21 +27,28 @@ export async function POST(req: NextRequest) {
         if (!inviterDoc.exists || inviterDoc.data()?.role !== 'owner') {
              return NextResponse.json({ message: "Hanya pemilik yang dapat menghapus pengguna." }, { status: 403 });
         }
+        const inviterTenantId = inviterDoc.data()?.tenant_id;
 
         const body = await req.json();
-        const { uid } = body;
+        const { uid: uidToDelete } = body;
 
-        if (!uid) {
+        if (!uidToDelete) {
             return NextResponse.json({ message: "UID pengguna tidak disediakan." }, { status: 400 });
         }
         
         // Prevent owner from deleting themselves
-        if (uid === inviterUid) {
+        if (uidToDelete === inviterUid) {
             return NextResponse.json({ message: "Anda tidak dapat menghapus akun Anda sendiri." }, { status: 400 });
         }
 
-        await adminAuth.deleteUser(uid);
-        await adminDb.collection('users').doc(uid).delete();
+        // Security Check: Verify the user to be deleted belongs to the inviter's tenant
+        const userToDeleteDoc = await adminDb.collection("users").doc(uidToDelete).get();
+        if (!userToDeleteDoc.exists || userToDeleteDoc.data()?.tenant_id !== inviterTenantId) {
+             return NextResponse.json({ message: "Anda tidak memiliki izin untuk menghapus pengguna ini." }, { status: 403 });
+        }
+
+        await adminAuth.deleteUser(uidToDelete);
+        await adminDb.collection('users').doc(uidToDelete).delete();
         
         return NextResponse.json({ success: true, message: "Pengguna berhasil dihapus." });
 
@@ -52,7 +58,8 @@ export async function POST(req: NextRequest) {
             try {
                 // If user doesn't exist in Auth, maybe they still exist in Firestore.
                 // This can happen if Auth deletion succeeded but Firestore deletion failed previously.
-                const { uid } = await req.json(); // Re-parse to be safe
+                const body = await req.json().catch(() => ({}));
+                const { uid } = body;
                 if (uid) {
                     await adminDb.collection('users').doc(uid).delete();
                     return NextResponse.json({ success: true, message: "Pengguna (hanya data Firestore) berhasil dihapus." });
