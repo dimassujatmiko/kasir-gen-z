@@ -86,56 +86,59 @@ export default function SignupPage() {
         photoURL: `https://picsum.photos/seed/${data.name.split(' ')[0]}/100/100`
       });
       
+      const newTenantId = `tenant-${firebaseUser.uid}`;
+      const userDocRef = doc(db, "users", firebaseUser.uid);
+      const tenantDocRef = doc(db, "tenants", newTenantId);
+      const branchDocRef = doc(collection(db, "branches"));
+
+      const newUserDoc: User = {
+        id: firebaseUser.uid,
+        name: data.name,
+        email: data.email,
+        phone: data.phone,
+        role: 'owner',
+        tenant_id: newTenantId,
+        branch_ids: [branchDocRef.id],
+        avatarUrl: `https://picsum.photos/seed/${data.name.split(' ')[0]}/100/100`,
+        subscriptionStatus: 'trial',
+        trialEndsAt: new Date(new Date().setDate(new Date().getDate() + 7)).getTime(), // 7-day trial
+        status: 'active',
+      };
+
+      const newTenantDoc = {
+        id: newTenantId,
+        name: data.businessName,
+        ownerId: firebaseUser.uid,
+        createdAt: serverTimestamp(),
+        menuVersion: 1, // Initialize menu version
+      };
+
+      const newBranchDoc: Omit<Branch, 'id'> = {
+        tenant_id: newTenantId,
+        name: "Cabang Utama",
+        location: data.businessName,
+        createdAt: serverTimestamp(),
+        heroImageUrl: `https://picsum.photos/seed/${data.businessName.replace(/\s/g, '')}/1200/400`,
+      };
+
       // Step 3: Create Tenant, Branch, and User documents in Firestore using a transaction
       await runTransaction(db, async (transaction) => {
-        const newTenantId = `tenant-${firebaseUser.uid}`;
-        const userDocRef = doc(db, "users", firebaseUser.uid);
-        const tenantDocRef = doc(db, "tenants", newTenantId);
-        const branchDocRef = doc(collection(db, "branches"));
-
-        const newUserDoc: User = {
-          id: firebaseUser.uid,
-          name: data.name,
-          email: data.email,
-          phone: data.phone,
-          role: 'owner',
-          tenant_id: newTenantId,
-          branch_ids: [branchDocRef.id],
-          avatarUrl: `https://picsum.photos/seed/${data.name.split(' ')[0]}/100/100`,
-          subscriptionStatus: 'trial',
-          trialEndsAt: new Date(new Date().setDate(new Date().getDate() + 7)).getTime(), // 7-day trial
-          status: 'active',
-        };
-
-        const newTenantDoc = {
-          id: newTenantId,
-          name: data.businessName,
-          ownerId: firebaseUser.uid,
-          createdAt: serverTimestamp(),
-          menuVersion: 1, // Initialize menu version
-        };
-
-        const newBranchDoc: Omit<Branch, 'id'> = {
-          tenant_id: newTenantId,
-          name: "Cabang Utama",
-          location: data.businessName,
-          createdAt: serverTimestamp(),
-          heroImageUrl: `https://picsum.photos/seed/${data.businessName.replace(/\s/g, '')}/1200/400`,
-        };
-        
         transaction.set(userDocRef, newUserDoc);
         transaction.set(tenantDocRef, newTenantDoc);
         transaction.set(branchDocRef, newBranchDoc);
         
         localStorage.setItem("active_branch_id", branchDocRef.id);
       }).catch(serverError => {
-        const permissionError = new FirestorePermissionError({
-            path: `users/${firebaseUser.uid}`,
+          // This is the new error handling block.
+          // We create a detailed error object and emit it globally.
+          const permissionError = new FirestorePermissionError({
+            path: `users/${firebaseUser?.uid}`, // Best guess for the failing path
             operation: 'create',
-            requestResourceData: "Redacted for brevity",
-        });
-        errorEmitter.emit('permission-error', permissionError);
-        throw serverError; // Re-throw the original server error
+            requestResourceData: newUserDoc,
+          });
+          errorEmitter.emit('permission-error', permissionError);
+          // We still re-throw to allow for other error handling if needed
+          throw serverError;
       });
 
       toast({
@@ -146,6 +149,9 @@ export default function SignupPage() {
       router.push("/dashboard");
 
     } catch (error: any) {
+       // This catch block will now handle both regular errors and our re-thrown permission error.
+       // The UI for the permission error is handled by the global error listener, so we only
+       // show a toast for other types of errors.
        if (!(error instanceof FirestorePermissionError)) {
         toast({
             variant: "destructive",
@@ -291,5 +297,3 @@ export default function SignupPage() {
     </main>
   );
 }
-
-    
