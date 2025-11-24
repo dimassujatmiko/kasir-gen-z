@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React from "react";
@@ -28,10 +27,12 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ExpenseCategory } from "@/lib/types";
-import { AddExpenseCategoryDialog } from "../app/add-expense-category-dialog";
+import { ExpenseCategory, UserData } from "@/lib/types";
+import { AddExpenseCategoryDialog } from "@/app/add-expense-category-dialog";
 import { ConfirmationDialog } from "./ui/confirmation-dialog";
 import { useToast } from "@/hooks/use-toast";
+import { collection, query, where, doc, deleteDoc, onSnapshot, getDoc } from "firebase/firestore";
+import { useUser, useFirestore } from "@/firebase";
 
 interface ManageExpenseCategoriesDialogProps {
     open: boolean;
@@ -40,26 +41,53 @@ interface ManageExpenseCategoriesDialogProps {
 }
 
 export function ManageExpenseCategoriesDialog({ open, onOpenChange, children }: ManageExpenseCategoriesDialogProps) {
+    const { user } = useUser();
+    const db = useFirestore();
     const [categories, setCategories] = React.useState<ExpenseCategory[]>([]);
     const [isAddDialogOpen, setAddDialogOpen] = React.useState(false);
     const [deleteTarget, setDeleteTarget] = React.useState<ExpenseCategory | null>(null);
     const [isConfirmDeleteDialogOpen, setConfirmDeleteDialogOpen] = React.useState(false);
     const { toast } = useToast();
 
+    React.useEffect(() => {
+        if (!user) return;
+        const fetchTenantData = async () => {
+            const userDocRef = doc(db, "users", user.uid);
+            const userDocSnap = await getDoc(userDocRef);
+            if (!userDocSnap.exists()) return;
+            const tenantId = (userDocSnap.data() as UserData).tenant_id;
+
+            const q = query(collection(db, "expenseCategories"), where("tenant_id", "==", tenantId));
+            const unsubscribe = onSnapshot(q, (snapshot) => {
+                setCategories(snapshot.docs.map(d => ({id: d.id, ...d.data()} as ExpenseCategory)));
+            });
+            return unsubscribe;
+        }
+        
+        let unsubscribe: (()=>void) | undefined;
+        fetchTenantData().then(unsub => { if(unsub) unsubscribe = unsub });
+
+        return () => unsubscribe && unsubscribe();
+    }, [user, db]);
+
     const handleAddCategory = (newCategory: ExpenseCategory) => {
-        setCategories(prev => [...prev, newCategory]);
+        // Handled by onSnapshot
     }
 
     const handleDelete = async () => {
       if (!deleteTarget) return;
-      // In a real app, this would be a Firestore delete operation
-      console.log("Menghapus kategori pengeluaran:", deleteTarget.id);
-      setCategories(prev => prev.filter(c => c.id !== deleteTarget.id));
-      toast({
-        title: "Kategori Dihapus",
-        description: `Kategori "${deleteTarget.name}" telah berhasil dihapus.`,
-      });
-      setDeleteTarget(null);
+      try {
+        await deleteDoc(doc(db, "expenseCategories", deleteTarget.id));
+        toast({
+          title: "Kategori Dihapus",
+          description: `Kategori "${deleteTarget.name}" telah berhasil dihapus.`,
+        });
+      } catch (error) {
+        toast({ variant: "destructive", title: "Gagal Menghapus Kategori" });
+        console.error("Error deleting expense category: ", error);
+      } finally {
+        setDeleteTarget(null);
+      }
     };
 
   return (

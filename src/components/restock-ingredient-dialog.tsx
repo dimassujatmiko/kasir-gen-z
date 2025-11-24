@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import * as React from "react";
@@ -7,7 +6,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { PackagePlus } from "lucide-react";
-
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -31,7 +29,7 @@ import { useToast } from "@/hooks/use-toast";
 import type { Ingredient, Expense, UserData } from "@/lib/types";
 import { useBranch } from "@/hooks/use-branch";
 import { useUser, useFirestore } from "@/firebase";
-import { doc, getDoc } from "firebase/firestore";
+import { doc, getDoc, writeBatch, serverTimestamp, collection, increment } from "firebase/firestore";
 
 const restockSchema = z.object({
   quantityAdded: z.coerce.number().positive({ message: "Jumlah harus lebih besar dari 0." }),
@@ -64,7 +62,7 @@ export function RestockIngredientDialog({ ingredient, open, onOpenChange, onSucc
   React.useEffect(() => {
     if (ingredient) {
       reset({
-        quantityAdded: '' as any, // Initialize with an empty string to avoid uncontrolled to controlled error
+        quantityAdded: '' as any,
         newPurchasePrice: ingredient.last_purchase_price || 0,
       });
     }
@@ -90,44 +88,60 @@ export function RestockIngredientDialog({ ingredient, open, onOpenChange, onSucc
              return;
         }
 
-        // In a real app, you would save this to your database.
-        console.log("Menambah stok bahan baku:", {
-            ingredientId: ingredient.id,
-            ...data
-        });
-        
-        // Create an associated expense
-        const newExpense: Expense = {
-        id: `exp-${Date.now()}`,
-        date: new Date(),
-        category: 'Pembelian Bahan Baku',
-        description: `Stok ulang: ${data.quantityAdded} ${ingredient.purchase_unit || ingredient.usage_unit} dari ${ingredient.name}`,
-        amount: data.newPurchasePrice,
-        tenant_id: tenantId,
-        branch_id: activeBranch.id,
-        };
-        
-        console.log("Membuat pengeluaran dari stok ulang:", newExpense);
+        const batch = writeBatch(db);
+        const ingredientRef = doc(db, "ingredients", ingredient.id);
+        const expenseRef = doc(collection(db, "expenses"));
+        const stockMovementRef = doc(collection(db, "stockMovements"));
 
-        // Simulate API call
-        await new Promise(resolve => setTimeout(resolve, 1000));
+        const stockToAdd = data.quantityAdded * (ingredient.conversion_factor || 1);
+
+        // 1. Update ingredient stock and last price
+        batch.update(ingredientRef, {
+            stock: increment(stockToAdd),
+            last_purchase_price: data.newPurchasePrice,
+        });
+
+        // 2. Create expense record
+        const newExpenseData: Omit<Expense, 'id'> = {
+            date: new Date(),
+            category: 'Pembelian Bahan Baku',
+            description: `Stok ulang: ${data.quantityAdded} ${ingredient.purchase_unit || ingredient.usage_unit} ${ingredient.name}`,
+            amount: data.newPurchasePrice,
+            tenant_id: tenantId,
+            branch_id: activeBranch.id,
+        };
+        batch.set(expenseRef, { ...newExpenseData, createdAt: serverTimestamp() });
+        
+        // 3. Create stock movement record
+        batch.set(stockMovementRef, {
+            ingredientId: ingredient.id,
+            userId: user.uid,
+            type: 'stock-in',
+            quantity: stockToAdd,
+            notes: `Pembelian ${data.quantityAdded} ${ingredient.purchase_unit || ingredient.usage_unit}`,
+            createdAt: serverTimestamp(),
+            branch_id: activeBranch.id,
+            tenant_id: tenantId,
+        });
+
+        await batch.commit();
         
         toast({
         title: "Stok Diperbarui",
         description: `Stok untuk ${ingredient.name} telah diperbarui dan pengeluaran telah dicatat.`,
         });
-        setIsSubmitting(false);
-        onSuccess(newExpense);
+        
+        onSuccess({id: expenseRef.id, ...newExpenseData});
         onOpenChange(false);
     } catch(error) {
         console.error("Error restocking ingredient:", error);
         toast({ variant: "destructive", title: "Gagal Menambah Stok"});
+    } finally {
         setIsSubmitting(false);
     }
   };
 
   const newTotalStock = (ingredient.stock || 0) + ((quantityAdded || 0) * (ingredient.conversion_factor || 1));
-
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

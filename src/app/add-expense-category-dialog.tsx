@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { PlusCircle } from "lucide-react";
+import { collection, doc, getDoc, addDoc, serverTimestamp } from "firebase/firestore";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -27,8 +28,8 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { useUser } from "@/firebase";
-import { ExpenseCategory } from "@/lib/types";
+import { useFirestore, useUser } from "@/firebase";
+import { ExpenseCategory, UserData } from "@/lib/types";
 
 const addCategorySchema = z.object({
   name: z.string().min(2, { message: "Nama kategori minimal 2 karakter." }),
@@ -45,6 +46,7 @@ interface AddExpenseCategoryDialogProps {
 export function AddExpenseCategoryDialog({ open, onOpenChange, onSuccess }: AddExpenseCategoryDialogProps) {
   const { toast } = useToast();
   const { user } = useUser();
+  const db = useFirestore();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   
   const form = useForm<AddCategoryFormValues>({
@@ -55,33 +57,49 @@ export function AddExpenseCategoryDialog({ open, onOpenChange, onSuccess }: AddE
   });
 
   const onSubmit = async (data: AddCategoryFormValues) => {
-    if (!user) {
+    if (!user || !db) {
         toast({ variant: "destructive", title: "Kesalahan Autentikasi", description: "Anda harus masuk." });
         return;
     }
     
     setIsSubmitting(true);
     
-    const newCategory: ExpenseCategory = {
-        id: `ec-${Date.now()}`,
-        name: data.name,
-        tenant_id: '...', // user.tenant_id,
-    };
+    try {
+        const userDocRef = doc(db, "users", user.uid);
+        const userDocSnap = await getDoc(userDocRef);
+        if (!userDocSnap.exists()) throw new Error("Profil pengguna tidak ditemukan.");
+        const tenantId = (userDocSnap.data() as UserData).tenant_id;
+        if (!tenantId) {
+             toast({ variant: "destructive", title: "Error", description: "Tenant ID tidak ditemukan pada profil Anda." });
+             setIsSubmitting(false);
+             return;
+        }
 
-    // In a real app, you would perform a database operation here.
-    console.log("Menambahkan kategori pengeluaran:", newCategory);
-    
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    toast({
-      title: "Kategori Ditambahkan",
-      description: `Kategori "${data.name}" telah berhasil ditambahkan.`,
-    });
-    setIsSubmitting(false);
-    onSuccess?.(newCategory);
-    onOpenChange(false);
-    form.reset();
+        const newCategoryData = {
+            name: data.name,
+            tenant_id: tenantId,
+            createdAt: serverTimestamp(),
+        };
+
+        const docRef = await addDoc(collection(db, "expenseCategories"), newCategoryData);
+        
+        toast({
+        title: "Kategori Ditambahkan",
+        description: `Kategori "${data.name}" telah berhasil ditambahkan.`,
+        });
+        
+        if (onSuccess) {
+            onSuccess({ id: docRef.id, ...newCategoryData } as ExpenseCategory);
+        }
+
+        onOpenChange(false);
+        form.reset();
+    } catch(error) {
+        console.error("Error adding expense category: ", error);
+        toast({ variant: "destructive", title: "Gagal Menambah Kategori" });
+    } finally {
+        setIsSubmitting(false);
+    }
   };
 
   return (

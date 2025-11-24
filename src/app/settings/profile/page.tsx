@@ -100,8 +100,12 @@ export default function ProfilePage() {
   };
 
   const handleCropSave = (croppedBlob: Blob) => {
-    profileForm.setValue('image', croppedBlob);
-    setImagePreview(URL.createObjectURL(croppedBlob));
+    const file = fileInputRef.current?.files?.[0];
+    const fileName = file ? file.name : 'cropped-image.png';
+    const newFile = new File([croppedBlob], fileName, { type: croppedBlob.type });
+
+    profileForm.setValue('image', newFile);
+    setImagePreview(URL.createObjectURL(newFile));
   };
 
 
@@ -120,8 +124,19 @@ export default function ProfilePage() {
     
     try {
         let photoURL = user.photoURL;
-        if(data.image) {
-            photoURL = await uploadImage(data.image, `users/${user.uid}/avatars`);
+        // Cek jika ada file gambar baru yang akan diunggah
+        if(data.image && data.image instanceof File) {
+            // Buat nama file yang unik untuk menghindari penimpaan dan masalah cache
+            const timestamp = Date.now();
+            const originalName = data.image.name.split('.').slice(0, -1).join('.');
+            const fileExtension = data.image.name.split('.').pop();
+            const uniqueFileName = `${originalName}_${timestamp}.${fileExtension}`;
+            
+            // Buat path lengkap termasuk nama file
+            const fullPath = `users/${user.uid}/avatars/${uniqueFileName}`;
+            
+            // Panggil fungsi unggah dengan path yang sudah lengkap
+            photoURL = await uploadImage(data.image, fullPath);
         }
 
         // Update Auth profile first

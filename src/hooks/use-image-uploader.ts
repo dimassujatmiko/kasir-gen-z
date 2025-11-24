@@ -101,7 +101,6 @@ export function useImageUploader() {
         formData.append('file', compressedBlob, fileName);
         formData.append('path', fullPath);
 
-        // Force refresh the token to ensure it's not expired.
         const idToken = await user.getIdToken(true);
         setUploadProgress(50);
 
@@ -115,12 +114,14 @@ export function useImageUploader() {
 
         setUploadProgress(80);
 
+        const result = await response.json();
+
         if (!response.ok) {
-            const errorData = await response.json();
-            throw new Error(errorData.message || 'Gagal mengunggah gambar ke server.');
+            // Sekarang kita akan melempar galat dengan pesan dari server, apa pun itu.
+            // Tidak ada lagi pesan galat umum di sisi klien.
+            throw new Error(result.message || 'Gagal mengunggah gambar. Tidak ada pesan dari server.');
         }
 
-        const result = await response.json();
         setUploadProgress(100);
         
         toast({
@@ -131,10 +132,13 @@ export function useImageUploader() {
         return result.downloadURL;
 
     } catch (error: any) {
+        // Tangkap galat, tampilkan di toast, lalu lempar kembali
+        // agar komponen pemanggil tahu bahwa terjadi kegagalan.
         console.error('Error during image upload:', error);
         toast({
             variant: 'destructive',
             title: 'Gagal Mengunggah Gambar',
+            // Tampilkan pesan galat yang sebenarnya di toast
             description: error.message || 'Terjadi kesalahan yang tidak diketahui.',
         });
         throw error;

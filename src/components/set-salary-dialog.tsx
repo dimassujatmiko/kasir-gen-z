@@ -26,7 +26,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import type { User } from "@/lib/types";
-import { useUser } from "@/firebase";
+import { useUser, useFirestore } from "@/firebase";
+import { doc, updateDoc } from "firebase/firestore";
 
 const setSalarySchema = z.object({
   salary: z.coerce.number().min(0, { message: "Gaji harus angka positif." }),
@@ -44,6 +45,7 @@ interface SetSalaryDialogProps {
 export function SetSalaryDialog({ user, open, onOpenChange, onSuccess }: SetSalaryDialogProps) {
   const { toast } = useToast();
   const { user: currentUser } = useUser();
+  const db = useFirestore();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
 
   const form = useForm<SetSalaryFormValues>({
@@ -59,30 +61,36 @@ export function SetSalaryDialog({ user, open, onOpenChange, onSuccess }: SetSala
   if (!user) return null;
 
   const onSubmit = async (data: SetSalaryFormValues) => {
-    if (!currentUser) {
+    if (!currentUser || !db) {
         toast({ variant: "destructive", title: "Kesalahan Autentikasi" });
         return;
     }
-    // if (!['owner', 'admin'].includes(currentUser.role)) {
-    //     toast({ variant: "destructive", title: "Akses Ditolak" });
-    //     return;
-    // }
+    if (!['owner', 'admin', 'hr'].includes(currentUser.role)) {
+        toast({ variant: "destructive", title: "Akses Ditolak" });
+        return;
+    }
 
     setIsSubmitting(true);
     
-    // In a real app, you would save this to your database
-    console.log(`Memperbarui gaji untuk ${user.name} menjadi ${data.salary}`);
-    
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    toast({
-      title: "Gaji Diperbarui",
-      description: `Gaji untuk ${user.name} telah diperbarui.`,
-    });
-    
-    setIsSubmitting(false);
-    onSuccess(user, data.salary);
+    try {
+        const userDocRef = doc(db, 'users', user.id);
+        await updateDoc(userDocRef, {
+            salary: data.salary,
+        });
+
+        toast({
+          title: "Gaji Diperbarui",
+          description: `Gaji untuk ${user.name} telah diperbarui.`,
+        });
+        
+        onSuccess(user, data.salary);
+
+    } catch (error) {
+        console.error("Error updating salary: ", error);
+        toast({ variant: "destructive", title: "Gagal Memperbarui Gaji" });
+    } finally {
+        setIsSubmitting(false);
+    }
   };
 
   return (

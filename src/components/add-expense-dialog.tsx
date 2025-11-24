@@ -7,7 +7,7 @@ import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { format } from "date-fns";
 import { CalendarIcon, PlusCircle } from "lucide-react";
-import { doc, getDoc } from "firebase/firestore";
+import { collection, doc, getDoc, addDoc, serverTimestamp, onSnapshot, query, where } from "firebase/firestore";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -72,6 +72,27 @@ export function AddExpenseDialog({ open, onOpenChange, onSuccess }: AddExpenseDi
     },
   });
 
+  React.useEffect(() => {
+    if (!user) return;
+    const fetchTenantData = async () => {
+        const userDocRef = doc(db, "users", user.uid);
+        const userDocSnap = await getDoc(userDocRef);
+        if (!userDocSnap.exists()) return;
+        const tenantId = (userDocSnap.data() as UserData).tenant_id;
+
+        const q = query(collection(db, "expenseCategories"), where("tenant_id", "==", tenantId));
+        const unsubscribe = onSnapshot(q, (snapshot) => {
+            setCategories(snapshot.docs.map(d => ({id: d.id, ...d.data()} as ExpenseCategory)));
+        });
+        return unsubscribe;
+    }
+    
+    let unsubscribe: (()=>void) | undefined;
+    fetchTenantData().then(unsub => { if(unsub) unsubscribe = unsub });
+
+    return () => unsubscribe && unsubscribe();
+  }, [user, db]);
+
   const onSubmit = async (data: AddExpenseFormValues) => {
     if (!user || !activeBranch || !db) {
         toast({ variant: "destructive", title: "Error", description: "Anda harus masuk dan memiliki cabang aktif." });
@@ -91,24 +112,29 @@ export function AddExpenseDialog({ open, onOpenChange, onSuccess }: AddExpenseDi
              return;
         }
 
-        const newExpense: Omit<Expense, 'id'> = {
+        const newExpenseData: Omit<Expense, 'id'> = {
             tenant_id: tenantId,
             branch_id: activeBranch.id,
-            ...data,
+            description: data.description,
+            amount: data.amount,
+            category: data.category,
+            date: data.date,
         };
 
-        // In a real app, you would perform a database operation here.
-        console.log("Menambahkan pengeluaran:", newExpense);
-        
-        // Simulate API call
-        await new Promise(resolve => setTimeout(resolve, 1000));
+        const docRef = await addDoc(collection(db, 'expenses'), {
+            ...newExpenseData,
+            createdAt: serverTimestamp(),
+        });
         
         toast({
-        title: "Pengeluaran Ditambahkan",
-        description: `Pengeluaran untuk "${data.description}" telah berhasil ditambahkan.`,
+          title: "Pengeluaran Ditambahkan",
+          description: `Pengeluaran untuk "${data.description}" telah berhasil ditambahkan.`,
         });
-        setIsSubmitting(false);
-        // onSuccess?.(newExpense); // This would need the new ID from DB
+
+        if (onSuccess) {
+            onSuccess({id: docRef.id, ...newExpenseData});
+        }
+        
         onOpenChange(false);
         form.reset({ date: new Date() });
 

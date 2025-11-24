@@ -134,6 +134,34 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
     return () => unsubscribe(); 
   }, [auth, fetchUserProfile]);
 
+  // Effect for periodic token refresh
+  useEffect(() => {
+    if (!auth || !userAuthState.user) {
+      return;
+    }
+
+    // Set an interval to refresh the token periodically to prevent session expiry issues.
+    // Firebase ID tokens expire after 1 hour. We refresh every 30 minutes to be safe.
+    const intervalId = setInterval(async () => {
+      try {
+        const currentUser = auth.currentUser;
+        if (currentUser) {
+          console.log('Proactively refreshing auth token...');
+          await currentUser.getIdToken(true); // Force refresh the token.
+          console.log('Auth token has been refreshed.');
+        }
+      } catch (error) {
+        console.error('Error during periodic token refresh:', error);
+        // If refresh fails, it might be due to network issues or the user's session
+        // being revoked. The onAuthStateChanged listener should handle the latter case.
+      }
+    }, 30 * 60 * 1000); // 30 minutes in milliseconds.
+
+    // Cleanup function to clear the interval when the user logs out or the component unmounts.
+    return () => clearInterval(intervalId);
+  }, [auth, userAuthState.user]); // This effect depends on the auth service and the user's state.
+
+
   // Memoize the context value
   const contextValue = useMemo((): FirebaseContextState => {
     const servicesAvailable = !!(firebaseApp && firestore && auth && storage);

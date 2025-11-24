@@ -1,24 +1,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
-import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase-admin/storage';
-import { initializeApp, getApps, App, applicationDefault } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
-import { IncomingForm } from 'formidable';
-import fs from 'fs/promises';
-
-// Inisialisasi Firebase Admin SDK
-let app: App;
-if (!getApps().length) {
-  app = initializeApp({
-    credential: applicationDefault(),
-    storageBucket: 'studio-4504437334-70b89.appspot.com',
-  });
-} else {
-  app = getApps()[0];
-}
-
-const adminStorage = getStorage(app);
-const adminAuth = getAuth(app);
+import admin from 'firebase-admin';
+import { getStorage } from 'firebase-admin/storage';
 
 export const config = {
   api: {
@@ -28,7 +11,31 @@ export const config = {
 
 export async function POST(req: NextRequest) {
   try {
-    // 1. Verifikasi Token Autentikasi Pengguna
+    // --- Validasi dan Inisialisasi Firebase Admin yang Aman ---
+    const serviceAccountKey = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
+    const storageBucket = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
+
+    // 1. Periksa apakah environment variables ada SEBELUM digunakan
+    if (!serviceAccountKey) {
+      throw new Error('Kesalahan Kritis Server: Environment variable FIREBASE_SERVICE_ACCOUNT_KEY tidak diatur.');
+    }
+    if (!storageBucket) {
+        throw new Error('Kesalahan Kritis Server: Environment variable NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET tidak diatur.');
+    }
+
+    // 2. Lakukan inisialisasi hanya jika belum ada
+    if (!admin.apps.length) {
+      const serviceAccount = JSON.parse(serviceAccountKey);
+      admin.initializeApp({
+        credential: admin.credential.cert(serviceAccount),
+        storageBucket: storageBucket,
+      });
+    }
+    const adminAuth = admin.auth();
+    const adminStorage = getStorage().bucket();
+    // ----------------------------------------------------------------------
+
+    // 3. Verifikasi Token Autentikasi Pengguna
     const authorization = req.headers.get('Authorization');
     if (!authorization?.startsWith('Bearer ')) {
       return NextResponse.json({ message: 'Token otorisasi tidak ada.' }, { status: 401 });
@@ -36,7 +43,7 @@ export async function POST(req: NextRequest) {
     const idToken = authorization.split('Bearer ')[1];
     await adminAuth.verifyIdToken(idToken);
 
-    // 2. Parse Form Data (termasuk file)
+    // 4. Parse Form Data
     const formData = await req.formData();
     const file = formData.get('file') as File | null;
     const path = formData.get('path') as string | null;
@@ -45,26 +52,25 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ message: 'File atau path tidak ditemukan dalam request.' }, { status: 400 });
     }
 
-    // 3. Baca file ke dalam buffer
+    // 5. Proses dan Unggah File
     const fileBuffer = Buffer.from(await file.arrayBuffer());
-    
-    // 4. Unggah ke Firebase Storage
-    const storageRef = ref(adminStorage, path);
-    await uploadBytes(storageRef, fileBuffer, {
-      contentType: file.type,
+    const storageFile = adminStorage.file(path);
+    await storageFile.save(fileBuffer, {
+      metadata: {
+        contentType: file.type,
+      },
     });
+    await storageFile.makePublic();
+    const downloadURL = storageFile.publicUrl();
 
-    // 5. Dapatkan URL unduhan
-    const downloadURL = await getDownloadURL(storageRef);
-
-    // 6. Kembalikan URL ke klien
+    // 6. Kembalikan URL
     return NextResponse.json({ downloadURL });
     
   } catch (error: any) {
-    console.error('Error in image upload API:', error);
-    if (error.code === 'auth/id-token-expired' || error.code === 'auth/argument-error') {
-        return NextResponse.json({ message: 'Token tidak valid atau kedaluwarsa.' }, { status: 401 });
-    }
-    return NextResponse.json({ message: 'Terjadi kesalahan pada server saat mengunggah gambar.', error: error.message }, { status: 500 });
+    console.error('Terjadi galat fatal di API unggah gambar:', error);
+
+    // Tangani semua galat dengan aman dan kembalikan JSON
+    const errorMessage = error.message || 'Terjadi kesalahan tidak diketahui di server.';
+    return NextResponse.json({ message: errorMessage }, { status: 500 });
   }
 }
