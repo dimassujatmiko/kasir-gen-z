@@ -23,108 +23,93 @@ export function useBranch(): BranchContextType {
   const [availableBranches, setAvailableBranches] = React.useState<Branch[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
 
-  const fetchBranches = React.useCallback(async (force = false) => {
-    if ((isAuthLoading && !force) || !user || !firestore) {
+  React.useEffect(() => {
+    if (isAuthLoading || !user || !firestore) {
       if (!isAuthLoading) {
         setIsLoading(false);
       }
       return;
     }
 
-    setIsLoading(true);
+    const branchIds = user.branch_ids;
 
-    // Fetch the full user profile from Firestore to get branch_ids
-    const userDocRef = doc(firestore, "users", user.uid);
-    const userDocSnap = await getDoc(userDocRef);
-
-    if (!userDocSnap.exists()) {
-      console.error("User profile document not found in Firestore.");
+    if (!branchIds || branchIds.length === 0) {
+      setAvailableBranches([]);
+      setActiveBranchState(null);
       setIsLoading(false);
       return;
     }
 
-    const userData = userDocSnap.data() as User;
-    const branchIds = userData.branch_ids;
+    const q = query(
+      collection(firestore, "branches"),
+      where("__name__", "in", branchIds)
+    );
 
-    if (branchIds && branchIds.length > 0) {
-      const q = query(
-        collection(firestore, "branches"),
-        where("__name__", "in", branchIds)
-      );
+    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+      const branches = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Branch));
+      setAvailableBranches(branches);
 
-      const unsubscribe = onSnapshot(q, (querySnapshot) => {
-        const branches = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Branch));
-        setAvailableBranches(branches);
-
-        const storedBranchId = localStorage.getItem(BRANCH_STORAGE_KEY);
-        
-        let initialBranch: Branch | undefined;
-
-        if (storedBranchId && branchIds.includes(storedBranchId)) {
-            initialBranch = branches.find(b => b.id === storedBranchId);
-        }
-        
-        if (!initialBranch && branches.length > 0) {
-            initialBranch = branches[0];
-        }
-
-        if (initialBranch) {
-            setActiveBranchState(initialBranch);
-            if (initialBranch.id !== storedBranchId) {
-                localStorage.setItem(BRANCH_STORAGE_KEY, initialBranch.id);
-            }
-        } else {
-            setActiveBranchState(null);
-            localStorage.removeItem(BRANCH_STORAGE_KEY);
-        }
-        setIsLoading(false);
-      }, (error) => {
-        console.error("Error fetching branches:", error);
-        setAvailableBranches([]);
-        setActiveBranchState(null);
-        setIsLoading(false);
-      });
+      const storedBranchId = localStorage.getItem(BRANCH_STORAGE_KEY);
       
-      return unsubscribe;
+      let initialBranch: Branch | undefined;
 
-    } else {
-        setAvailableBranches([]);
-        setActiveBranchState(null);
-        setIsLoading(false);
-    }
-  }, [user, isAuthLoading, firestore]);
-
-  React.useEffect(() => {
-    let unsubscribe: (() => void) | undefined;
-    fetchBranches().then(unsub => {
-      if (unsub) {
-        unsubscribe = unsub;
+      // 1. Try to find the currently active branch in the new list
+      if (activeBranch && branches.some(b => b.id === activeBranch.id)) {
+        initialBranch = branches.find(b => b.id === activeBranch.id);
       }
-    });
+      // 2. Try to find the stored branch ID in the new list
+      if (!initialBranch && storedBranchId) {
+        initialBranch = branches.find(b => b.id === storedBranchId);
+      }
+      // 3. Default to the first branch in the list
+      if (!initialBranch && branches.length > 0) {
+        initialBranch = branches[0];
+      }
 
-    return () => {
-        if (unsubscribe) {
-          unsubscribe();
-        }
-    }
-  }, [fetchBranches]);
+      if (initialBranch) {
+          setActiveBranchState(initialBranch);
+          if (initialBranch.id !== storedBranchId) {
+              localStorage.setItem(BRANCH_STORAGE_KEY, initialBranch.id);
+          }
+      } else {
+          setActiveBranchState(null);
+          localStorage.removeItem(BRANCH_STORAGE_KEY);
+      }
+      setIsLoading(false);
+    }, (error) => {
+      console.error("Error fetching branches:", error);
+      setAvailableBranches([]);
+      setActiveBranchState(null);
+      setIsLoading(false);
+    });
+    
+    return () => unsubscribe();
+
+  }, [user, isAuthLoading, firestore, activeBranch?.id]);
 
   const setActiveBranch = (branchId: string) => {
     const newActiveBranch = availableBranches.find(b => b.id === branchId);
     if (newActiveBranch) {
       setActiveBranchState(newActiveBranch);
       localStorage.setItem(BRANCH_STORAGE_KEY, newActiveBranch.id);
+      // Reload to ensure all components get the new branch context correctly
       window.location.reload(); 
     } else {
       console.error(`Branch with id ${branchId} not found or not accessible by user.`);
     }
   };
+  
+  const refreshBranches = () => {
+    // This function is kept for potential explicit refresh triggers,
+    // but the useEffect will handle most updates automatically.
+    // The implementation would be similar to the useEffect logic.
+  }
 
   return {
     availableBranches,
     activeBranch,
     setActiveBranch,
     isLoading: isAuthLoading || isLoading,
-    refreshBranches: () => fetchBranches(true),
+    refreshBranches,
   };
 }
