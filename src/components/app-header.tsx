@@ -86,7 +86,7 @@ export function AppHeader() {
     <div className="border-b">
       <div className="flex h-16 items-center px-4">
         <SidebarTrigger className="md:hidden mr-4" />
-        <BranchSwitcher />
+        {user?.role !== 'superadmin' && <BranchSwitcher />}
         <div className="ml-auto flex items-center space-x-4">
           <Popover>
             <PopoverTrigger asChild>
@@ -130,7 +130,7 @@ export function AppHeader() {
                     <Skeleton className="h-8 w-8 rounded-full" />
                 ) : (
                   <Avatar className="h-8 w-8">
-                    <AvatarImage src={user?.photoURL} alt={user?.displayName || ""} />
+                    <AvatarImage src={user?.photoURL ?? undefined} alt={user?.displayName || ""} />
                     <AvatarFallback>{user?.displayName?.slice(0, 2).toUpperCase()}</AvatarFallback>
                   </Avatar>
                 )}
@@ -139,7 +139,7 @@ export function AppHeader() {
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>My Account</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => router.push("/profile")}>
+              <DropdownMenuItem onClick={() => router.push("/settings/profile")}>
                 <UserIcon className="mr-2 h-4 w-4" />
                 <span>Profile</span>
               </DropdownMenuItem>
