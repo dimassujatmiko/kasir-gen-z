@@ -1,7 +1,7 @@
 
 'use client';
 
-import { AreaChart, Briefcase, DollarSign, Package, Users } from 'lucide-react';
+import { AreaChart, Briefcase, DollarSign, Package, Users, ChefHat } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 
@@ -18,6 +18,11 @@ const features = [
     icon: <DollarSign className="h-8 w-8 text-primary" />,
     title: 'Point of Sale (POS) Modern',
     description: 'Sistem kasir yang intuitif dan cepat. Terima pesanan, proses pembayaran, dan kirim pesanan langsung ke dapur atau bar.',
+  },
+  {
+    icon: <ChefHat className="h-8 w-8 text-primary" />,
+    title: 'Kitchen Display System (KDS)',
+    description: 'Pesanan dari kasir akan langsung tampil di layar dapur secara real-time, mengurangi kesalahan dan mempercepat waktu penyajian.',
   },
   {
     icon: <Package className="h-8 w-8 text-primary" />,
