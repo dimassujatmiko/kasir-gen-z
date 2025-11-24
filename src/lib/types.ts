@@ -211,3 +211,13 @@ export interface InviteCode {
     status: 'active' | 'inactive';
     createdAt: Date;
 }
+
+export interface MediaItem {
+    id: string;
+    tenantId: string;
+    userId: string;
+    url: string;
+    storagePath: string;
+    fileName: string;
+    uploadedAt: any; // Firestore Timestamp
+}

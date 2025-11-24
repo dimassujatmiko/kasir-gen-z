@@ -135,7 +135,7 @@ export function AddMenuItemDialog({ open, onOpenChange, categories, recipes, onS
 
       let imageUrl = `https://picsum.photos/seed/${data.name.replace(/\s/g, '')}/600/400`;
       if (data.image) {
-        imageUrl = await uploadImage(data.image, `tenants/${tenantId}/menuItems`);
+        imageUrl = await uploadImage(data.image, `menuItems`);
       }
 
       await addDoc(collection(db, "menuItems"), {

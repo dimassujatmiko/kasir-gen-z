@@ -5,7 +5,7 @@ import { useState, useCallback } from 'react';
 import { useToast } from './use-toast';
 import { useUser, useFirestore } from '@/firebase';
 import { getStorage, ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import type { UserData } from '@/lib/types';
 
 const MAX_FILE_SIZE_MB = 1;
@@ -100,7 +100,7 @@ export function useImageUploader() {
     });
   };
 
-  const uploadImage = async (file: File | Blob, pathPrefix: string): Promise<string> => {
+  const uploadImage = async (file: File | Blob, pathSubfolder: string): Promise<string> => {
     if (!user) {
       const errorMsg = 'Pengguna tidak terautentikasi.';
       toast({
@@ -115,11 +115,12 @@ export function useImageUploader() {
     setUploadProgress(0);
 
     try {
+      const tenantId = await getTenantId();
       const storage = getStorage();
       const compressedBlob = await compressImage(file);
       
       const fileName = `${user.uid}-${Date.now()}-${Math.round(Math.random() * 1E9)}.jpeg`;
-      const storagePath = `${pathPrefix}/${fileName}`;
+      const storagePath = `tenants/${tenantId}/${pathSubfolder}/${fileName}`;
       const storageRef = ref(storage, storagePath);
 
       const uploadTask = uploadBytesResumable(storageRef, compressedBlob);
@@ -147,19 +148,26 @@ export function useImageUploader() {
           async () => {
             try {
               const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
+              
+              // Save metadata to Firestore
+              await addDoc(collection(db, "media"), {
+                tenantId: tenantId,
+                userId: user.uid,
+                url: downloadURL,
+                storagePath: storagePath,
+                fileName: fileName,
+                uploadedAt: serverTimestamp(),
+              });
+
               setUploadProgress(100);
               setIsUploading(false);
-              toast({
-                title: 'Unggah Berhasil',
-                description: 'Gambar telah berhasil diunggah.',
-              });
               resolve(downloadURL);
             } catch (error) {
-               console.error("Error getting download URL: ", error);
+               console.error("Error getting download URL or saving metadata: ", error);
                toast({
                   variant: 'destructive',
-                  title: 'Gagal Mendapatkan URL',
-                  description: 'Gambar berhasil diunggah, tetapi gagal mendapatkan URL.',
+                  title: 'Gagal Menyimpan Data Gambar',
+                  description: 'Gambar berhasil diunggah, tetapi gagal menyimpan metadata.',
                });
                setIsUploading(false);
                reject(error);

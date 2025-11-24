@@ -133,7 +133,7 @@ export function EditMenuItemDialog({ menuItem, open, onOpenChange, categories, r
     try {
       let imageUrl = menuItem.imageUrl;
       if (data.image) {
-        imageUrl = await uploadImage(data.image, `tenants/${tenantId}/menuItems`);
+        imageUrl = await uploadImage(data.image, `menuItems`);
       }
 
       const menuItemRef = doc(db, "menuItems", menuItem.id);

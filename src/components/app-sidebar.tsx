@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import Link from "next/link";
@@ -27,6 +26,7 @@ import {
   DollarSign,
   Activity,
   AlertCircle,
+  Image,
 } from "lucide-react";
 import { useUser } from "@/firebase";
 import {
@@ -73,6 +73,12 @@ const navGroups = {
       href: "/menu",
       icon: BookOpen,
       label: "Menu",
+      roles: ["owner", "admin"],
+    },
+    {
+      href: "/media",
+      icon: Image,
+      label: "File Manager",
       roles: ["owner", "admin"],
     },
     {
