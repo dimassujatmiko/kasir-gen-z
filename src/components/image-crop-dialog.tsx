@@ -95,7 +95,12 @@ export function ImageCropDialog({ imageSrc, open, onOpenChange, onSave, aspectRa
     );
 
     return new Promise<void>((resolve, reject) => {
-        canvas.toBlob(
+        if (!previewCanvasRef.current) {
+            reject(new Error('Canvas reference is not available.'));
+            setIsSaving(false);
+            return;
+        }
+        previewCanvasRef.current.toBlob(
             (blob) => {
                 if (!blob) {
                     reject(new Error('Canvas is empty'));
