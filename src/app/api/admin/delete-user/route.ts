@@ -2,11 +2,13 @@
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { NextRequest, NextResponse } from "next/server";
-import { initializeApp, getApps, App } from "firebase-admin/app";
+import { initializeApp, getApps, App, applicationDefault } from "firebase-admin/app";
 
-// Inisialisasi Firebase Admin SDK
+// Inisialisasi Firebase Admin SDK dengan metode yang lebih andal
 if (!getApps().length) {
-  initializeApp();
+  initializeApp({
+    credential: applicationDefault(),
+  });
 }
 
 const adminAuth = getAuth();
