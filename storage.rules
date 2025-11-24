@@ -1,0 +1,32 @@
+
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Aturan untuk folder 'users'
+    match /users/{userId}/{allPaths=**} {
+      // Izinkan operasi baca (read) oleh siapa saja (untuk menampilkan gambar profil)
+      allow read: if true;
+      
+      // Izinkan operasi tulis (create, update, delete) hanya jika pengguna
+      // yang melakukan permintaan adalah pemilik folder tersebut.
+      allow write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Aturan untuk gambar menu
+    match /tenants/{tenantId}/menuItems/{allPaths=**} {
+      // Izinkan siapa saja membaca gambar menu
+      allow read: if true;
+      // Izinkan pengguna yang login untuk mengunggah
+      allow write: if request.auth != null;
+    }
+
+    // Aturan untuk gambar hero cabang
+    match /tenants/{tenantId}/branch_hero/{allPaths=**} {
+       // Izinkan siapa saja membaca gambar
+      allow read: if true;
+      // Izinkan pengguna yang login untuk mengunggah
+      allow write: if request.auth != null;
+    }
+  }
+}
