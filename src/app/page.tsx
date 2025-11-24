@@ -57,7 +57,7 @@ export default function LandingPage() {
       </header>
 
       <main className="flex-1">
-        <section className="relative py-20 md:py-32">
+        <section className="relative py-20 md:py-32 px-4 sm:px-6 lg:px-8">
           <div
             aria-hidden="true"
             className="absolute inset-0 grid grid-cols-2 -space-x-52 opacity-40 dark:opacity-20"
@@ -85,7 +85,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section id="fitur" className="py-20 bg-muted/40">
+        <section id="fitur" className="py-20 bg-muted/40 px-4 sm:px-6 lg:px-8">
           <div className="container">
             <div className="text-center mb-12">
               <h2 className="text-3xl font-bold font-headline">Fitur Kekinian untuk Bisnismu</h2>
@@ -109,7 +109,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section className="py-20">
+        <section className="py-20 px-4 sm:px-6 lg:px-8">
             <div className="container grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
                 <div className="space-y-4">
                     <h2 className="text-3xl font-bold font-headline">Dibangun untuk Berkembang</h2>
@@ -126,7 +126,7 @@ export default function LandingPage() {
             </div>
         </section>
 
-        <section className="py-20 bg-primary text-primary-foreground">
+        <section className="py-20 bg-primary text-primary-foreground px-4 sm:px-6 lg:px-8">
           <div className="container text-center">
             <h2 className="text-3xl font-bold font-headline">Siap Bikin Bisnismu Naik Kelas?</h2>
             <p className="mt-4 max-w-xl mx-auto text-lg">
