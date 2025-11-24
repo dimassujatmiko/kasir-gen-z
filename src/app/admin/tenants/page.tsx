@@ -2,6 +2,7 @@
 'use client';
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   Card,
   CardContent,
@@ -21,7 +22,7 @@ import { useFirestore, useUser } from "@/firebase";
 import { collection, onSnapshot, doc, updateDoc } from "firebase/firestore";
 import type { User, SubscriptionStatus, Tenant as TenantType } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
-import { MoreHorizontal } from "lucide-react";
+import { MoreHorizontal, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { 
     DropdownMenu, 
@@ -255,6 +256,12 @@ export default function AdminTenantsPage() {
                                                 </DropdownMenuSubContent>
                                             </DropdownMenuPortal>
                                         </DropdownMenuSub>
+                                        <DropdownMenuItem asChild>
+                                            <Link href={`/admin/tenants/${tenant.id}`}>
+                                                <ExternalLink className="mr-2 h-4 w-4" />
+                                                Lihat Detail
+                                            </Link>
+                                        </DropdownMenuItem>
                                         <DropdownMenuSeparator/>
                                         <DropdownMenuItem 
                                             className="text-destructive focus:text-destructive"
@@ -263,7 +270,6 @@ export default function AdminTenantsPage() {
                                         >
                                             Nonaktifkan Tenant
                                         </DropdownMenuItem>
-                                        <DropdownMenuItem disabled>Lihat Detail</DropdownMenuItem>
                                     </DropdownMenuContent>
                                 </DropdownMenu>
                             </TableCell>
