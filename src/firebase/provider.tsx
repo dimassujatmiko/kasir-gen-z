@@ -35,6 +35,7 @@ export interface FirebaseContextState {
   user: User | null; // Changed to our custom User type
   isUserLoading: boolean; // True during initial auth check
   userError: Error | null; // Error from auth listener
+  refreshUser: () => Promise<void>; // Function to manually refresh user data
 }
 
 // Return type for useFirebase()
@@ -46,6 +47,7 @@ export interface FirebaseServicesAndUser {
   user: User | null;
   isUserLoading: boolean;
   userError: Error | null;
+  refreshUser: () => Promise<void>;
 }
 
 // React Context
@@ -73,12 +75,9 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
 
     if (userDocSnap.exists()) {
       const userData = userDocSnap.data() as UserData;
-      // Combine the original FirebaseUser object with Firestore data
-      // This preserves methods like getIdToken()
       return Object.assign(firebaseUser, userData) as User;
     }
 
-    // For superadmin not in firestore
     if (firebaseUser.email === 'superadmin@multytenant.dev') {
       const superAdminData: UserData = {
           id: firebaseUser.uid,
@@ -93,6 +92,14 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
     }
     return null;
   }, [firestore]);
+
+  const refreshUser = useCallback(async () => {
+    if (auth.currentUser) {
+      // Re-fetch the user profile from Firestore
+      const userProfile = await fetchUserProfile(auth.currentUser);
+      setUserAuthState(prevState => ({ ...prevState, user: userProfile }));
+    }
+  }, [auth, fetchUserProfile]);
 
 
   // Effect to subscribe to Firebase auth state changes
@@ -139,8 +146,9 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
       user: userAuthState.user,
       isUserLoading: userAuthState.isUserLoading,
       userError: userAuthState.userError,
+      refreshUser,
     };
-  }, [firebaseApp, firestore, auth, storage, userAuthState]);
+  }, [firebaseApp, firestore, auth, storage, userAuthState, refreshUser]);
 
   return (
     <FirebaseContext.Provider value={contextValue}>
@@ -173,6 +181,7 @@ export const useFirebase = (): FirebaseServicesAndUser => {
     user: context.user,
     isUserLoading: context.isUserLoading,
     userError: context.userError,
+    refreshUser: context.refreshUser,
   };
 };
 

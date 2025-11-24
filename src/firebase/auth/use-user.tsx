@@ -10,7 +10,7 @@ import { signOut as firebaseSignOut } from 'firebase/auth';
  * This provides the User object, loading status, auth errors, and a signOut function.
  */
 export function useUser() {
-  const { user, isUserLoading, userError, auth } = useFirebase();
+  const { user, isUserLoading, userError, auth, refreshUser } = useFirebase();
 
   const signOut = useCallback(async () => {
     if (auth) {
@@ -24,5 +24,5 @@ export function useUser() {
     }
   }, [auth]);
 
-  return { user, isUserLoading, userError, signOut };
+  return { user, isUserLoading, userError, signOut, refreshUser };
 }

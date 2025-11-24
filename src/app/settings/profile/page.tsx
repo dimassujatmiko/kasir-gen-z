@@ -52,7 +52,7 @@ type ProfileFormValues = z.infer<typeof profileSchema>;
 type PasswordFormValues = z.infer<typeof passwordSchema>;
 
 export default function ProfilePage() {
-  const { user, isUserLoading: isAuthLoading } = useUser();
+  const { user, isUserLoading: isAuthLoading, refreshUser } = useUser();
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [isPasswordSubmitting, setIsPasswordSubmitting] = React.useState(false);
@@ -81,10 +81,11 @@ export default function ProfilePage() {
   });
 
   React.useEffect(() => {
-    if (user?.photoURL) {
+    if (user) {
+      profileForm.reset({ name: user.displayName || "" });
       setImagePreview(user.photoURL);
     }
-  }, [user]);
+  }, [user, profileForm]);
 
   const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -108,9 +109,9 @@ export default function ProfilePage() {
     if (!name) return "";
     const names = name.split(" ");
     if (names.length > 1) {
-      return names[0][0] + names[names.length - 1][0];
+      return (names[0][0] + names[names.length - 1][0]).toUpperCase();
     }
-    return name.substring(0, 2);
+    return name.substring(0, 2).toUpperCase();
   };
   
   const onProfileSubmit = async (data: ProfileFormValues) => {
@@ -123,7 +124,7 @@ export default function ProfilePage() {
             photoURL = await uploadImage(data.image, `users/${user.uid}/avatars`);
         }
 
-        // Update Auth profile
+        // Update Auth profile first
         await updateProfile(user, {
             displayName: data.name,
             photoURL: photoURL,
@@ -141,8 +142,10 @@ export default function ProfilePage() {
           description: "Informasi profil Anda telah berhasil diperbarui.",
         });
 
-        // Trigger a refresh to show updated info everywhere
-        window.location.reload();
+        // Trigger a refresh of the user data without reloading the page
+        if(refreshUser) {
+            await refreshUser();
+        }
 
     } catch (error: any) {
         toast({
