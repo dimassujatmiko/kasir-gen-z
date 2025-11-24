@@ -48,14 +48,37 @@ export default function JoinPage() {
 
   const onSubmit = async (data: JoinFormValues) => {
     setIsLoading(true);
-    toast({
-        title: "Fitur Dalam Pengembangan",
-        description: "Alur pendaftaran dengan kode undangan sedang disiapkan.",
-    });
-    console.log("Data pendaftaran karyawan:", data);
-    // TODO: Implement API call to a new endpoint e.g., /api/join-tenant
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    setIsLoading(false);
+    
+    try {
+        const response = await fetch('/api/join-tenant', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data),
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+            toast({
+                title: "Pendaftaran Berhasil!",
+                description: result.message,
+            });
+            router.push('/'); // Arahkan ke halaman login setelah berhasil
+        } else {
+            throw new Error(result.message);
+        }
+
+    } catch (error: any) {
+        toast({
+            variant: "destructive",
+            title: "Pendaftaran Gagal",
+            description: error.message || "Terjadi kesalahan yang tidak diketahui.",
+        });
+    } finally {
+        setIsLoading(false);
+    }
   };
 
   return (
