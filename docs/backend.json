@@ -213,6 +213,38 @@
         "quantity",
         "price"
       ]
+    },
+     "OrderRequest": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "OrderRequest",
+      "type": "object",
+      "description": "A temporary document created by the frontend to trigger a backend process for order creation.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the order request."
+        },
+        "tenant_id": { "type": "string" },
+        "branch_id": { "type": "string" },
+        "user_id": { "type": "string" },
+        "userName": { "type": "string" },
+        "customerName": { "type": "string" },
+        "status": { "type": "string", "enum": ["processing", "completed", "error"] },
+        "subtotal": { "type": "number" },
+        "tax": { "type": "number" },
+        "serviceCharge": { "type": "number" },
+        "total": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "paymentMethod": { "type": "string", "enum": ["cash", "card", "qris"] },
+        "items": { 
+            "type": "array",
+            "items": { "$ref": "#/backend/entities/OrderItem" }
+        },
+        "tableId": { "type": "string" },
+        "tableName": { "type": "string" },
+        "cashReceived": { "type": "number" }
+      },
+      "required": ["id", "branch_id", "user_id", "total", "items", "paymentMethod"]
     }
   },
   "auth": {
@@ -304,17 +336,17 @@
         }
       },
       {
-        "path": "/orderItems/{orderItemId}",
+        "path": "/order_requests/{requestId}",
         "definition": {
-          "entityName": "OrderItem",
+          "entityName": "OrderRequest",
           "schema": {
-            "$ref": "#/backend/entities/OrderItem"
+            "$ref": "#/backend/entities/OrderRequest"
           },
-          "description": "Stores order item information. Includes denormalized 'orderId' (and implicitly 'tenantId', 'branchId', and 'userId' via the order) for authorization independence.",
-          "params": [
+          "description": "A temporary collection to trigger backend order processing.",
+           "params": [
             {
-              "name": "orderItemId",
-              "description": "The unique identifier of the order item."
+              "name": "requestId",
+              "description": "The unique identifier of the order request."
             }
           ]
         }
@@ -323,3 +355,5 @@
     "reasoning": "The Firestore data structure is designed to support a multi-tenant application with a focus on authorization independence and clear access control. Each entity (Tenant, Branch, User, Menu, MenuItem, Order, OrderItem) is stored in its own top-level collection. This segregation simplifies security rules by ensuring all documents within a collection share the same access requirements. Authorization Independence is achieved by denormalizing tenantId and branchId into each document, removing the need for `get()` calls to parent documents in security rules. The User document includes `tenantIds` and `branchIds` to reflect user access rights across tenants and branches. This design enables secure `list` operations as rules can directly verify the tenantId and branchId against the authenticated user's access. Also, `ownerId` is used for ownership checks on the Tenant documents."
   }
 }
+
+    

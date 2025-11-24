@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -177,7 +178,7 @@ const OrderSummaryComponent = ({
               </Button>
                <Button variant="outline" onClick={() => handleProcessPayment('qris')} disabled={isSubmitting || orderItems.length === 0}>
                   <Landmark className="mr-2 h-4 w-4"/> QRIS
-              </Button>
+               </Button>
            </div>
         </CardFooter>
       </Card>
@@ -349,20 +350,21 @@ export default function CashierPage() {
 
   const handleProcessPayment = (paymentMethod: 'card' | 'qris' | 'cash') => {
     if (validateOrder()) {
-        handleSubmitOrder(paymentMethod);
+        handleSubmitOrderRequest(paymentMethod);
     }
   };
 
-  const handleSubmitOrder = async (paymentMethod: 'cash' | 'card' | 'qris') => {
-    if (!activeBranch || !user || !tenantId) return; // Should be caught by validateOrder, but for type safety
+  const handleSubmitOrderRequest = async (paymentMethod: 'cash' | 'card' | 'qris') => {
+    if (!activeBranch || !user || !tenantId) return;
 
     setIsSubmitting(true);
     
-    const orderToCreate = {
+    // Create a temporary order request document
+    const orderRequestData = {
         tenant_id: tenantId,
         branch_id: activeBranch.id,
         user_id: user.uid,
-        userName: user.displayName, // Add user name for receipt
+        userName: user.displayName,
         customerName: customerName,
         status: 'pending' as const,
         subtotal: orderCalculations.subtotal,
@@ -373,7 +375,7 @@ export default function CashierPage() {
         paymentMethod: paymentMethod,
         items: orderItems.map(oi => ({
             menuItemId: oi.id,
-            name: oi.name, // Add name for receipt
+            name: oi.name,
             quantity: oi.quantity,
             price: oi.price,
         })),
@@ -383,24 +385,25 @@ export default function CashierPage() {
     };
 
     try {
-        const docRef = await addDoc(collection(db, "orders"), orderToCreate);
-
-        const finalOrder: Order = {
-            ...orderToCreate,
+        const docRef = await addDoc(collection(db, "order_requests"), orderRequestData);
+        
+        // This is the order object we'll show on the receipt, even though the final `Order` doc is created on the backend
+        const finalOrderForUI: Order = {
+            ...orderRequestData,
             id: docRef.id,
-            createdAt: new Date(), // Use client-side date for immediate use
+            createdAt: new Date(),
         };
         
-        setLastCompletedOrder(finalOrder);
+        setLastCompletedOrder(finalOrderForUI);
         setPaymentSuccessDialogOpen(true);
-        setCashDialogOpen(false); // Close cash dialog if open
+        setCashDialogOpen(false);
 
     } catch (error) {
-        console.error("Error submitting order: ", error);
+        console.error("Error submitting order request: ", error);
         toast({
             variant: "destructive",
             title: "Gagal Mengirim Pesanan",
-            description: "Terjadi kesalahan saat menyimpan pesanan ke database.",
+            description: "Terjadi kesalahan saat membuat permintaan pesanan.",
         });
     } finally {
         setIsSubmitting(false);
@@ -680,3 +683,5 @@ export default function CashierPage() {
     </>
   );
 }
+
+    
