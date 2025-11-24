@@ -80,6 +80,17 @@ export function AddMenuItemDialog({ open, onOpenChange, categories, recipes }: A
     }
   });
 
+  const invalidateCache = () => {
+    if (user) {
+      // Assuming tenant ID is part of user object or retrievable
+      const tenantId = (user as any).tenant_id;
+      if (tenantId) {
+        localStorage.removeItem(`menuItems_${tenantId}`);
+        localStorage.removeItem(`menuCategories_${tenantId}`);
+      }
+    }
+  };
+
   const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
@@ -93,7 +104,11 @@ export function AddMenuItemDialog({ open, onOpenChange, categories, recipes }: A
   };
 
   const onSubmit = async (data: AddMenuItemFormValues) => {
-    const tenantId = '...'; // Placeholder
+    const tenantId = (user as any)?.tenant_id;
+    if (!tenantId) {
+      toast({ variant: "destructive", title: "Error", description: "Tenant ID tidak ditemukan." });
+      return;
+    }
 
     setIsSubmitting(true);
     
@@ -119,6 +134,7 @@ export function AddMenuItemDialog({ open, onOpenChange, categories, recipes }: A
         title: "Item Menu Ditambahkan",
         description: `${data.name} telah ditambahkan ke menu.`,
       });
+      invalidateCache();
       onOpenChange(false);
       form.reset();
       setImagePreview(null);
@@ -265,3 +281,5 @@ export function AddMenuItemDialog({ open, onOpenChange, categories, recipes }: A
     </Dialog>
   );
 }
+
+    

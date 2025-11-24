@@ -72,9 +72,17 @@ export function ManageCategoriesDialog({ open, onOpenChange, categories: initial
     defaultValues: { name: "" },
   });
 
+  const invalidateCache = () => {
+    if (user) {
+      const tenantId = (user as any).tenant_id;
+      if (tenantId) {
+        localStorage.removeItem(`menuCategories_${tenantId}`);
+      }
+    }
+  };
+
   React.useEffect(() => {
-    // const tenantId = user?.tenant_id;
-    const tenantId = '...'; // Placeholder
+    const tenantId = (user as any)?.tenant_id;
     if (tenantId) {
         const q = query(collection(db, "menuCategories"), where("tenant_id", "==", tenantId));
         const unsubscribe = onSnapshot(q, (snapshot) => {
@@ -93,8 +101,7 @@ export function ManageCategoriesDialog({ open, onOpenChange, categories: initial
   }, [editTarget, editForm]);
 
   const onAddSubmit = async (data: CategoryFormValues) => {
-    // const tenantId = user?.tenant_id;
-    const tenantId = '...'; // Placeholder
+    const tenantId = (user as any)?.tenant_id;
     if (!tenantId) {
       toast({ variant: "destructive", title: "Error", description: "Pengguna tidak terautentikasi atau ID tenant tidak ada."});
       return;
@@ -112,6 +119,7 @@ export function ManageCategoriesDialog({ open, onOpenChange, categories: initial
         title: "Kategori Ditambahkan",
         description: `Kategori "${data.name}" telah berhasil ditambahkan.`,
       });
+      invalidateCache();
       addForm.reset();
     } catch (error) {
       console.error("Error adding category: ", error);
@@ -131,6 +139,7 @@ export function ManageCategoriesDialog({ open, onOpenChange, categories: initial
             title: "Kategori Diperbarui",
             description: `Kategori "${editTarget.name}" telah diubah menjadi "${data.name}".`,
         });
+        invalidateCache();
         setEditTarget(null);
     } catch (error) {
         console.error("Error updating category:", error);
@@ -150,6 +159,7 @@ export function ManageCategoriesDialog({ open, onOpenChange, categories: initial
         title: "Kategori Dihapus",
         description: `Kategori "${deleteTarget.name}" telah berhasil dihapus.`,
       });
+      invalidateCache();
     } catch (error) {
       console.error("Error deleting category: ", error);
       toast({
@@ -293,3 +303,5 @@ export function ManageCategoriesDialog({ open, onOpenChange, categories: initial
     </>
   );
 }
+
+    

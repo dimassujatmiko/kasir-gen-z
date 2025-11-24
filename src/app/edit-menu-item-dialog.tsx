@@ -74,6 +74,16 @@ export function EditMenuItemDialog({ menuItem, open, onOpenChange, categories, r
     resolver: zodResolver(editMenuItemSchema),
   });
 
+  const invalidateCache = () => {
+    if (user) {
+      const tenantId = (user as any).tenant_id;
+      if (tenantId) {
+        localStorage.removeItem(`menuItems_${tenantId}`);
+        localStorage.removeItem(`menuCategories_${tenantId}`);
+      }
+    }
+  };
+
   React.useEffect(() => {
     if (menuItem) {
       form.reset({
@@ -107,7 +117,7 @@ export function EditMenuItemDialog({ menuItem, open, onOpenChange, categories, r
     try {
       let imageUrl = menuItem.imageUrl;
       if (data.image) {
-        imageUrl = await uploadImage(data.image, `tenants/${menuItem.tenant_id}/menuItems`);
+        imageUrl = await uploadImage(data.image, `tenants/${(user as any).tenant_id}/menuItems`);
       }
 
       const menuItemRef = doc(db, "menuItems", menuItem.id);
@@ -125,6 +135,7 @@ export function EditMenuItemDialog({ menuItem, open, onOpenChange, categories, r
         title: "Item Menu Diperbarui",
         description: `${data.name} telah berhasil diperbarui.`,
       });
+      invalidateCache();
       onOpenChange(false);
     } catch (error) {
       console.error("Error updating menu item: ", error);
@@ -265,3 +276,5 @@ export function EditMenuItemDialog({ menuItem, open, onOpenChange, categories, r
     </Dialog>
   );
 }
+
+    

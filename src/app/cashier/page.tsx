@@ -241,17 +241,30 @@ export default function CashierPage() {
     const fetchData = async () => {
         setIsLoading(true);
         try {
-            // Fetch Menu Items
-            const menuItemsQuery = query(collection(db, "menuItems"), where("tenant_id", "==", tenantId));
-            const menuItemsSnapshot = await getDocs(menuItemsQuery);
-            setMenuItems(menuItemsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuItem)));
+            // --- Caching Logic ---
+            const menuCacheKey = `menuItems_${tenantId}`;
+            const categoriesCacheKey = `menuCategories_${tenantId}`;
+            const cachedMenuItems = localStorage.getItem(menuCacheKey);
+            const cachedCategories = localStorage.getItem(categoriesCacheKey);
 
-            // Fetch Menu Categories
-            const categoriesQuery = query(collection(db, "menuCategories"), where("tenant_id", "==", tenantId), orderBy("name"));
-            const categoriesSnapshot = await getDocs(categoriesQuery);
-            setMenuCategories(categoriesSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuCategory)));
+            if (cachedMenuItems && cachedCategories) {
+                setMenuItems(JSON.parse(cachedMenuItems));
+                setMenuCategories(JSON.parse(cachedCategories));
+            } else {
+                const menuItemsQuery = query(collection(db, "menuItems"), where("tenant_id", "==", tenantId));
+                const menuItemsSnapshot = await getDocs(menuItemsQuery);
+                const fetchedItems = menuItemsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuItem));
+                setMenuItems(fetchedItems);
+                localStorage.setItem(menuCacheKey, JSON.stringify(fetchedItems));
 
-            // Fetch Tables for the active branch
+                const categoriesQuery = query(collection(db, "menuCategories"), where("tenant_id", "==", tenantId), orderBy("name"));
+                const categoriesSnapshot = await getDocs(categoriesQuery);
+                const fetchedCategories = categoriesSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuCategory));
+                setMenuCategories(fetchedCategories);
+                localStorage.setItem(categoriesCacheKey, JSON.stringify(fetchedCategories));
+            }
+
+            // Fetch Tables for the active branch (non-cached)
             const tablesQuery = query(collection(db, "tables"), where("branch_id", "==", activeBranch.id));
             const tablesSnapshot = await getDocs(tablesQuery);
             setTables(tablesSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Table)));

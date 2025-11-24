@@ -51,6 +51,17 @@ export default function MenuPage() {
   const [selectedCategory, setSelectedCategory] = React.useState<string | null>(null);
   const [tenantId, setTenantId] = React.useState<string | null>(null);
 
+  const invalidateCache = () => {
+    if (tenantId) {
+      localStorage.removeItem(`menuItems_${tenantId}`);
+      localStorage.removeItem(`menuCategories_${tenantId}`);
+      toast({
+        title: "Cache Dihapus",
+        description: "Data menu akan dimuat ulang pada kunjungan berikutnya.",
+      });
+    }
+  };
+
   React.useEffect(() => {
     if (user?.uid && db) {
       getDoc(doc(db, "users", user.uid)).then(docSnap => {
@@ -65,39 +76,39 @@ export default function MenuPage() {
     }
   }, [user, db]);
   
-  React.useEffect(() => {
+  const fetchData = React.useCallback(async () => {
     if (!tenantId) {
         if (user) setIsLoading(true);
         else setIsLoading(false);
         return;
     };
     
-    const fetchData = async () => {
-        setIsLoading(true);
-        try {
-            const menuQuery = query(collection(db, "menuItems"), where("tenant_id", "==", tenantId));
-            const catQuery = query(collection(db, "menuCategories"), where("tenant_id", "==", tenantId));
-            const recipesQuery = query(collection(db, "recipes"), where("tenant_id", "==", tenantId));
+    setIsLoading(true);
+    try {
+        const menuQuery = query(collection(db, "menuItems"), where("tenant_id", "==", tenantId));
+        const catQuery = query(collection(db, "menuCategories"), where("tenant_id", "==", tenantId));
+        const recipesQuery = query(collection(db, "recipes"), where("tenant_id", "==", tenantId));
 
-            const [menuSnapshot, catSnapshot, recipesSnapshot] = await Promise.all([
-                getDocs(menuQuery),
-                getDocs(catQuery),
-                getDocs(recipesQuery),
-            ]);
+        const [menuSnapshot, catSnapshot, recipesSnapshot] = await Promise.all([
+            getDocs(menuQuery),
+            getDocs(catQuery),
+            getDocs(recipesQuery),
+        ]);
 
-            setMenuItems(menuSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuItem)));
-            setCategories(catSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuCategory)));
-            setRecipes(recipesSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Recipe)));
-        } catch (error) {
-            console.error("Error fetching menu data: ", error);
-            toast({ variant: "destructive", title: "Gagal memuat data", description: "Tidak dapat mengambil data menu." });
-        } finally {
-            setIsLoading(false);
-        }
-    };
+        setMenuItems(menuSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuItem)));
+        setCategories(catSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuCategory)));
+        setRecipes(recipesSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Recipe)));
+    } catch (error) {
+        console.error("Error fetching menu data: ", error);
+        toast({ variant: "destructive", title: "Gagal memuat data", description: "Tidak dapat mengambil data menu." });
+    } finally {
+        setIsLoading(false);
+    }
+  }, [tenantId, db, toast, user]);
 
+  React.useEffect(() => {
     fetchData();
-  }, [tenantId, db, toast]);
+  }, [fetchData]);
   
   const filteredMenuItems = React.useMemo(() => {
     if (!selectedCategory) {
@@ -114,8 +125,8 @@ export default function MenuPage() {
         title: "Item Menu Dihapus",
         description: `"${deleteTarget.name}" telah berhasil dihapus dari menu.`,
       });
-      // Optimistic update
-      setMenuItems(prev => prev.filter(item => item.id !== deleteTarget.id));
+      invalidateCache();
+      fetchData(); // Refetch data
     } catch (error) {
       console.error("Error deleting menu item: ", error);
       toast({
@@ -127,6 +138,11 @@ export default function MenuPage() {
       setDeleteTarget(null);
     }
   };
+
+  const handleMutationSuccess = () => {
+    invalidateCache();
+    fetchData();
+  }
 
   if (isAuthLoading) {
     return (
@@ -310,3 +326,5 @@ export default function MenuPage() {
     </>
   );
 }
+
+    
