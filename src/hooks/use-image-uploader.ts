@@ -101,6 +101,7 @@ export function useImageUploader() {
         formData.append('file', compressedBlob, fileName);
         formData.append('path', fullPath);
 
+        // Force refresh the token to ensure it's not expired.
         const idToken = await user.getIdToken(true);
         setUploadProgress(50);
 
