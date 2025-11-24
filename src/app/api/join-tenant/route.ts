@@ -54,8 +54,7 @@ export async function POST(req: NextRequest) {
         // 4. Buat Dokumen Pengguna di Firestore
         const userDocRef = adminDb.collection("users").doc(userRecord.uid);
         
-        const newUserDoc: UserData = {
-            id: userRecord.uid,
+        const newUserDoc: Omit<UserData, 'id'> = {
             name: name,
             email: email,
             role: inviteData.role as UserRole,
