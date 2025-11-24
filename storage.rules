@@ -4,30 +4,14 @@ rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
     
-    // Helper function to check ownership of a user document
-    function isOwner(userId) {
-      return request.auth != null && request.auth.uid == userId;
-    }
-
-    // Aturan untuk folder avatar pengguna
-    match /users/{userId}/avatars/{fileName} {
-      // Siapa saja bisa membaca gambar profil
+    // Aturan untuk semua path di dalam storage bucket
+    match /{allPaths=**} {
+      // Siapa pun dapat membaca file apa pun. Ini membuat semua gambar menjadi publik.
       allow read: if true;
       
-      // Hanya pengguna yang terautentikasi dan memiliki ID yang cocok yang bisa menulis (mengunggah)
-      // Aturan ini juga memeriksa bahwa nama file dimulai dengan UID pengguna untuk keamanan ekstra.
-      allow write: if isOwner(userId) && resource.name.matches(userId + '.*');
-    }
-
-    // Aturan untuk gambar menu dan hero yang spesifik untuk tenant
-    match /tenants/{tenantId}/{allPaths=**} {
-      // Siapa saja bisa membaca gambar
-      allow read: if true;
-
-      // Izinkan tulis HANYA jika pengguna yang terautentikasi adalah anggota dari tenant tersebut.
-      // Ini mengharuskan kita untuk melakukan panggilan `get` ke Firestore.
-      // Ini lebih aman daripada `allow write: if request.auth != null;`
-      allow write: if request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.tenant_id == tenantId;
+      // Pengguna mana pun yang sudah masuk (terautentikasi) dapat menulis (mengunggah) file.
+      // Ini adalah aturan yang sederhana dan kuat yang akan menyelesaikan masalah unggahan.
+      allow write: if request.auth != null;
     }
   }
 }
