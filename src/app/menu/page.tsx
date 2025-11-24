@@ -25,8 +25,8 @@ import React from "react";
 import { AddMenuItemDialog } from "@/app/add-menu-item-dialog";
 import { formatCurrency } from "@/lib/utils";
 import { ManageCategoriesDialog } from "@/app/manage-categories-dialog";
-import { MenuItem, MenuCategory, Recipe } from "@/lib/types";
-import { collection, query, where, onSnapshot, doc, deleteDoc } from "firebase/firestore";
+import { MenuItem, MenuCategory, Recipe, UserData } from "@/lib/types";
+import { collection, query, where, getDocs, doc, deleteDoc, getDoc } from "firebase/firestore";
 import { useFirestore, useUser } from "@/firebase";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
@@ -49,46 +49,55 @@ export default function MenuPage() {
   const [editTarget, setEditTarget] = React.useState<MenuItem | null>(null);
   const [isConfirmDeleteDialogOpen, setConfirmDeleteDialogOpen] = React.useState(false);
   const [selectedCategory, setSelectedCategory] = React.useState<string | null>(null);
+  const [tenantId, setTenantId] = React.useState<string | null>(null);
 
   React.useEffect(() => {
-    // if (!isAuthLoading && user && user.role !== 'owner' && user.role !== 'admin') {
-    //   router.push('/dashboard');
-    // }
-  }, [user, isAuthLoading, router]);
-  
-  React.useEffect(() => {
-    if (isAuthLoading || !user) { // user.tenant_id is not available on the user object from useUser()
-        if (!isAuthLoading) {
+    if (user?.uid && db) {
+      getDoc(doc(db, "users", user.uid)).then(docSnap => {
+        if (docSnap.exists()) {
+          setTenantId((docSnap.data() as UserData).tenant_id);
+        } else {
             setIsLoading(false);
         }
-        return;
+      });
+    } else if(!user) {
+        setIsLoading(false);
     }
-    const tenantId = '...'; // Placeholder
-    
-    setIsLoading(true);
-    const menuQuery = query(collection(db, "menuItems"), where("tenant_id", "==", tenantId));
-    const catQuery = query(collection(db, "menuCategories"), where("tenant_id", "==", tenantId));
-    const recipesQuery = query(collection(db, "recipes"), where("tenant_id", "==", tenantId));
-    
-    const unsubMenu = onSnapshot(menuQuery, (snapshot) => {
-      setMenuItems(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuItem)));
-      setIsLoading(false);
-    });
-    
-    const unsubCats = onSnapshot(catQuery, (snapshot) => {
-      setCategories(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuCategory)));
-    });
-
-    const unsubRecipes = onSnapshot(recipesQuery, (snapshot) => {
-      setRecipes(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Recipe)));
-    });
-
-    return () => {
-      unsubMenu();
-      unsubCats();
-      unsubRecipes();
+  }, [user, db]);
+  
+  React.useEffect(() => {
+    if (!tenantId) {
+        if (user) setIsLoading(true);
+        else setIsLoading(false);
+        return;
     };
-  }, [user, isAuthLoading, db]);
+    
+    const fetchData = async () => {
+        setIsLoading(true);
+        try {
+            const menuQuery = query(collection(db, "menuItems"), where("tenant_id", "==", tenantId));
+            const catQuery = query(collection(db, "menuCategories"), where("tenant_id", "==", tenantId));
+            const recipesQuery = query(collection(db, "recipes"), where("tenant_id", "==", tenantId));
+
+            const [menuSnapshot, catSnapshot, recipesSnapshot] = await Promise.all([
+                getDocs(menuQuery),
+                getDocs(catQuery),
+                getDocs(recipesQuery),
+            ]);
+
+            setMenuItems(menuSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuItem)));
+            setCategories(catSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuCategory)));
+            setRecipes(recipesSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Recipe)));
+        } catch (error) {
+            console.error("Error fetching menu data: ", error);
+            toast({ variant: "destructive", title: "Gagal memuat data", description: "Tidak dapat mengambil data menu." });
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    fetchData();
+  }, [tenantId, db, toast]);
   
   const filteredMenuItems = React.useMemo(() => {
     if (!selectedCategory) {
@@ -105,6 +114,8 @@ export default function MenuPage() {
         title: "Item Menu Dihapus",
         description: `"${deleteTarget.name}" telah berhasil dihapus dari menu.`,
       });
+      // Optimistic update
+      setMenuItems(prev => prev.filter(item => item.id !== deleteTarget.id));
     } catch (error) {
       console.error("Error deleting menu item: ", error);
       toast({
@@ -118,7 +129,6 @@ export default function MenuPage() {
   };
 
   if (isAuthLoading) {
-    // Render a loading state while auth is being checked
     return (
         <div className="space-y-8">
             <div className="flex items-center justify-between">
@@ -151,10 +161,6 @@ export default function MenuPage() {
         </div>
     );
   }
-
-  // if (!user || (user.role !== 'owner' && user.role !== 'admin')) {
-  //   return <div className="flex h-full items-center justify-center"><p>Akses Ditolak</p></div>;
-  // }
   
   return (
     <>

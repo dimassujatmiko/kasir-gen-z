@@ -32,11 +32,11 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
-import { type MenuItem, type MenuCategory, type Order, type Table, type Branch } from "@/lib/types";
+import { type MenuItem, type MenuCategory, type Order, type Table, type Branch, UserData } from "@/lib/types";
 import { formatCurrency } from "@/lib/utils";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useBranch } from "@/hooks/use-branch";
-import { collection, query, where, onSnapshot, addDoc, serverTimestamp, orderBy } from "firebase/firestore";
+import { collection, query, where, addDoc, serverTimestamp, orderBy, getDocs, getDoc, doc } from "firebase/firestore";
 import { useFirestore, useUser } from "@/firebase";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Carousel, CarouselContent, CarouselItem } from "@/components/ui/carousel";
@@ -212,49 +212,59 @@ export default function CashierPage() {
   const [lastCompletedOrder, setLastCompletedOrder] = React.useState<Order | null>(null);
   const [isPaymentSuccessDialogOpen, setPaymentSuccessDialogOpen] = React.useState(false);
   const [isReceiptDialogOpen, setReceiptDialogOpen] = React.useState(false);
+  const [tenantId, setTenantId] = React.useState<string | null>(null);
+
 
   React.useEffect(() => {
-    // if (user && user.role !== 'owner' && user.role !== 'admin' && user.role !== 'kasir') {
-    //   router.push('/dashboard');
-    // }
-  }, [user, router]);
-  
-  React.useEffect(() => {
-    if (!user) return;
-    const tenantId = '...';// user.tenant_id;
-    if (!tenantId) return;
-
-    setIsLoading(true);
-
-    const unsubs: (() => void)[] = [];
-
-    // Fetch Menu Items
-    const menuItemsQuery = query(collection(db, "menuItems"), where("tenant_id", "==", tenantId));
-    unsubs.push(onSnapshot(menuItemsQuery, snapshot => {
-      const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuItem));
-      setMenuItems(items);
-      setIsLoading(false);
-    }));
-
-    // Fetch Menu Categories
-    const categoriesQuery = query(collection(db, "menuCategories"), where("tenant_id", "==", tenantId), orderBy("name"));
-    unsubs.push(onSnapshot(categoriesQuery, snapshot => {
-      setMenuCategories(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuCategory)));
-    }));
-
-    // Fetch Tables for the active branch
-    if (activeBranch) {
-        const tablesQuery = query(collection(db, "tables"), where("branch_id", "==", activeBranch.id));
-        unsubs.push(onSnapshot(tablesQuery, snapshot => {
-          setTables(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Table)));
-        }));
-    } else {
-        setTables([]);
+    if (user?.uid && db) {
+      getDoc(doc(db, "users", user.uid)).then(docSnap => {
+        if (docSnap.exists()) {
+          setTenantId((docSnap.data() as UserData).tenant_id);
+        } else {
+          setIsLoading(false);
+        }
+      });
+    } else if (!user) {
+        setIsLoading(false);
     }
+  }, [user, db]);
 
-    return () => unsubs.forEach(unsub => unsub());
+  React.useEffect(() => {
+    if (!tenantId) {
+        if(user) setIsLoading(true); // Still waiting for tenantId
+        else setIsLoading(false);
+        return;
+    };
+    if (!activeBranch) return;
 
-  }, [user, activeBranch, db]);
+    const fetchData = async () => {
+        setIsLoading(true);
+        try {
+            // Fetch Menu Items
+            const menuItemsQuery = query(collection(db, "menuItems"), where("tenant_id", "==", tenantId));
+            const menuItemsSnapshot = await getDocs(menuItemsQuery);
+            setMenuItems(menuItemsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuItem)));
+
+            // Fetch Menu Categories
+            const categoriesQuery = query(collection(db, "menuCategories"), where("tenant_id", "==", tenantId), orderBy("name"));
+            const categoriesSnapshot = await getDocs(categoriesQuery);
+            setMenuCategories(categoriesSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuCategory)));
+
+            // Fetch Tables for the active branch
+            const tablesQuery = query(collection(db, "tables"), where("branch_id", "==", activeBranch.id));
+            const tablesSnapshot = await getDocs(tablesQuery);
+            setTables(tablesSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Table)));
+
+        } catch (error) {
+            console.error("Error fetching cashier data: ", error);
+            toast({ variant: "destructive", title: "Gagal memuat data", description: "Tidak dapat mengambil data menu atau meja." });
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    fetchData();
+  }, [tenantId, activeBranch, db, toast]);
 
 
   const handleAddItem = (item: MenuItem) => {
@@ -344,8 +354,7 @@ export default function CashierPage() {
   };
 
   const handleSubmitOrder = async (paymentMethod: 'cash' | 'card' | 'qris') => {
-    if (!activeBranch || !user) return; // Should be caught by validateOrder, but for type safety
-    const tenantId = '...'; // user.tenant_id
+    if (!activeBranch || !user || !tenantId) return; // Should be caught by validateOrder, but for type safety
 
     setIsSubmitting(true);
     
@@ -386,15 +395,6 @@ export default function CashierPage() {
         setPaymentSuccessDialogOpen(true);
         setCashDialogOpen(false); // Close cash dialog if open
 
-        const selectedTable = tables.find(t => t.id === tableId);
-        
-        // addNotification({
-        //     id: `notif-${Date.now()}`,
-        //     customerName: customerName,
-        //     tableName: selectedTable?.name || 'Takeaway',
-        //     read: false,
-        // });
-
     } catch (error) {
         console.error("Error submitting order: ", error);
         toast({
@@ -426,9 +426,6 @@ export default function CashierPage() {
     return received - total;
   }, [cashReceived, orderCalculations.total]);
 
-  // if (!user || (user.role !== 'owner' && user.role !== 'admin' && user.role !== 'kasir')) {
-  //   return <div className="flex h-full items-center justify-center"><p>Akses Ditolak</p></div>;
-  // }
   if (!user) {
     return <div className="flex h-full items-center justify-center"><p>Akses Ditolak</p></div>;
   }

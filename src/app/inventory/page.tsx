@@ -37,11 +37,11 @@ import { Badge } from "@/components/ui/badge";
 import { ManageIngredientCategoriesDialog } from "@/app/manage-ingredient-categories-dialog";
 import { Input } from "@/components/ui/input";
 import { formatCurrency } from "@/lib/utils";
-import type { Ingredient, StockMovement, StockMovementType, Supplier, IngredientCategory, User, Expense } from "@/lib/types";
+import type { Ingredient, StockMovement, StockMovementType, Supplier, IngredientCategory, User, Expense, UserData } from "@/lib/types";
 import { RestockIngredientDialog } from "@/components/restock-ingredient-dialog";
 import { AddIngredientForm } from "@/app/add-ingredient-dialog";
 import { useBranch } from "@/hooks/use-branch";
-import { collection, onSnapshot, query, where, deleteDoc, doc } from "firebase/firestore";
+import { collection, onSnapshot, query, where, deleteDoc, doc, getDocs, getDoc } from "firebase/firestore";
 import { useFirestore, useUser } from "@/firebase";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
@@ -77,74 +77,80 @@ export default function InventoryPage() {
   const [editIngredient, setEditIngredient] = React.useState<Ingredient | null>(null);
   const [deleteTarget, setDeleteTarget] = React.useState<Ingredient | null>(null);
   const [isConfirmDeleteDialogOpen, setConfirmDeleteDialogOpen] = React.useState(false);
-
-  // This will be replaced with actual user data fetching from context
-  const currentUser: User | null = null; // Placeholder
+  const [tenantId, setTenantId] = React.useState<string | null>(null);
 
   React.useEffect(() => {
-    // if (!isAuthLoading && currentUser && currentUser.role !== 'owner' && currentUser.role !== 'admin') {
-    //   router.push('/dashboard');
-    // }
-  }, [currentUser, isAuthLoading, router]);
+    if (user?.uid && db) {
+      getDoc(doc(db, "users", user.uid)).then(docSnap => {
+        if (docSnap.exists()) {
+          setTenantId((docSnap.data() as UserData).tenant_id);
+        }
+      });
+    }
+  }, [user, db]);
 
   React.useEffect(() => {
-    if (!activeBranch || !user) {
+    if (!activeBranch || !tenantId) {
         if (!isAuthLoading) setIsLoading(false);
         return;
     }
     
-    setIsLoading(true);
+    const fetchData = async () => {
+        setIsLoading(true);
+        try {
+            const ingredientsQuery = query(collection(db, "ingredients"), where("branch_id", "==", activeBranch.id));
+            const movementsQuery = query(collection(db, "stockMovements"), where("branch_id", "==", activeBranch.id));
+            const suppliersQuery = query(collection(db, "suppliers"), where("tenant_id", "==", tenantId));
+            const categoriesQuery = query(collection(db, "ingredientCategories"), where("tenant_id", "==", tenantId));
+            const usersQuery = query(collection(db, "users"), where("tenant_id", "==", tenantId));
+
+            const [
+                ingredientsSnapshot,
+                movementsSnapshot,
+                suppliersSnapshot,
+                categoriesSnapshot,
+                usersSnapshot
+            ] = await Promise.all([
+                getDocs(ingredientsQuery),
+                getDocs(movementsQuery),
+                getDocs(suppliersQuery),
+                getDocs(categoriesQuery),
+                getDocs(usersQuery),
+            ]);
+
+            setIngredients(ingredientsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Ingredient)));
+            const movementsData = movementsSnapshot.docs.map(doc => {
+                const data = doc.data();
+                return {
+                  id: doc.id,
+                  ...data,
+                  createdAt: data.createdAt ? data.createdAt.toDate() : new Date(),
+                } as StockMovement;
+              });
+            setStockMovements(movementsData);
+            setSuppliers(suppliersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Supplier)));
+            setIngredientCategories(categoriesSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as IngredientCategory)));
+            setAllUsers(usersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User)));
+        } catch (error) {
+            console.error("Error fetching inventory data:", error);
+            toast({ variant: "destructive", title: "Gagal memuat data inventaris" });
+        } finally {
+            setIsLoading(false);
+        }
+    };
     
-    // This part is tricky without tenant_id on user. We'll assume for now we can get it.
-    // const tenantId = user.tenant_id;
-    // if(!tenantId) {
-    //   setIsLoading(false);
-    //   return;
-    // }
+    fetchData();
 
-    // const ingredientsQuery = query(collection(db, "ingredients"), where("branch_id", "==", activeBranch.id));
-    // const movementsQuery = query(collection(db, "stockMovements"), where("branch_id", "==", activeBranch.id));
-    // const suppliersQuery = query(collection(db, "suppliers"), where("tenant_id", "==", tenantId));
-    // const categoriesQuery = query(collection(db, "ingredientCategories"), where("tenant_id", "==", tenantId));
-    // const usersQuery = query(collection(db, "users"), where("tenant_id", "==", tenantId));
+    // Still listen for real-time stock changes
+    const ingredientsQuery = query(collection(db, "ingredients"), where("branch_id", "==", activeBranch.id));
+    const unsubIngredients = onSnapshot(ingredientsQuery, snapshot => {
+      setIngredients(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Ingredient)));
+    });
     
-    // const unsubIngredients = onSnapshot(ingredientsQuery, snapshot => {
-    //   setIngredients(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Ingredient)));
-    //   setIsLoading(false);
-    // });
-
-    // const unsubMovements = onSnapshot(movementsQuery, snapshot => {
-    //   const movementsData = snapshot.docs.map(doc => {
-    //     const data = doc.data();
-    //     return {
-    //       id: doc.id,
-    //       ...data,
-    //       createdAt: data.createdAt ? data.createdAt.toDate() : new Date(),
-    //     } as StockMovement;
-    //   });
-    //   setStockMovements(movementsData);
-    // });
-
-    // const unsubSuppliers = onSnapshot(suppliersQuery, snapshot => {
-    //   setSuppliers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Supplier)));
-    // });
-
-    // const unsubCategories = onSnapshot(categoriesQuery, snapshot => {
-    //   setIngredientCategories(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as IngredientCategory)));
-    // });
-
-    // const unsubUsers = onSnapshot(usersQuery, snapshot => {
-    //   setAllUsers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User)));
-    // });
-
-    // return () => {
-    //   unsubIngredients();
-    //   unsubMovements();
-    //   unsubSuppliers();
-    //   unsubCategories();
-    //   unsubUsers();
-    // };
-  }, [activeBranch, user, isAuthLoading, db]);
+    return () => {
+        unsubIngredients();
+    }
+  }, [activeBranch, tenantId, db, toast]);
   
   const getSupplierName = (supplierId?: string) => {
     if (!supplierId) return "Tidak Diketahui";
@@ -168,10 +174,8 @@ export default function InventoryPage() {
   }, [selectedCategory, searchTerm, ingredients]);
   
   const handleRestockSuccess = (newExpense: Expense) => {
-    // In a real app, this would trigger a refetch of both ingredients and expenses.
-    // For now, we are just logging it.
+    // Listener will automatically update the state.
     console.log("Stok ulang berhasil, pengeluaran baru dibuat:", newExpense);
-    console.log("Pengambilan data ulang akan terjadi di sini.");
   };
 
   const handleDelete = async () => {
@@ -179,6 +183,7 @@ export default function InventoryPage() {
 
     try {
       await deleteDoc(doc(db, "ingredients", deleteTarget.id));
+      setIngredients(prev => prev.filter(i => i.id !== deleteTarget.id));
       toast({
         title: "Bahan Baku Dihapus",
         description: `${deleteTarget.name} telah berhasil dihapus.`,
@@ -198,10 +203,6 @@ export default function InventoryPage() {
   if (isAuthLoading) {
     return <Skeleton className="h-96 w-full" />;
   }
-
-  // if (!currentUser || (currentUser.role !== 'owner' && currentUser.role !== 'admin')) {
-  //   return <div className="flex h-full items-center justify-center"><p>Akses Ditolak</p></div>;
-  // }
 
   return (
     <>

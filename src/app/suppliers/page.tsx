@@ -26,8 +26,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useRouter } from "next/navigation";
-import { Supplier } from "@/lib/types";
-import { collection, onSnapshot, query, where, doc, deleteDoc } from "firebase/firestore";
+import { Supplier, UserData } from "@/lib/types";
+import { collection, query, where, doc, deleteDoc, getDocs, getDoc } from "firebase/firestore";
 import { useFirestore, useUser } from "@/firebase";
 import { AddSupplierDialog } from "@/components/add-supplier-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -44,46 +44,62 @@ export default function SuppliersPage() {
   const [isAddDialogOpen, setAddDialogOpen] = React.useState(false);
   const [deleteTarget, setDeleteTarget] = React.useState<Supplier | null>(null);
   const [isConfirmDeleteDialogOpen, setConfirmDeleteDialogOpen] = React.useState(false);
+  const [tenantId, setTenantId] = React.useState<string | null>(null);
 
   React.useEffect(() => {
-    // if (!isAuthLoading && user && user.role !== 'owner' && user.role !== 'admin') {
-    //   router.push('/dashboard');
-    // }
-  }, [user, isAuthLoading, router]);
+    if (user?.uid && db) {
+      getDoc(doc(db, "users", user.uid)).then(docSnap => {
+        if (docSnap.exists()) {
+          setTenantId((docSnap.data() as UserData).tenant_id);
+        } else {
+            setIsLoading(false);
+        }
+      });
+    } else if (!user) {
+        setIsLoading(false);
+    }
+  }, [user, db]);
 
   React.useEffect(() => {
-    if (!user) {
-        if (!isAuthLoading) setIsLoading(false);
+    if (!tenantId) {
+        if (user) setIsLoading(true);
+        else setIsLoading(false);
         return;
     }
-    const tenantId = '...'; // user.tenant_id
     
-    setIsLoading(true);
-    const q = query(collection(db, "suppliers"), where("tenant_id", "==", tenantId));
+    const fetchSuppliers = async () => {
+        setIsLoading(true);
+        try {
+            const q = query(collection(db, "suppliers"), where("tenant_id", "==", tenantId));
+            const querySnapshot = await getDocs(q);
+            const suppliersData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Supplier));
+            setSuppliers(suppliersData);
+        } catch (error) {
+            console.error("Error fetching suppliers:", error);
+            toast({ variant: "destructive", title: "Gagal memuat pemasok." });
+        } finally {
+            setIsLoading(false);
+        }
+    };
     
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const suppliersData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Supplier));
-      setSuppliers(suppliersData);
-      setIsLoading(false);
-    }, (error) => {
-      console.error("Error fetching suppliers:", error);
-      setIsLoading(false);
-    });
-
-    return () => unsubscribe();
-  }, [user, isAuthLoading, db]);
-
+    fetchSuppliers();
+  }, [tenantId, db, toast]);
 
   if (isAuthLoading) {
      return <Skeleton className="h-96 w-full" />;
   }
-
-  // if (!user || (user.role !== 'owner' && user.role !== 'admin')) {
-  //   return <div className="flex h-full items-center justify-center"><p>Akses Ditolak</p></div>;
-  // }
   
   const handleAddSuccess = () => {
-    // onSnapshot will automatically update the list
+    // Refetch suppliers after adding
+    if (tenantId) {
+        const fetchSuppliers = async () => {
+            const q = query(collection(db, "suppliers"), where("tenant_id", "==", tenantId));
+            const querySnapshot = await getDocs(q);
+            const suppliersData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Supplier));
+            setSuppliers(suppliersData);
+        };
+        fetchSuppliers();
+    }
   };
 
   const handleDelete = async () => {
@@ -91,6 +107,7 @@ export default function SuppliersPage() {
 
     try {
       await deleteDoc(doc(db, "suppliers", deleteTarget.id));
+      setSuppliers(prev => prev.filter(s => s.id !== deleteTarget.id));
       toast({
         title: "Pemasok Dihapus",
         description: `Pemasok "${deleteTarget.name}" telah berhasil dihapus.`,

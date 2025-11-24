@@ -29,10 +29,10 @@ import {
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { AddRecipeDialog } from "@/components/add-recipe-dialog";
-import type { Recipe, Ingredient } from "@/lib/types";
+import type { Recipe, Ingredient, UserData } from "@/lib/types";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { useToast } from "@/hooks/use-toast";
-import { collection, deleteDoc, doc, onSnapshot, query, where } from "firebase/firestore";
+import { collection, deleteDoc, doc, getDocs, getDoc, query, where } from "firebase/firestore";
 import { useBranch } from "@/hooks/use-branch";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EditRecipeDialog } from "@/components/edit-recipe-dialog";
@@ -53,38 +53,55 @@ export default function RecipesPage() {
   const [editTarget, setEditTarget] = React.useState<Recipe | null>(null);
   const [deleteTarget, setDeleteTarget] = React.useState<Recipe | null>(null);
   const [isConfirmDeleteDialogOpen, setConfirmDeleteDialogOpen] = React.useState(false);
+  const [tenantId, setTenantId] = React.useState<string | null>(null);
 
 
   React.useEffect(() => {
-    // if (!isAuthLoading && user && user.role !== 'owner' && user.role !== 'admin') {
-    //   router.push('/dashboard');
-    // }
-  }, [user, isAuthLoading, router]);
-
-  React.useEffect(() => {
-    if (!user) {
-        if (!isAuthLoading) setIsLoading(false);
-        return;
+    if (user?.uid && db) {
+      getDoc(doc(db, "users", user.uid)).then(docSnap => {
+        if (docSnap.exists()) {
+          setTenantId((docSnap.data() as UserData).tenant_id);
+        } else {
+            setIsLoading(false);
+        }
+      });
+    } else if(!user) {
+        setIsLoading(false);
     }
-    const tenantId = '...'; // user.tenant_id
-    
-    setIsLoading(true);
-    const recipesQuery = query(collection(db, "recipes"), where("tenant_id", "==", tenantId));
-    const unsubRecipes = onSnapshot(recipesQuery, snapshot => {
-      setRecipes(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Recipe)));
-      setIsLoading(false);
-    });
+  }, [user, db]);
 
-    const ingredientsQuery = query(collection(db, "ingredients"), where("tenant_id", "==", tenantId));
-    const unsubIngredients = onSnapshot(ingredientsQuery, snapshot => {
-      setIngredients(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Ingredient)));
-    });
 
-    return () => {
-      unsubRecipes();
-      unsubIngredients();
+  React.useEffect(() => {
+    if (!tenantId) {
+        if (user) setIsLoading(true);
+        else setIsLoading(false);
+        return;
     };
-  }, [user, isAuthLoading, db]);
+
+    const fetchData = async () => {
+        setIsLoading(true);
+        try {
+            const recipesQuery = query(collection(db, "recipes"), where("tenant_id", "==", tenantId));
+            const ingredientsQuery = query(collection(db, "ingredients"), where("tenant_id", "==", tenantId));
+
+            const [recipesSnapshot, ingredientsSnapshot] = await Promise.all([
+                getDocs(recipesQuery),
+                getDocs(ingredientsQuery)
+            ]);
+            
+            setRecipes(recipesSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Recipe)));
+            setIngredients(ingredientsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Ingredient)));
+
+        } catch (error) {
+            console.error("Error fetching recipes/ingredients:", error);
+            toast({ variant: "destructive", title: "Gagal memuat data" });
+        } finally {
+            setIsLoading(false);
+        }
+    };
+    
+    fetchData();
+  }, [tenantId, db, toast]);
 
   
   const getIngredientName = (ingredientId: string) => {
@@ -95,6 +112,7 @@ export default function RecipesPage() {
     if (!deleteTarget) return;
     try {
         await deleteDoc(doc(db, "recipes", deleteTarget.id));
+        setRecipes(prev => prev.filter(r => r.id !== deleteTarget.id));
         toast({
           title: "Resep Dihapus",
           description: `Resep "${deleteTarget.name}" telah berhasil dihapus.`,
@@ -114,10 +132,6 @@ export default function RecipesPage() {
   if (isAuthLoading) {
     return <Skeleton className="h-96 w-full" />;
   }
-
-  // if (!user || (user.role !== 'owner' && user.role !== 'admin')) {
-  //   return <div className="flex h-full items-center justify-center"><p>Akses Ditolak</p></div>;
-  // }
 
   return (
     <>
