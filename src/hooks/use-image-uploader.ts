@@ -120,6 +120,7 @@ export function useImageUploader() {
       const compressedBlob = await compressImage(file);
       
       const fileName = `${user.uid}-${Date.now()}-${Math.round(Math.random() * 1E9)}.jpeg`;
+      // Ensure the path matches the storage rules exactly
       const storagePath = `tenants/${tenantId}/${pathSubfolder}/${fileName}`;
       const storageRef = ref(storage, storagePath);
 

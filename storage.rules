@@ -4,14 +4,18 @@ rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
     
-    // Aturan untuk semua path di dalam storage bucket
+    // Allow public read access to all files
     match /{allPaths=**} {
-      // Siapa pun dapat membaca file apa pun. Ini membuat semua gambar menjadi publik.
       allow read: if true;
-      
-      // Pengguna mana pun yang sudah masuk (terautentikasi) dapat menulis (mengunggah) file.
-      // Ini adalah aturan yang sederhana dan kuat yang akan menyelesaikan masalah unggahan.
-      allow write: if request.auth != null;
+    }
+
+    // Secure rule for writing:
+    // Allow a user to write to their own tenant's folder.
+    // The client MUST upload to a path like: /tenants/{tenantId}/...
+    match /tenants/{tenantId}/{allPaths=**} {
+      // A user can only write to their own tenant folder.
+      // We get the user's tenant_id from their custom claims.
+      allow write: if request.auth != null && request.auth.token.tenant_id == tenantId;
     }
   }
 }
