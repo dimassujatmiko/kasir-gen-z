@@ -1,7 +1,8 @@
 
 import { NextRequest, NextResponse } from 'next/server';
-import admin from 'firebase-admin';
+import { getAuth } from 'firebase-admin/auth';
 import { getStorage } from 'firebase-admin/storage';
+import { initializeApp, getApps, App, applicationDefault } from 'firebase-admin/app';
 
 export const config = {
   api: {
@@ -9,32 +10,21 @@ export const config = {
   },
 };
 
+// Inisialisasi Firebase Admin SDK yang andal
+let app: App;
+if (!getApps().length) {
+  app = initializeApp({
+    credential: applicationDefault(),
+  });
+} else {
+  app = getApps()[0];
+}
+
+const adminAuth = getAuth(app);
+const adminStorage = getStorage(app).bucket();
+
 export async function POST(req: NextRequest) {
   try {
-    // --- Validasi dan Inisialisasi Firebase Admin yang Aman ---
-    const serviceAccountKey = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
-    const storageBucket = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
-
-    // 1. Periksa apakah environment variables ada SEBELUM digunakan
-    if (!serviceAccountKey) {
-      throw new Error('Kesalahan Kritis Server: Environment variable FIREBASE_SERVICE_ACCOUNT_KEY tidak diatur.');
-    }
-    if (!storageBucket) {
-        throw new Error('Kesalahan Kritis Server: Environment variable NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET tidak diatur.');
-    }
-
-    // 2. Lakukan inisialisasi hanya jika belum ada
-    if (!admin.apps.length) {
-      const serviceAccount = JSON.parse(serviceAccountKey);
-      admin.initializeApp({
-        credential: admin.credential.cert(serviceAccount),
-        storageBucket: storageBucket,
-      });
-    }
-    const adminAuth = admin.auth();
-    const adminStorage = getStorage().bucket();
-    // ----------------------------------------------------------------------
-
     // 3. Verifikasi Token Autentikasi Pengguna
     const authorization = req.headers.get('Authorization');
     if (!authorization?.startsWith('Bearer ')) {
@@ -55,13 +45,18 @@ export async function POST(req: NextRequest) {
     // 5. Proses dan Unggah File
     const fileBuffer = Buffer.from(await file.arrayBuffer());
     const storageFile = adminStorage.file(path);
+    
     await storageFile.save(fileBuffer, {
       metadata: {
         contentType: file.type,
       },
     });
+
+    // Make the file public to get a predictable URL
     await storageFile.makePublic();
-    const downloadURL = storageFile.publicUrl();
+
+    // Construct the public URL manually
+    const downloadURL = `https://storage.googleapis.com/${adminStorage.name}/${path}`;
 
     // 6. Kembalikan URL
     return NextResponse.json({ downloadURL });
@@ -71,6 +66,12 @@ export async function POST(req: NextRequest) {
 
     // Tangani semua galat dengan aman dan kembalikan JSON
     const errorMessage = error.message || 'Terjadi kesalahan tidak diketahui di server.';
-    return NextResponse.json({ message: errorMessage }, { status: 500 });
+    let statusCode = 500;
+
+    if (error.code === 'auth/id-token-expired' || error.code === 'auth/id-token-revoked' || error.code === 'auth/argument-error') {
+      statusCode = 401;
+    }
+
+    return NextResponse.json({ message: errorMessage }, { status: statusCode });
   }
 }
