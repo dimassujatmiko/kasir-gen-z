@@ -40,6 +40,7 @@ import { MenuCategory, Recipe, User as UserType } from "@/lib/types";
 import { useImageUploader } from "@/hooks/use-image-uploader";
 import { Progress } from "@/components/ui/progress";
 import Image from "next/image";
+import { ImageCropDialog } from "@/components/image-crop-dialog";
 
 const addMenuItemSchema = z.object({
   name: z.string().min(1, { message: "Nama item wajib diisi." }),
@@ -48,7 +49,7 @@ const addMenuItemSchema = z.object({
   category: z.string({
     required_error: "Silakan pilih kategori.",
   }),
-  image: z.instanceof(File).optional(),
+  image: z.union([z.instanceof(File), z.instanceof(Blob)]).optional(),
   recipeId: z.string().optional(),
 });
 
@@ -69,6 +70,8 @@ export function AddMenuItemDialog({ open, onOpenChange, categories, recipes, onS
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const { uploadImage, isUploading, uploadProgress } = useImageUploader();
   const [imagePreview, setImagePreview] = React.useState<string | null>(null);
+  const [cropDialogOpen, setCropDialogOpen] = React.useState(false);
+  const [originalImageSrc, setOriginalImageSrc] = React.useState<string | null>(null);
 
   const form = useForm<AddMenuItemFormValues>({
     resolver: zodResolver(addMenuItemSchema),
@@ -96,14 +99,20 @@ export function AddMenuItemDialog({ open, onOpenChange, categories, recipes, onS
   const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
-      form.setValue('image', file);
       const reader = new FileReader();
       reader.onloadend = () => {
-        setImagePreview(reader.result as string);
+        setOriginalImageSrc(reader.result as string);
+        setCropDialogOpen(true);
       };
       reader.readAsDataURL(file);
     }
   };
+
+  const handleCropSave = (croppedBlob: Blob) => {
+    form.setValue('image', croppedBlob);
+    setImagePreview(URL.createObjectURL(croppedBlob));
+  };
+
 
   const onSubmit = async (data: AddMenuItemFormValues) => {
     if (!user) {
@@ -161,6 +170,14 @@ export function AddMenuItemDialog({ open, onOpenChange, categories, recipes, onS
   };
 
   return (
+    <>
+    <ImageCropDialog
+        imageSrc={originalImageSrc}
+        open={cropDialogOpen}
+        onOpenChange={setCropDialogOpen}
+        onSave={handleCropSave}
+        aspectRatio={3 / 2}
+      />
     <Dialog open={open} onOpenChange={(isOpen) => {
         onOpenChange(isOpen);
         if (!isOpen) {
@@ -208,9 +225,9 @@ export function AddMenuItemDialog({ open, onOpenChange, categories, recipes, onS
               <FormControl>
                 <div className="flex items-center gap-4">
                     {imagePreview ? (
-                        <Image src={imagePreview} alt="Pratinjau gambar" width={80} height={80} className="rounded-md object-cover h-20 w-20" />
+                        <Image src={imagePreview} alt="Pratinjau gambar" width={120} height={80} className="rounded-md object-cover h-20 w-30" />
                     ) : (
-                        <div className="h-20 w-20 rounded-md bg-muted flex items-center justify-center">
+                        <div className="h-20 w-32 rounded-md bg-muted flex items-center justify-center">
                             <ImageIcon className="h-8 w-8 text-muted-foreground" />
                         </div>
                     )}
@@ -293,7 +310,6 @@ export function AddMenuItemDialog({ open, onOpenChange, categories, recipes, onS
         </Form>
       </DialogContent>
     </Dialog>
+    </>
   );
 }
-
-    

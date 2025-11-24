@@ -20,6 +20,7 @@ interface ImageCropDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSave: (croppedImageBlob: Blob) => void;
+  aspectRatio?: number; // e.g., 1 for square, 16/9 for landscape
 }
 
 function centerAspectCrop(
@@ -42,7 +43,7 @@ function centerAspectCrop(
   );
 }
 
-export function ImageCropDialog({ imageSrc, open, onOpenChange, onSave }: ImageCropDialogProps) {
+export function ImageCropDialog({ imageSrc, open, onOpenChange, onSave, aspectRatio = 1 }: ImageCropDialogProps) {
   const [crop, setCrop] = useState<Crop>();
   const [completedCrop, setCompletedCrop] = useState<Crop>();
   const imgRef = useRef<HTMLImageElement>(null);
@@ -51,7 +52,7 @@ export function ImageCropDialog({ imageSrc, open, onOpenChange, onSave }: ImageC
 
   function onImageLoad(e: React.SyntheticEvent<HTMLImageElement>) {
     const { width, height } = e.currentTarget;
-    setCrop(centerAspectCrop(width, height, 1 / 1));
+    setCrop(centerAspectCrop(width, height, aspectRatio));
   }
   
   async function handleSaveCrop() {
@@ -113,11 +114,11 @@ export function ImageCropDialog({ imageSrc, open, onOpenChange, onSave }: ImageC
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md flex flex-col max-h-[90vh]">
+      <DialogContent className="sm:max-w-xl flex flex-col max-h-[90vh]">
         <DialogHeader>
-          <DialogTitle>Pangkas Gambar Profil</DialogTitle>
+          <DialogTitle>Pangkas Gambar</DialogTitle>
           <DialogDescription>
-            Sesuaikan area gambar yang ingin Anda gunakan sebagai foto profil.
+            Sesuaikan area gambar yang ingin Anda gunakan.
           </DialogDescription>
         </DialogHeader>
         <div className="flex-grow flex justify-center items-center min-h-0 overflow-auto p-4">
@@ -126,8 +127,8 @@ export function ImageCropDialog({ imageSrc, open, onOpenChange, onSave }: ImageC
                     crop={crop}
                     onChange={(_, percentCrop) => setCrop(percentCrop)}
                     onComplete={(c) => setCompletedCrop(c)}
-                    aspect={1}
-                    circularCrop
+                    aspect={aspectRatio}
+                    circularCrop={aspectRatio === 1}
                     minWidth={100}
                 >
                     <img

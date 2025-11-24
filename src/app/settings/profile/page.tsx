@@ -240,6 +240,7 @@ export default function ProfilePage() {
         open={cropDialogOpen}
         onOpenChange={setCropDialogOpen}
         onSave={handleCropSave}
+        aspectRatio={1}
       />
       <div className="space-y-6">
           <div>

@@ -40,6 +40,7 @@ import { useImageUploader } from "@/hooks/use-image-uploader";
 import { Progress } from "@/components/ui/progress";
 import Image from "next/image";
 import { ImageIcon } from "lucide-react";
+import { ImageCropDialog } from "@/components/image-crop-dialog";
 
 const editMenuItemSchema = z.object({
   name: z.string().min(1, { message: "Nama item wajib diisi." }),
@@ -48,7 +49,7 @@ const editMenuItemSchema = z.object({
   category: z.string({
     required_error: "Silakan pilih kategori.",
   }),
-  image: z.instanceof(File).optional(),
+  image: z.union([z.instanceof(File), z.instanceof(Blob)]).optional(),
   recipeId: z.string().optional(),
 });
 
@@ -70,6 +71,8 @@ export function EditMenuItemDialog({ menuItem, open, onOpenChange, categories, r
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const { uploadImage, isUploading, uploadProgress } = useImageUploader();
   const [imagePreview, setImagePreview] = React.useState<string | null>(null);
+  const [cropDialogOpen, setCropDialogOpen] = React.useState(false);
+  const [originalImageSrc, setOriginalImageSrc] = React.useState<string | null>(null);
 
   const form = useForm<EditMenuItemFormValues>({
     resolver: zodResolver(editMenuItemSchema),
@@ -103,13 +106,18 @@ export function EditMenuItemDialog({ menuItem, open, onOpenChange, categories, r
   const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
-      form.setValue('image', file);
       const reader = new FileReader();
       reader.onloadend = () => {
-        setImagePreview(reader.result as string);
+        setOriginalImageSrc(reader.result as string);
+        setCropDialogOpen(true);
       };
       reader.readAsDataURL(file);
     }
+  };
+
+  const handleCropSave = (croppedBlob: Blob) => {
+    form.setValue('image', croppedBlob);
+    setImagePreview(URL.createObjectURL(croppedBlob));
   };
 
   const onSubmit = async (data: EditMenuItemFormValues) => {
@@ -159,133 +167,140 @@ export function EditMenuItemDialog({ menuItem, open, onOpenChange, categories, r
   if (!menuItem) return null;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Ubah Item Menu: {menuItem.name}</DialogTitle>
-          <DialogDescription>
-            Perbarui detail untuk item menu ini.
-          </DialogDescription>
-        </DialogHeader>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
-            <FormField
-              control={form.control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Nama</FormLabel>
-                  <FormControl>
-                    <Input placeholder="cth. Iced Latte" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="description"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Deskripsi</FormLabel>
-                  <FormControl>
-                    <Textarea placeholder="Deskripsikan item menu" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormItem>
-              <FormLabel>Gambar Item</FormLabel>
-              <FormControl>
-                <div className="flex items-center gap-4">
-                    {imagePreview ? (
-                        <Image src={imagePreview} alt="Pratinjau gambar" width={80} height={80} className="rounded-md object-cover h-20 w-20" />
-                    ) : (
-                        <div className="h-20 w-20 rounded-md bg-muted flex items-center justify-center">
-                            <ImageIcon className="h-8 w-8 text-muted-foreground" />
-                        </div>
-                    )}
-                    <Input type="file" accept="image/*" onChange={handleImageChange} className="flex-1" />
-                </div>
-              </FormControl>
-              {isUploading && <Progress value={uploadProgress} className="mt-2" />}
-              <FormMessage />
-            </FormItem>
-             <FormField
-              control={form.control}
-              name="price"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Harga</FormLabel>
-                  <FormControl>
-                    <Input type="number" placeholder="cth. 25000" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="category"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Kategori</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value} disabled={categories.length === 0}>
+    <>
+      <ImageCropDialog
+        imageSrc={originalImageSrc}
+        open={cropDialogOpen}
+        onOpenChange={setCropDialogOpen}
+        onSave={handleCropSave}
+        aspectRatio={3 / 2}
+      />
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Ubah Item Menu: {menuItem.name}</DialogTitle>
+            <DialogDescription>
+              Perbarui detail untuk item menu ini.
+            </DialogDescription>
+          </DialogHeader>
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
+              <FormField
+                control={form.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Nama</FormLabel>
                     <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder={categories.length === 0 ? "Harap tambahkan kategori dulu" : "Pilih kategori"} />
-                      </SelectTrigger>
+                      <Input placeholder="cth. Iced Latte" {...field} />
                     </FormControl>
-                    <SelectContent>
-                      {categories.map((cat) => (
-                        <SelectItem key={cat.id} value={cat.name}>
-                          {cat.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="recipeId"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Resep (opsional)</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value} disabled={recipes.length === 0}>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="description"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Deskripsi</FormLabel>
                     <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Pilih resep (opsional)" />
-                      </SelectTrigger>
+                      <Textarea placeholder="Deskripsikan item menu" {...field} />
                     </FormControl>
-                    <SelectContent>
-                      <SelectItem value="none">Tanpa Resep (jangan lacak stok)</SelectItem>
-                      {recipes.map((recipe) => (
-                        <SelectItem key={recipe.id} value={recipe.id}>
-                          {recipe.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormItem>
+                <FormLabel>Gambar Item</FormLabel>
+                <FormControl>
+                  <div className="flex items-center gap-4">
+                      {imagePreview ? (
+                          <Image src={imagePreview} alt="Pratinjau gambar" width={120} height={80} className="rounded-md object-cover h-20 w-30" />
+                      ) : (
+                          <div className="h-20 w-32 rounded-md bg-muted flex items-center justify-center">
+                              <ImageIcon className="h-8 w-8 text-muted-foreground" />
+                          </div>
+                      )}
+                      <Input type="file" accept="image/*" onChange={handleImageChange} className="flex-1" />
+                  </div>
+                </FormControl>
+                {isUploading && <Progress value={uploadProgress} className="mt-2" />}
+                <FormMessage />
+              </FormItem>
+              <FormField
+                control={form.control}
+                name="price"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Harga</FormLabel>
+                    <FormControl>
+                      <Input type="number" placeholder="cth. 25000" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="category"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Kategori</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value} disabled={categories.length === 0}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder={categories.length === 0 ? "Harap tambahkan kategori dulu" : "Pilih kategori"} />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {categories.map((cat) => (
+                          <SelectItem key={cat.id} value={cat.name}>
+                            {cat.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="recipeId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Resep (opsional)</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value} disabled={recipes.length === 0}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Pilih resep (opsional)" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="none">Tanpa Resep (jangan lacak stok)</SelectItem>
+                        {recipes.map((recipe) => (
+                          <SelectItem key={recipe.id} value={recipe.id}>
+                            {recipe.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
-             <DialogFooter className="pt-8">
-                <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Batal</Button>
-                <Button type="submit" disabled={isSubmitting || isUploading}>
-                    {isSubmitting ? "Menyimpan..." : "Simpan Perubahan"}
-                </Button>
-            </DialogFooter>
-          </form>
-        </Form>
-      </DialogContent>
-    </Dialog>
+              <DialogFooter className="pt-8">
+                  <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Batal</Button>
+                  <Button type="submit" disabled={isSubmitting || isUploading}>
+                      {isSubmitting ? "Menyimpan..." : "Simpan Perubahan"}
+                  </Button>
+              </DialogFooter>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
-
-    
