@@ -9,8 +9,8 @@ import { FirebaseClientProvider } from '@/firebase';
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 
 export const metadata: Metadata = {
-  title: 'MultyTenant',
-  description: 'Aplikasi manajemen coffee shop multi-cabang.',
+  title: 'Kasir Gen Z',
+  description: 'Aplikasi kasir dan manajemen bisnis untuk Gen Z.',
 };
 
 export default function RootLayout({
