@@ -53,7 +53,8 @@ export async function POST(req: NextRequest) {
          if (error.code === 'auth/user-not-found') {
             // Jika pengguna tidak ditemukan di Auth, coba hapus dari Firestore saja
             try {
-                const { uid } = await req.json();
+                const body = await req.json().catch(() => ({})); // Avoid re-parsing error
+                const { uid } = body;
                 if (uid) {
                     await adminDb.collection('users').doc(uid).delete();
                     return NextResponse.json({ success: true, message: "Pengguna (hanya data Firestore) berhasil dihapus." });
