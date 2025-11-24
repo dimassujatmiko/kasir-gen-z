@@ -44,6 +44,12 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ message: "Parameter tidak lengkap (email, role, branchIds)." }, { status: 400 });
         }
 
+        // Check if user with this email already exists in the tenant
+        const existingUserQuery = await adminDb.collection('users').where('email', '==', email).where('tenant_id', '==', tenantId).limit(1).get();
+        if(!existingUserQuery.empty) {
+            return NextResponse.json({ message: `Pengguna dengan email ${email} sudah ada di bisnis ini.` }, { status: 409 });
+        }
+
         // Placeholder document for invited user
         const newUserDoc: Partial<UserData> = {
             email: email,
@@ -51,14 +57,12 @@ export async function POST(req: NextRequest) {
             tenant_id: tenantId,
             branch_ids: branchIds,
             status: 'invited',
+            invitedAt: serverTimestamp(),
         };
 
-        const newDocRef = await adminDb.collection("users").add({
-            ...newUserDoc,
-            invitedAt: serverTimestamp(),
-        });
+        await adminDb.collection("users").add(newUserDoc);
         
-        return NextResponse.json({ success: true, message: `Undangan telah dikirim ke ${email}.` });
+        return NextResponse.json({ success: true, message: `Undangan telah dikirim ke ${email}. Pengguna dapat masuk dengan email ini untuk mengaktifkan akun.` });
 
     } catch (error: any) {
         console.error("Error inviting user:", error);

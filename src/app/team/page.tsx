@@ -2,7 +2,7 @@
 "use client";
 
 import React from "react";
-import { MoreHorizontal, Edit, Trash2, KeyRound } from "lucide-react";
+import { MoreHorizontal, Edit, Trash2, PlusCircle } from "lucide-react";
 import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -37,8 +37,7 @@ import { useFirestore, useUser } from "@/firebase";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { useBranch } from "@/hooks/use-branch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { InviteCodesTab } from "@/components/invite-codes-tab";
+import { InviteUserDialog } from "@/components/invite-user-dialog";
 
 const roleVariant: Record<UserRole, "default" | "secondary" | "outline" | "destructive"> = {
     owner: "default",
@@ -58,6 +57,7 @@ export default function TeamPage() {
   const db = useFirestore();
   const { availableBranches } = useBranch();
   const [isEditDialogOpen, setEditDialogOpen] = React.useState(false);
+  const [isInviteDialogOpen, setInviteDialogOpen] = React.useState(false);
   const [selectedUser, setSelectedUser] = React.useState<User | null>(null);
   const [users, setUsers] = React.useState<User[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
@@ -77,7 +77,6 @@ export default function TeamPage() {
         return;
     };
     
-    // Fetch tenantId from the user's own document
     const userDocRef = doc(db, "users", user.uid);
     getDoc(userDocRef).then(docSnap => {
         if(docSnap.exists()){
@@ -126,8 +125,7 @@ export default function TeamPage() {
   }
 
   const handleUpdateUser = (updatedUser: User) => {
-    // This will be handled by the onSnapshot listener, but we can do it optimistically too
-    // setUsers(prevUsers => prevUsers.map(u => u.id === updatedUser.id ? updatedUser : u));
+    // onSnapshot will handle this
   }
 
   const handleDelete = async () => {
@@ -135,7 +133,7 @@ export default function TeamPage() {
 
     try {
         const idToken = await user.getIdToken(true);
-        const response = await fetch('/api/admin/delete-user', {
+        const response = await fetch('/api/delete-user', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -186,124 +184,123 @@ export default function TeamPage() {
         onOpenChange={setEditDialogOpen}
         onUserUpdate={handleUpdateUser}
       />
+      <InviteUserDialog
+        open={isInviteDialogOpen}
+        onOpenChange={setInviteDialogOpen}
+      />
       <div className="space-y-8">
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-3xl font-bold tracking-tight font-headline">Manajemen Tim</h1>
             <p className="text-muted-foreground">
-              Kelola anggota tim Anda, peran, dan kode undangan.
+              Undang dan kelola anggota tim untuk semua cabang Anda.
             </p>
           </div>
         </div>
         
-        <Tabs defaultValue="members">
-            <TabsList>
-                <TabsTrigger value="members">Anggota Tim</TabsTrigger>
-                <TabsTrigger value="invites">Kode Undangan</TabsTrigger>
-            </TabsList>
-            <TabsContent value="members" className="mt-6">
-                <Card>
-                    <CardHeader>
-                        <div className="flex items-center justify-between">
+        <Card>
+            <CardHeader>
+                <div className="flex items-center justify-between">
+                    <div>
+                        <CardTitle className="font-headline text-2xl">Daftar Anggota Tim</CardTitle>
+                        <CardDescription>
+                        Pengguna berikut memiliki akses ke bisnis Anda.
+                        </CardDescription>
+                    </div>
+                    {user?.role === 'owner' && (
+                        <Button onClick={() => setInviteDialogOpen(true)}>
+                            <PlusCircle className="mr-2 h-4 w-4" />
+                            Undang Pengguna
+                        </Button>
+                    )}
+                </div>
+            </CardHeader>
+            <CardContent>
+                <Table>
+                <TableHeader>
+                    <TableRow>
+                    <TableHead>Anggota</TableHead>
+                    <TableHead>Peran</TableHead>
+                    <TableHead>Akses Cabang</TableHead>
+                    <TableHead>
+                        <span className="sr-only">Aksi</span>
+                    </TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {isLoading ? (
+                        <TableRow>
+                            <TableCell colSpan={4} className="h-24 text-center">
+                                Memuat data tim...
+                            </TableCell>
+                        </TableRow>
+                    ) : users.map((u) => (
+                    <TableRow key={u.id}>
+                        <TableCell className="font-medium">
+                        <div className="flex items-center gap-3">
+                            <Image
+                                src={u.avatarUrl || `https://picsum.photos/seed/${u.id}/40/40`}
+                                alt={u.name}
+                                width={40}
+                                height={40}
+                                className="rounded-full"
+                                data-ai-hint="person portrait"
+                            />
                             <div>
-                                <CardTitle className="font-headline text-2xl">Daftar Anggota Tim</CardTitle>
-                                <CardDescription>
-                                Pengguna berikut memiliki akses ke bisnis Anda.
-                                </CardDescription>
+                                <p className="font-medium">{u.name}</p>
+                                <p className="text-sm text-muted-foreground">{u.email}</p>
                             </div>
                         </div>
-                    </CardHeader>
-                    <CardContent>
-                        <Table>
-                        <TableHeader>
-                            <TableRow>
-                            <TableHead>Anggota</TableHead>
-                            <TableHead>Peran</TableHead>
-                            <TableHead>Akses Cabang</TableHead>
-                            <TableHead>
-                                <span className="sr-only">Aksi</span>
-                            </TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {isLoading ? (
-                                <TableRow>
-                                    <TableCell colSpan={4} className="h-24 text-center">
-                                        Memuat data tim...
-                                    </TableCell>
-                                </TableRow>
-                            ) : users.map((u) => (
-                            <TableRow key={u.id}>
-                                <TableCell className="font-medium">
-                                <div className="flex items-center gap-3">
-                                    <Image
-                                        src={u.avatarUrl || `https://picsum.photos/seed/${u.id}/40/40`}
-                                        alt={u.name}
-                                        width={40}
-                                        height={40}
-                                        className="rounded-full"
-                                        data-ai-hint="person portrait"
-                                    />
-                                    <div>
-                                        <p className="font-medium">{u.name}</p>
-                                        <p className="text-sm text-muted-foreground">{u.email}</p>
-                                    </div>
-                                </div>
-                                </TableCell>
-                                <TableCell>
-                                <Badge variant={roleVariant[u.role]} className="capitalize">{u.role}</Badge>
-                                </TableCell>
-                                <TableCell>
-                                    <div className="flex flex-wrap gap-1">
-                                        {u.branch_ids.map(id => <Badge key={id} variant="outline">{getBranchName(id)}</Badge>)}
-                                    </div>
-                                </TableCell>
-                                <TableCell className="text-right">
-                                <DropdownMenu>
-                                    <DropdownMenuTrigger asChild>
-                                    <Button aria-haspopup="true" size="icon" variant="ghost" disabled={u.role === 'owner'}>
-                                        <MoreHorizontal className="h-4 w-4" />
-                                        <span className="sr-only">Buka menu</span>
-                                    </Button>
-                                    </DropdownMenuTrigger>
-                                    <DropdownMenuContent align="end">
-                                    <DropdownMenuLabel>Aksi</DropdownMenuLabel>
-                                    <DropdownMenuItem onSelect={() => handleEditClick(u)}>
-                                        <Edit className="mr-2 h-4 w-4" /> Ubah Pengguna
-                                    </DropdownMenuItem>
-                                    <DropdownMenuSeparator />
-                                    <DropdownMenuItem 
-                                        className="text-destructive focus:text-destructive"
-                                        onSelect={() => {
-                                        setDeleteTarget(u);
-                                        }}
-                                    >
-                                        <Trash2 className="mr-2 h-4 w-4" />
-                                        <span>Hapus</span>
-                                    </DropdownMenuItem>
-                                    </DropdownMenuContent>
-                                </DropdownMenu>
-                                </TableCell>
-                            </TableRow>
-                            ))}
-                            {!isLoading && users.length === 0 && (
-                                <TableRow>
-                                    <TableCell colSpan={4} className="text-center h-24">
-                                        Tidak ada anggota tim yang ditemukan.
-                                    </TableCell>
-                                </TableRow>
-                            )}
-                        </TableBody>
-                        </Table>
-                    </CardContent>
-                    </Card>
-            </TabsContent>
-            <TabsContent value="invites" className="mt-6">
-                <InviteCodesTab />
-            </TabsContent>
-        </Tabs>
-
+                        </TableCell>
+                        <TableCell>
+                        <Badge variant={roleVariant[u.role]} className="capitalize">{u.role}</Badge>
+                        </TableCell>
+                        <TableCell>
+                            <div className="flex flex-wrap gap-1">
+                                {u.branch_ids.map(id => <Badge key={id} variant="outline">{getBranchName(id)}</Badge>)}
+                            </div>
+                        </TableCell>
+                        <TableCell className="text-right">
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                            <Button aria-haspopup="true" size="icon" variant="ghost" disabled={u.role === 'owner'}>
+                                <MoreHorizontal className="h-4 w-4" />
+                                <span className="sr-only">Buka menu</span>
+                            </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                            <DropdownMenuLabel>Aksi</DropdownMenuLabel>
+                            <DropdownMenuItem onSelect={() => handleEditClick(u)}>
+                                <Edit className="mr-2 h-4 w-4" /> Ubah Pengguna
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem 
+                                className="text-destructive focus:text-destructive"
+                                onSelect={() => {
+                                  setDeleteTarget(u);
+                                }}
+                            >
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                <span>Hapus</span>
+                            </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                        </TableCell>
+                    </TableRow>
+                    ))}
+                    {!isLoading && users.length === 0 && (
+                        <TableRow>
+                            <TableCell colSpan={4} className="text-center h-24">
+                                Tidak ada anggota tim yang ditemukan.
+                            </TableCell>
+                        </TableRow>
+                    )}
+                </TableBody>
+                </Table>
+            </CardContent>
+            </Card>
       </div>
     </>
   );
 }
+
