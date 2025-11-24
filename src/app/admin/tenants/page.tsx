@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/table";
 import { useFirestore, useUser } from "@/firebase";
 import { collection, onSnapshot, doc, updateDoc } from "firebase/firestore";
-import type { User, SubscriptionStatus } from "@/lib/types";
+import type { User, SubscriptionStatus, Tenant as TenantType } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -31,14 +31,16 @@ import {
     DropdownMenuSub,
     DropdownMenuSubTrigger,
     DropdownMenuSubContent,
-    DropdownMenuPortal
+    DropdownMenuPortal,
+    DropdownMenuSeparator
 } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { cn } from "@/lib/utils";
 
-interface Tenant {
+
+interface Tenant extends TenantType {
     id: string;
-    name: string;
-    ownerId: string;
     createdAt: { toDate: () => Date };
 }
 
@@ -57,6 +59,9 @@ export default function AdminTenantsPage() {
     const [isLoading, setIsLoading] = useState(true);
     const db = useFirestore();
     const { toast } = useToast();
+    const { user: superAdminUser } = useUser();
+
+    const [disableTarget, setDisableTarget] = useState<TenantWithDetails | null>(null);
 
     useEffect(() => {
         if (!db) return;
@@ -119,8 +124,52 @@ export default function AdminTenantsPage() {
             });
         }
     };
+    
+    const handleDisableTenant = async () => {
+        if (!disableTarget || !superAdminUser) return;
+
+        try {
+            const idToken = await superAdminUser.getIdToken(true);
+            const response = await fetch('/api/admin/disable-tenant', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${idToken}`,
+                },
+                body: JSON.stringify({ tenantId: disableTarget.id }),
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.message || "Gagal menonaktifkan tenant.");
+            }
+
+            toast({
+                title: "Tenant Dinonaktifkan",
+                description: `Tenant ${disableTarget.name} dan semua penggunanya telah dinonaktifkan.`,
+            });
+
+        } catch (error: any) {
+            toast({
+                variant: "destructive",
+                title: "Gagal Menonaktifkan",
+                description: error.message,
+            });
+        } finally {
+            setDisableTarget(null);
+        }
+    };
   
   return (
+    <>
+    <ConfirmationDialog
+        open={!!disableTarget}
+        onOpenChange={(open) => !open && setDisableTarget(null)}
+        onConfirm={handleDisableTenant}
+        title={`Nonaktifkan Tenant "${disableTarget?.name}"?`}
+        description={`Tindakan ini akan menonaktifkan SEMUA pengguna yang terkait dengan tenant ini, mencegah mereka untuk masuk. Anda dapat mengubah status langganan menjadi 'aktif' nanti untuk mengaktifkannya kembali.`}
+    />
     <div className="space-y-8">
       <div>
         <h1 className="text-3xl font-bold tracking-tight font-headline">
@@ -158,8 +207,13 @@ export default function AdminTenantsPage() {
                     </TableRow>
                 ) : tenantsWithDetails.length > 0 ? (
                     tenantsWithDetails.map(tenant => (
-                        <TableRow key={tenant.id}>
-                            <TableCell className="font-medium">{tenant.name}</TableCell>
+                        <TableRow key={tenant.id} className={cn(tenant.status === 'disabled' && 'bg-muted/50')}>
+                            <TableCell className="font-medium">
+                                <div className="flex items-center gap-2">
+                                    <span>{tenant.name}</span>
+                                    {tenant.status === 'disabled' && <Badge variant="destructive">Disabled</Badge>}
+                                </div>
+                            </TableCell>
                             <TableCell>
                                 {tenant.owner ? (
                                     <div>
@@ -194,14 +248,21 @@ export default function AdminTenantsPage() {
                                                 <span>Ubah Status Langganan</span>
                                             </DropdownMenuSubTrigger>
                                             <DropdownMenuPortal>
-                                                <DropdownMenuSubContent>
+                                                <DropdownMenuSubContent sideOffset={2} alignOffset={-5}>
                                                     <DropdownMenuItem onSelect={() => handleStatusChange(tenant.owner?.id, 'trial')}>Trial</DropdownMenuItem>
                                                     <DropdownMenuItem onSelect={() => handleStatusChange(tenant.owner?.id, 'active')}>Active</DropdownMenuItem>
                                                     <DropdownMenuItem onSelect={() => handleStatusChange(tenant.owner?.id, 'expired')}>Expired</DropdownMenuItem>
                                                 </DropdownMenuSubContent>
                                             </DropdownMenuPortal>
                                         </DropdownMenuSub>
-                                        <DropdownMenuItem disabled>Nonaktifkan Tenant</DropdownMenuItem>
+                                        <DropdownMenuSeparator/>
+                                        <DropdownMenuItem 
+                                            className="text-destructive focus:text-destructive"
+                                            onSelect={() => setDisableTarget(tenant)}
+                                            disabled={tenant.status === 'disabled'}
+                                        >
+                                            Nonaktifkan Tenant
+                                        </DropdownMenuItem>
                                         <DropdownMenuItem disabled>Lihat Detail</DropdownMenuItem>
                                     </DropdownMenuContent>
                                 </DropdownMenu>
@@ -220,5 +281,6 @@ export default function AdminTenantsPage() {
         </CardContent>
       </Card>
     </div>
+    </>
   );
 }

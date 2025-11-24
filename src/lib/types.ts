@@ -10,6 +10,13 @@ export type UserRole = 'superadmin' | 'owner' | 'admin' | 'hr' | 'kasir' | 'bari
 export type SubscriptionStatus = 'trial' | 'active' | 'expired';
 export type UserStatus = 'invited' | 'active';
 
+export interface Tenant {
+    id: string;
+    name: string;
+    ownerId: string;
+    status?: 'active' | 'disabled';
+}
+
 // A "tenant" is a single business entity (e.g., a specific coffeeshop brand) that subscribes to your application.
 export interface UserData {
   id: string;
