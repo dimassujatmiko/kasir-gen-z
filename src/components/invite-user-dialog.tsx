@@ -76,7 +76,7 @@ export function InviteUserDialog({ open, onOpenChange }: InviteUserDialogProps) 
     setIsSubmitting(true);
     
     try {
-        const idToken = await currentUser.getIdToken(true);
+        const idToken = await currentUser.getIdToken(true); // Force refresh token
         const response = await fetch('/api/invite-user', {
             method: 'POST',
             headers: {
@@ -96,7 +96,7 @@ export function InviteUserDialog({ open, onOpenChange }: InviteUserDialogProps) 
             onOpenChange(false);
             form.reset();
         } else {
-            throw new Error(result.message);
+            throw new Error(result.message || "Gagal mengundang pengguna.");
         }
     } catch (error: any) {
         console.error("Error inviting user: ", error);

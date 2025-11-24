@@ -141,7 +141,7 @@ export default function TeamPage() {
     if (!deleteTarget || !user) return;
 
     try {
-        const idToken = await user.getIdToken(true);
+        const idToken = await user.getIdToken(true); // Force refresh token
         const response = await fetch('/api/delete-user', {
             method: 'POST',
             headers: {
@@ -159,7 +159,7 @@ export default function TeamPage() {
                 description: result.message,
             });
         } else {
-            throw new Error(result.message);
+            throw new Error(result.message || "Gagal menghapus pengguna.");
         }
     } catch (error: any) {
       console.error("Error deleting user: ", error);

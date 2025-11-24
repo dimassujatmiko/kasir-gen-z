@@ -130,7 +130,7 @@ export default function AdminTenantsPage() {
         if (!disableTarget || !superAdminUser) return;
 
         try {
-            const idToken = await superAdminUser.getIdToken(true);
+            const idToken = await superAdminUser.getIdToken(true); // Force refresh token
             const response = await fetch('/api/admin/disable-tenant', {
                 method: 'POST',
                 headers: {

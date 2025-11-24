@@ -26,9 +26,9 @@ const getInitials = (name: string | null | undefined) => {
   if (!name) return "";
   const names = name.split(" ");
   if (names.length > 1) {
-    return names[0][0] + names[names.length - 1][0];
+    return (names[0][0] + names[names.length - 1][0]).toUpperCase();
   }
-  return name.substring(0, 2);
+  return name.substring(0, 2).toUpperCase();
 };
 
 export default function AdminUsersPage() {
@@ -61,7 +61,7 @@ export default function AdminUsersPage() {
         if (!deleteTarget || !superAdminUser) return;
         
         try {
-            const idToken = await superAdminUser.getIdToken(true);
+            const idToken = await superAdminUser.getIdToken(true); // Force refresh token
             const response = await fetch('/api/admin/delete-user', {
                 method: 'POST',
                 headers: {

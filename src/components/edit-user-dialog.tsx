@@ -79,7 +79,7 @@ export function EditUserDialog({ userToEdit, open, onOpenChange, onUserUpdate }:
     setIsSubmitting(true);
 
     try {
-      const idToken = await currentUser.getIdToken(true);
+      const idToken = await currentUser.getIdToken(true); // Force refresh token
       const response = await fetch('/api/edit-user', {
         method: 'POST',
         headers: {
@@ -111,7 +111,7 @@ export function EditUserDialog({ userToEdit, open, onOpenChange, onUserUpdate }:
         toast({
             variant: "destructive",
             title: "Gagal Memperbarui",
-            description: error.message,
+            description: error.message || "Terjadi kesalahan.",
         });
     } finally {
         setIsSubmitting(false);
