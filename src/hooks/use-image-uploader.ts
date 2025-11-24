@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import { useToast } from './use-toast';
 import { useUser } from '@/firebase';
+import { getStorage, ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 
 const MAX_FILE_SIZE_MB = 1;
 
@@ -78,75 +79,70 @@ export function useImageUploader() {
   };
 
   const uploadImage = async (file: File | Blob, pathPrefix: string): Promise<string> => {
-    if (!user) {
-      toast({
-        variant: 'destructive',
-        title: 'Gagal Mengunggah',
-        description: 'Autentikasi tidak ditemukan. Silakan muat ulang halaman.',
-      });
-      throw new Error('Pengguna tidak terautentikasi.');
-    }
-    
-    setIsUploading(true);
-    setUploadProgress(10); // Initial progress
-
-    try {
-        const compressedBlob = await compressImage(file);
-        setUploadProgress(30);
-
-        const formData = new FormData();
-        const fileName = `${Date.now()}.jpeg`;
-        const fullPath = `${pathPrefix}/${fileName}`;
-
-        formData.append('file', compressedBlob, fileName);
-        formData.append('path', fullPath);
-
-        const idToken = await user.getIdToken(true);
-        setUploadProgress(50);
-
-        const response = await fetch('/api/upload-image', {
-            method: 'POST',
-            headers: {
-                'Authorization': `Bearer ${idToken}`,
-            },
-            body: formData,
-        });
-
-        setUploadProgress(80);
-
-        const result = await response.json();
-
-        if (!response.ok) {
-            // Sekarang kita akan melempar galat dengan pesan dari server, apa pun itu.
-            // Tidak ada lagi pesan galat umum di sisi klien.
-            throw new Error(result.message || 'Gagal mengunggah gambar. Tidak ada pesan dari server.');
+    return new Promise(async (resolve, reject) => {
+        if (!user) {
+            const error = new Error('Pengguna tidak terautentikasi.');
+            toast({
+                variant: 'destructive',
+                title: 'Gagal Mengunggah',
+                description: error.message,
+            });
+            return reject(error);
         }
 
-        setUploadProgress(100);
-        
-        toast({
-            title: 'Unggah Berhasil',
-            description: 'Gambar telah berhasil diunggah.',
-        });
-
-        return result.downloadURL;
-
-    } catch (error: any) {
-        // Tangkap galat, tampilkan di toast, lalu lempar kembali
-        // agar komponen pemanggil tahu bahwa terjadi kegagalan.
-        console.error('Error during image upload:', error);
-        toast({
-            variant: 'destructive',
-            title: 'Gagal Mengunggah Gambar',
-            // Tampilkan pesan galat yang sebenarnya di toast
-            description: error.message || 'Terjadi kesalahan yang tidak diketahui.',
-        });
-        throw error;
-    } finally {
-        setIsUploading(false);
+        setIsUploading(true);
         setUploadProgress(0);
-    }
+
+        try {
+            const storage = getStorage();
+            const compressedBlob = await compressImage(file);
+            
+            const fileName = `${Date.now()}-${Math.round(Math.random() * 1E9)}.jpeg`;
+            const storagePath = `${pathPrefix}/${fileName}`;
+            const storageRef = ref(storage, storagePath);
+
+            const uploadTask = uploadBytesResumable(storageRef, compressedBlob);
+
+            uploadTask.on('state_changed',
+                (snapshot) => {
+                    const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+                    setUploadProgress(progress);
+                },
+                (error) => {
+                    console.error("Error during firebase storage upload: ", error);
+                     toast({
+                        variant: 'destructive',
+                        title: 'Gagal Mengunggah Gambar',
+                        description: error.message,
+                    });
+                    setIsUploading(false);
+                    reject(error);
+                },
+                async () => {
+                    const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
+                    setUploadProgress(100);
+                    setIsUploading(false);
+                     toast({
+                        title: 'Unggah Berhasil',
+                        description: 'Gambar telah berhasil diunggah.',
+                    });
+                    resolve(downloadURL);
+                }
+            );
+
+        } catch (error: any) {
+            console.error('Error in uploadImage function:', error);
+            toast({
+                variant: 'destructive',
+                title: 'Gagal Memproses Gambar',
+                description: error.message || 'Terjadi kesalahan yang tidak diketahui.',
+            });
+            setIsUploading(false);
+            reject(error);
+        }
+    });
   };
+
 
   return { uploadImage, isUploading, uploadProgress };
 }
