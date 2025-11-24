@@ -63,7 +63,7 @@ export async function POST(req: NextRequest) {
             }
         }
         if (error.code === 'auth/id-token-expired' || error.code === 'auth/id-token-revoked' || error.code === 'auth/argument-error') {
-            return NextResponse.json({ message: "Token ID tidak valid atau telah kedaluwarsa." }, { status: 401 });
+            return NextResponse.json({ message: "Token ID tidak valid atau telah kedaluwarsa. Silakan muat ulang halaman." }, { status: 401 });
         }
         return NextResponse.json({ message: error.message || "Terjadi kesalahan yang tidak diketahui." }, { status: 500 });
     }
