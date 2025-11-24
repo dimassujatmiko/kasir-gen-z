@@ -112,6 +112,7 @@ export default function SignupPage() {
           name: data.businessName,
           ownerId: firebaseUser.uid,
           createdAt: serverTimestamp(),
+          menuVersion: 1, // Initialize menu version
         };
 
         const newBranchDoc: Omit<Branch, 'id'> = {
@@ -290,3 +291,5 @@ export default function SignupPage() {
     </main>
   );
 }
+
+    

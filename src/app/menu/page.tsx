@@ -26,7 +26,7 @@ import { AddMenuItemDialog } from "@/app/add-menu-item-dialog";
 import { formatCurrency } from "@/lib/utils";
 import { ManageCategoriesDialog } from "@/app/manage-categories-dialog";
 import { MenuItem, MenuCategory, Recipe, UserData } from "@/lib/types";
-import { collection, query, where, getDocs, doc, deleteDoc, getDoc } from "firebase/firestore";
+import { collection, query, where, getDocs, doc, deleteDoc, getDoc, updateDoc, increment } from "firebase/firestore";
 import { useFirestore, useUser } from "@/firebase";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
@@ -51,14 +51,19 @@ export default function MenuPage() {
   const [selectedCategory, setSelectedCategory] = React.useState<string | null>(null);
   const [tenantId, setTenantId] = React.useState<string | null>(null);
 
-  const invalidateCache = () => {
-    if (tenantId) {
-      localStorage.removeItem(`menuItems_${tenantId}`);
-      localStorage.removeItem(`menuCategories_${tenantId}`);
+  const invalidateCache = async (tenantId: string) => {
+    try {
+      const tenantRef = doc(db, 'tenants', tenantId);
+      await updateDoc(tenantRef, {
+        menuVersion: increment(1)
+      });
+      console.log('Menu version incremented.');
       toast({
         title: "Cache Dihapus",
-        description: "Data menu akan dimuat ulang pada kunjungan berikutnya.",
+        description: "Data menu akan dimuat ulang pada perangkat kasir.",
       });
+    } catch (error) {
+      console.error("Failed to increment menu version:", error);
     }
   };
 
@@ -118,14 +123,14 @@ export default function MenuPage() {
   }, [menuItems, selectedCategory]);
 
   const handleDelete = async () => {
-    if (!deleteTarget) return;
+    if (!deleteTarget || !tenantId) return;
     try {
       await deleteDoc(doc(db, "menuItems", deleteTarget.id));
+      await invalidateCache(tenantId);
       toast({
         title: "Item Menu Dihapus",
         description: `"${deleteTarget.name}" telah berhasil dihapus dari menu.`,
       });
-      invalidateCache();
       fetchData(); // Refetch data
     } catch (error) {
       console.error("Error deleting menu item: ", error);
@@ -140,7 +145,6 @@ export default function MenuPage() {
   };
 
   const handleMutationSuccess = () => {
-    invalidateCache();
     fetchData();
   }
 

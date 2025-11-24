@@ -33,11 +33,11 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
-import { type MenuItem, type MenuCategory, type Order, type Table, type Branch, UserData } from "@/lib/types";
+import { type MenuItem, type MenuCategory, type Order, type Table, type Branch, UserData, Tenant } from "@/lib/types";
 import { formatCurrency } from "@/lib/utils";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useBranch } from "@/hooks/use-branch";
-import { collection, query, where, addDoc, serverTimestamp, orderBy, getDocs, getDoc, doc } from "firebase/firestore";
+import { collection, query, where, addDoc, serverTimestamp, orderBy, getDocs, getDoc, doc, onSnapshot } from "firebase/firestore";
 import { useFirestore, useUser } from "@/firebase";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Carousel, CarouselContent, CarouselItem } from "@/components/ui/carousel";
@@ -231,53 +231,69 @@ export default function CashierPage() {
   }, [user, db]);
 
   React.useEffect(() => {
-    if (!tenantId) {
-        if(user) setIsLoading(true); // Still waiting for tenantId
-        else setIsLoading(false);
-        return;
-    };
-    if (!activeBranch) return;
-
-    const fetchData = async () => {
-        setIsLoading(true);
+    if (!tenantId || !activeBranch?.id) {
+      setIsLoading(!user);
+      return;
+    }
+  
+    let unsubscribeTenant: () => void;
+  
+    const tenantRef = doc(db, 'tenants', tenantId);
+    unsubscribeTenant = onSnapshot(tenantRef, async (tenantSnap) => {
+      const tenantData = tenantSnap.data() as Tenant;
+      const remoteMenuVersion = tenantData.menuVersion || 1;
+  
+      const localMenuVersion = localStorage.getItem(`menuVersion_${tenantId}`);
+      const cachedMenuItems = localStorage.getItem(`menuItems_${tenantId}`);
+      const cachedMenuCategories = localStorage.getItem(`menuCategories_${tenantId}`);
+  
+      if (localMenuVersion && parseInt(localMenuVersion) === remoteMenuVersion && cachedMenuItems && cachedMenuCategories) {
+        setMenuItems(JSON.parse(cachedMenuItems));
+        setMenuCategories(JSON.parse(cachedMenuCategories));
+        setIsLoading(false);
+      } else {
+        console.log("Cache is outdated or missing. Fetching fresh menu data...");
         try {
-            // --- Caching Logic ---
-            const menuCacheKey = `menuItems_${tenantId}`;
-            const categoriesCacheKey = `menuCategories_${tenantId}`;
-            const cachedMenuItems = localStorage.getItem(menuCacheKey);
-            const cachedCategories = localStorage.getItem(categoriesCacheKey);
-
-            if (cachedMenuItems && cachedCategories) {
-                setMenuItems(JSON.parse(cachedMenuItems));
-                setMenuCategories(JSON.parse(cachedCategories));
-            } else {
-                const menuItemsQuery = query(collection(db, "menuItems"), where("tenant_id", "==", tenantId));
-                const menuItemsSnapshot = await getDocs(menuItemsQuery);
-                const fetchedItems = menuItemsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuItem));
-                setMenuItems(fetchedItems);
-                localStorage.setItem(menuCacheKey, JSON.stringify(fetchedItems));
-
-                const categoriesQuery = query(collection(db, "menuCategories"), where("tenant_id", "==", tenantId), orderBy("name"));
-                const categoriesSnapshot = await getDocs(categoriesQuery);
-                const fetchedCategories = categoriesSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuCategory));
-                setMenuCategories(fetchedCategories);
-                localStorage.setItem(categoriesCacheKey, JSON.stringify(fetchedCategories));
-            }
-
-            // Fetch Tables for the active branch (non-cached)
-            const tablesQuery = query(collection(db, "tables"), where("branch_id", "==", activeBranch.id));
-            const tablesSnapshot = await getDocs(tablesQuery);
-            setTables(tablesSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Table)));
-
+          const menuItemsQuery = query(collection(db, "menuItems"), where("tenant_id", "==", tenantId));
+          const categoriesQuery = query(collection(db, "menuCategories"), where("tenant_id", "==", tenantId), orderBy("name"));
+  
+          const [menuItemsSnapshot, categoriesSnapshot] = await Promise.all([
+            getDocs(menuItemsQuery),
+            getDocs(categoriesQuery)
+          ]);
+  
+          const fetchedItems = menuItemsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuItem));
+          const fetchedCategories = categoriesSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as MenuCategory));
+  
+          setMenuItems(fetchedItems);
+          setMenuCategories(fetchedCategories);
+  
+          localStorage.setItem(`menuItems_${tenantId}`, JSON.stringify(fetchedItems));
+          localStorage.setItem(`menuCategories_${tenantId}`, JSON.stringify(fetchedCategories));
+          localStorage.setItem(`menuVersion_${tenantId}`, remoteMenuVersion.toString());
         } catch (error) {
-            console.error("Error fetching cashier data: ", error);
-            toast({ variant: "destructive", title: "Gagal memuat data", description: "Tidak dapat mengambil data menu atau meja." });
+          console.error("Error fetching fresh menu data:", error);
+          toast({ variant: "destructive", title: "Gagal memuat data menu" });
         } finally {
-            setIsLoading(false);
+          setIsLoading(false);
         }
+      }
+    }, (error) => {
+      console.error("Error listening to tenant document:", error);
+      toast({ variant: "destructive", title: "Gagal menyinkronkan data" });
+      setIsLoading(false);
+    });
+  
+    // Fetch tables separately as they are branch-specific and not versioned
+    const tablesQuery = query(collection(db, "tables"), where("branch_id", "==", activeBranch.id));
+    const unsubscribeTables = onSnapshot(tablesQuery, (snapshot) => {
+      setTables(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Table)));
+    });
+  
+    return () => {
+      if (unsubscribeTenant) unsubscribeTenant();
+      unsubscribeTables();
     };
-
-    fetchData();
   }, [tenantId, activeBranch, db, toast]);
 
 

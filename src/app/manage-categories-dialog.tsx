@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React from "react";
@@ -36,7 +35,7 @@ import { Form, FormControl, FormField, FormItem, FormMessage, FormLabel } from "
 import { Input } from "@/components/ui/input";
 import { MenuCategory } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
-import { addDoc, collection, serverTimestamp, doc, deleteDoc, updateDoc, onSnapshot, query, where } from "firebase/firestore";
+import { addDoc, collection, serverTimestamp, doc, deleteDoc, updateDoc, onSnapshot, query, where, increment } from "firebase/firestore";
 import { useFirestore, useUser } from "@/firebase";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 
@@ -72,12 +71,15 @@ export function ManageCategoriesDialog({ open, onOpenChange, categories: initial
     defaultValues: { name: "" },
   });
 
-  const invalidateCache = () => {
-    if (user) {
-      const tenantId = (user as any).tenant_id;
-      if (tenantId) {
-        localStorage.removeItem(`menuCategories_${tenantId}`);
-      }
+  const invalidateCache = async (tenantId: string) => {
+    try {
+      const tenantRef = doc(db, 'tenants', tenantId);
+      await updateDoc(tenantRef, {
+        menuVersion: increment(1)
+      });
+      console.log('Menu version incremented after category change.');
+    } catch (error) {
+      console.error("Failed to increment menu version:", error);
     }
   };
 
@@ -115,11 +117,12 @@ export function ManageCategoriesDialog({ open, onOpenChange, categories: initial
         createdAt: serverTimestamp(),
       });
 
+      await invalidateCache(tenantId);
       toast({
         title: "Kategori Ditambahkan",
         description: `Kategori "${data.name}" telah berhasil ditambahkan.`,
       });
-      invalidateCache();
+      
       addForm.reset();
     } catch (error) {
       console.error("Error adding category: ", error);
@@ -131,15 +134,20 @@ export function ManageCategoriesDialog({ open, onOpenChange, categories: initial
 
   const onEditSubmit = async (data: CategoryFormValues) => {
     if (!editTarget) return;
+    const tenantId = (user as any)?.tenant_id;
+    if (!tenantId) return;
+
     setIsSubmitting(true);
     try {
         const categoryRef = doc(db, "menuCategories", editTarget.id);
         await updateDoc(categoryRef, { name: data.name });
+        
+        await invalidateCache(tenantId);
         toast({
             title: "Kategori Diperbarui",
             description: `Kategori "${editTarget.name}" telah diubah menjadi "${data.name}".`,
         });
-        invalidateCache();
+        
         setEditTarget(null);
     } catch (error) {
         console.error("Error updating category:", error);
@@ -152,14 +160,16 @@ export function ManageCategoriesDialog({ open, onOpenChange, categories: initial
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
+    const tenantId = (user as any)?.tenant_id;
+    if (!tenantId) return;
 
     try {
       await deleteDoc(doc(db, "menuCategories", deleteTarget.id));
+      await invalidateCache(tenantId);
       toast({
         title: "Kategori Dihapus",
         description: `Kategori "${deleteTarget.name}" telah berhasil dihapus.`,
       });
-      invalidateCache();
     } catch (error) {
       console.error("Error deleting category: ", error);
       toast({

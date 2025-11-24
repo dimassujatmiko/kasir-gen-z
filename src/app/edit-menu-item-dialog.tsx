@@ -5,7 +5,7 @@ import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
-import { doc, updateDoc, serverTimestamp } from "firebase/firestore";
+import { doc, updateDoc, serverTimestamp, increment } from "firebase/firestore";
 import { useFirestore, useUser } from "@/firebase";
 
 import { Button } from "@/components/ui/button";
@@ -74,13 +74,15 @@ export function EditMenuItemDialog({ menuItem, open, onOpenChange, categories, r
     resolver: zodResolver(editMenuItemSchema),
   });
 
-  const invalidateCache = () => {
-    if (user) {
-      const tenantId = (user as any).tenant_id;
-      if (tenantId) {
-        localStorage.removeItem(`menuItems_${tenantId}`);
-        localStorage.removeItem(`menuCategories_${tenantId}`);
-      }
+  const invalidateCache = async (tenantId: string) => {
+    try {
+      const tenantRef = doc(db, 'tenants', tenantId);
+      await updateDoc(tenantRef, {
+        menuVersion: increment(1)
+      });
+      console.log('Menu version incremented.');
+    } catch (error) {
+      console.error("Failed to increment menu version:", error);
     }
   };
 
@@ -111,13 +113,18 @@ export function EditMenuItemDialog({ menuItem, open, onOpenChange, categories, r
 
   const onSubmit = async (data: EditMenuItemFormValues) => {
     if (!menuItem || !user) return;
+    const tenantId = (user as any)?.tenant_id;
+    if (!tenantId) {
+      toast({ variant: "destructive", title: "Error", description: "Tenant ID tidak ditemukan." });
+      return;
+    }
     
     setIsSubmitting(true);
     
     try {
       let imageUrl = menuItem.imageUrl;
       if (data.image) {
-        imageUrl = await uploadImage(data.image, `tenants/${(user as any).tenant_id}/menuItems`);
+        imageUrl = await uploadImage(data.image, `tenants/${tenantId}/menuItems`);
       }
 
       const menuItemRef = doc(db, "menuItems", menuItem.id);
@@ -131,11 +138,13 @@ export function EditMenuItemDialog({ menuItem, open, onOpenChange, categories, r
         updatedAt: serverTimestamp(),
       });
 
+      await invalidateCache(tenantId);
+
       toast({
         title: "Item Menu Diperbarui",
         description: `${data.name} telah berhasil diperbarui.`,
       });
-      invalidateCache();
+      
       onOpenChange(false);
     } catch (error) {
       console.error("Error updating menu item: ", error);

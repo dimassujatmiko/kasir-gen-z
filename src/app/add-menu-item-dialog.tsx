@@ -6,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { PlusCircle, Image as ImageIcon } from "lucide-react";
-import { collection, addDoc, serverTimestamp } from "firebase/firestore";
+import { collection, addDoc, serverTimestamp, doc, updateDoc, increment } from "firebase/firestore";
 import { useFirestore, useUser } from "@/firebase";
 
 import { Button } from "@/components/ui/button";
@@ -80,14 +80,15 @@ export function AddMenuItemDialog({ open, onOpenChange, categories, recipes }: A
     }
   });
 
-  const invalidateCache = () => {
-    if (user) {
-      // Assuming tenant ID is part of user object or retrievable
-      const tenantId = (user as any).tenant_id;
-      if (tenantId) {
-        localStorage.removeItem(`menuItems_${tenantId}`);
-        localStorage.removeItem(`menuCategories_${tenantId}`);
-      }
+  const invalidateCache = async (tenantId: string) => {
+    try {
+      const tenantRef = doc(db, 'tenants', tenantId);
+      await updateDoc(tenantRef, {
+        menuVersion: increment(1)
+      });
+      console.log('Menu version incremented.');
+    } catch (error) {
+      console.error("Failed to increment menu version:", error);
     }
   };
 
@@ -130,11 +131,13 @@ export function AddMenuItemDialog({ open, onOpenChange, categories, recipes }: A
         createdAt: serverTimestamp(),
       });
 
+      await invalidateCache(tenantId);
+
       toast({
         title: "Item Menu Ditambahkan",
         description: `${data.name} telah ditambahkan ke menu.`,
       });
-      invalidateCache();
+      
       onOpenChange(false);
       form.reset();
       setImagePreview(null);

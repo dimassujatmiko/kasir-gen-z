@@ -15,6 +15,7 @@ export interface Tenant {
     name: string;
     ownerId: string;
     status?: 'active' | 'disabled';
+    menuVersion?: number;
 }
 
 // A "tenant" is a single business entity (e.g., a specific coffeeshop brand) that subscribes to your application.
@@ -188,3 +189,5 @@ export interface StockMovement {
     orderId?: string;
     branch_id: string;
 }
+
+    
