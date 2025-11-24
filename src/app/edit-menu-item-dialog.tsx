@@ -60,9 +60,10 @@ interface EditMenuItemDialogProps {
   onOpenChange: (open: boolean) => void;
   categories: MenuCategory[];
   recipes: Recipe[];
+  onSuccess: () => void;
 }
 
-export function EditMenuItemDialog({ menuItem, open, onOpenChange, categories, recipes }: EditMenuItemDialogProps) {
+export function EditMenuItemDialog({ menuItem, open, onOpenChange, categories, recipes, onSuccess }: EditMenuItemDialogProps) {
   const { toast } = useToast();
   const db = useFirestore();
   const { user } = useUser();
@@ -139,6 +140,7 @@ export function EditMenuItemDialog({ menuItem, open, onOpenChange, categories, r
       });
 
       await invalidateCache(tenantId);
+      onSuccess();
 
       toast({
         title: "Item Menu Diperbarui",
@@ -285,5 +287,3 @@ export function EditMenuItemDialog({ menuItem, open, onOpenChange, categories, r
     </Dialog>
   );
 }
-
-    

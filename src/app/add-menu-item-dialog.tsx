@@ -59,9 +59,10 @@ interface AddMenuItemDialogProps {
   onOpenChange: (open: boolean) => void;
   categories: MenuCategory[];
   recipes: Recipe[];
+  onSuccess: () => void;
 }
 
-export function AddMenuItemDialog({ open, onOpenChange, categories, recipes }: AddMenuItemDialogProps) {
+export function AddMenuItemDialog({ open, onOpenChange, categories, recipes, onSuccess }: AddMenuItemDialogProps) {
   const { toast } = useToast();
   const { user } = useUser();
   const db = useFirestore();
@@ -141,6 +142,7 @@ export function AddMenuItemDialog({ open, onOpenChange, categories, recipes }: A
       });
 
       await invalidateCache(tenantId);
+      onSuccess();
 
       toast({
         title: "Item Menu Ditambahkan",
@@ -293,5 +295,3 @@ export function AddMenuItemDialog({ open, onOpenChange, categories, recipes }: A
     </Dialog>
   );
 }
-
-    

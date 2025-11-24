@@ -57,10 +57,9 @@ export default function MenuPage() {
       await updateDoc(tenantRef, {
         menuVersion: increment(1)
       });
-      console.log('Menu version incremented.');
       toast({
-        title: "Cache Dihapus",
-        description: "Data menu akan dimuat ulang pada perangkat kasir.",
+        title: "Cache Menu Diperbarui",
+        description: "Data menu akan segera diperbarui di semua perangkat kasir.",
       });
     } catch (error) {
       console.error("Failed to increment menu version:", error);
@@ -201,6 +200,7 @@ export default function MenuPage() {
         onOpenChange={setAddDialogOpen} 
         categories={categories}
         recipes={recipes}
+        onSuccess={handleMutationSuccess}
       />
       <EditMenuItemDialog
         menuItem={editTarget}
@@ -208,6 +208,7 @@ export default function MenuPage() {
         onOpenChange={(open) => !open && setEditTarget(null)}
         categories={categories}
         recipes={recipes}
+        onSuccess={handleMutationSuccess}
       />
       <div className="space-y-8">
         <div className="flex items-center justify-between">
@@ -330,5 +331,3 @@ export default function MenuPage() {
     </>
   );
 }
-
-    
