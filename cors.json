@@ -3,18 +3,21 @@
   {
     "origin": [
       "https://6000-firebase-studio-1763371085529.cluster-aic6jbiihrhmyroafasatvzbwe.cloudworkstations.dev",
-      "http://localhost:3000"
+      "http://localhost:3000",
+      "http://localhost:9002"
     ],
     "method": [
       "GET",
       "HEAD",
       "PUT",
       "POST",
-      "DELETE"
+      "DELETE",
+      "OPTIONS"
     ],
     "responseHeader": [
       "Content-Type",
-      "Authorization"
+      "Authorization",
+      "*"
     ],
     "maxAgeSeconds": 3600
   }
