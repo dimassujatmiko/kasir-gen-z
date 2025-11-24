@@ -49,6 +49,7 @@ export interface Branch {
     logoUrl?: string;
     receiptFooter?: string;
     heroImageUrl?: string;
+    createdAt?: any;
 }
 
 export interface MenuCategory {
@@ -64,6 +65,7 @@ export interface MenuDocument {
 export interface IngredientCategory {
   id: string;
   name: string;
+  tenant_id: string;
 }
 
 export interface ExpenseCategory {
