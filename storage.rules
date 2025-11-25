@@ -4,18 +4,16 @@ rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
     
-    // Allow public read access to all files
+    // Allow public read access to all files, which is useful for displaying images.
     match /{allPaths=**} {
-      allow read: if true;
+      allow read;
     }
 
     // Secure rule for writing:
-    // Allow a user to write to their own tenant's folder.
-    // The client MUST upload to a path like: /tenants/{tenantId}/...
+    // This rule allows an authenticated user to write files ONLY within their own tenant's folder.
+    // The path on the client MUST be structured as "tenants/{tenantId}/..."
     match /tenants/{tenantId}/{allPaths=**} {
-      // A user can only write to their own tenant folder.
-      // We get the user's tenant_id from their custom claims.
-      allow write: if request.auth != null && request.auth.token.tenant_id == tenantId;
+      allow write: if request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.tenant_id == tenantId;
     }
   }
 }

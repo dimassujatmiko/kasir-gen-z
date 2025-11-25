@@ -1,23 +1,14 @@
 
 [
   {
-    "origin": [
-      "https://9000-firebase-studio-1763371085529.cluster-aic6jbiihrhmyrqafasatvzbwe.cloudworkstations.dev",
-      "http://localhost:3000",
-      "http://localhost:9002"
-    ],
-    "method": [
-      "GET",
-      "HEAD",
-      "PUT",
-      "POST",
-      "DELETE",
-      "OPTIONS"
-    ],
+    "origin": ["*"],
+    "method": ["GET", "HEAD", "PUT", "POST", "DELETE", "OPTIONS"],
     "responseHeader": [
       "Content-Type",
       "Authorization",
-      "*"
+      "Content-Length",
+      "User-Agent",
+      "X-Firebase-Storage-Version"
     ],
     "maxAgeSeconds": 3600
   }
