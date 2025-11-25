@@ -1,93 +1,83 @@
-# Prompt Perintah untuk Bolt AI: Pembuatan Aplikasi Mobile Coffee Shop (Flutter)
+# Analisis Estimasi Biaya Firebase untuk Aplikasi Coffee Shop Anda
 
-## Ringkasan Proyek
+Dokumen ini memberikan analisis dan perkiraan biaya penggunaan Firebase saat aplikasi Anda berkembang. Perkiraan ini didasarkan pada struktur aplikasi saat ini dan mensimulasikan skenario dengan **10 tenant**, di mana setiap tenant memiliki beberapa cabang dan staf yang aktif.
 
-Anda akan bertindak sebagai pengembang aplikasi mobile ahli yang bertugas membuat versi mobile (Android & iOS) dari aplikasi web manajemen coffee shop yang sudah ada. **Tujuan utamanya adalah aplikasi mobile ini harus terhubung dan berinteraksi dengan database Cloud Firestore yang sama persis** dengan aplikasi web yang sudah ada. Arsitektur data, koleksi, dan skema harus tetap konsisten.
-
-## Teknologi yang Digunakan
-
-*   **Framework:** Flutter (menggunakan versi stabil terbaru).
-*   **Manajemen State:** Riverpod atau Bloc (pilih salah satu dan konsisten).
-*   **Database:** Cloud Firestore (menggunakan package `cloud_firestore`).
-*   **Autentikasi:** Firebase Authentication (menggunakan package `firebase_auth`).
-*   **Penyimpanan File:** Firebase Storage (menggunakan package `firebase_storage`).
-*   **Styling:** Material 3, dengan UI yang bersih, modern, dan intuitif untuk perangkat mobile.
+**Penting:** Ini adalah **estimasi**, bukan kutipan harga pasti. Biaya aktual akan sangat bergantung pada aktivitas pengguna nyata (jumlah pesanan, frekuensi pembaruan, jumlah pengguna simultan, dll.).
 
 ---
 
-## Konteks & Aset yang Ada
+## 1. Ringkasan Layanan Firebase yang Digunakan & Model Harganya
 
-Anda diberikan akses ke struktur proyek dari aplikasi web yang sudah ada. File-file berikut sangat penting sebagai referensi untuk memastikan konsistensi data:
+Aplikasi Anda saat ini menggunakan layanan Firebase berikut, yang menjadi dasar perhitungan biaya:
 
-1.  **`docs/backend.json`**: Ini adalah **sumber kebenaran** untuk struktur data Anda. File ini mendefinisikan semua entitas (seperti `User`, `Tenant`, `Branch`, `Order`, `MenuItem`, dll.) dan struktur koleksi di Firestore. **Patuhi skema ini dengan ketat.**
-2.  **`firestore.rules`**: File ini berisi aturan keamanan untuk Firestore. Aplikasi mobile Anda harus beroperasi sesuai dengan batasan yang ditetapkan dalam aturan ini.
-3.  **`storage.rules`**: File ini berisi aturan keamanan untuk Firebase Storage, terutama untuk unggah gambar.
-4.  **`firebase.json`**: Konfigurasi umum Firebase.
-5.  **Firebase Project Info**: Aplikasi mobile HARUS terhubung ke project Firebase yang sama dengan aplikasi web. Gunakan konfigurasi Firebase yang ada untuk membuat file `firebase_options.dart` menggunakan FlutterFire CLI.
+1.  **Cloud Firestore (Database):**
+    *   **Model Harga:** *Pay-as-you-go* berdasarkan penggunaan.
+    *   **Faktor Biaya Utama:**
+        *   **Operasi Baca (Reads):** Setiap kali dokumen diambil dari database.
+        *   **Operasi Tulis (Writes):** Setiap kali dokumen dibuat atau diperbarui.
+        *   **Operasi Hapus (Deletes):** Setiap kali dokumen dihapus.
+        *   **Penyimpanan (Storage):** Jumlah total data yang disimpan (biasanya biaya ini relatif kecil).
+    *   **Konteks Aplikasi:** Ini akan menjadi **pendorong biaya terbesar** Anda. Listener real-time (`onSnapshot`) yang membuat aplikasi terasa hidup juga merupakan sumber utama operasi baca.
+
+2.  **Firebase Authentication (Manajemen Pengguna):**
+    *   **Model Harga:** Sebagian besar **gratis** untuk kebutuhan Anda saat ini.
+    *   **Batas Gratis:** Hingga 50.000 Pengguna Aktif Bulanan (MAU).
+    *   **Konteks Aplikasi:** Biaya otentikasi kemungkinan akan tetap nol untuk waktu yang sangat lama.
+
+3.  **Cloud Storage for Firebase (Penyimpanan File):**
+    *   **Model Harga:** Berdasarkan jumlah data yang disimpan (GB), data yang diunduh (GB), dan jumlah operasi unggah/unduh.
+    *   **Konteks Aplikasi:** Digunakan untuk menyimpan gambar (foto profil, gambar hero cabang, gambar item menu). Biayanya biasanya lebih rendah daripada Firestore, tetapi akan meningkat seiring jumlah gambar yang Anda simpan.
+
+4.  **Cloud Functions (via API Routes di Next.js):**
+    *   **Model Harga:** Berdasarkan jumlah pemanggilan (invocations), waktu komputasi, dan sumber daya yang dialokasikan.
+    *   **Konteks Aplikasi:** Setiap panggilan ke *endpoint* API Anda (misalnya, `/api/admin/delete-user`, `/api/invite-user`) dihitung sebagai satu pemanggilan fungsi.
+    *   **Batas Gratis:** Tingkat gratis yang sangat besar (jutaan pemanggilan per bulan) kemungkinan akan mencakup kebutuhan Anda untuk waktu yang lama.
 
 ---
 
-## Fitur-Fitur yang Harus Diimplementasikan
+## 2. Analisis Biaya per Fitur & Skenario
 
-Replikasi fungsionalitas inti dari aplikasi web ke dalam antarmuka mobile yang dioptimalkan.
+Mari kita pecah bagaimana fitur aplikasi saat ini berkontribusi pada biaya dalam skenario **10 tenant, masing-masing dengan 5 cabang aktif dan rata-rata 10 staf per cabang (Total ~500 pengguna staf)**.
 
-### 1. Autentikasi Pengguna
-*   **Halaman Login:** Form untuk email dan kata sandi. Tampilkan pesan error yang sesuai (misalnya, "Email atau kata sandi salah").
-*   **Halaman Signup (Owner):** Form pendaftaran untuk pemilik bisnis baru, yang akan membuat `Tenant` dan `Branch` utama secara otomatis, sama seperti alur web.
-*   **Lupa Kata Sandi:** Fungsionalitas untuk mengirim email reset kata sandi.
-*   **Manajemen Sesi:** Pengguna harus tetap masuk setelah menutup aplikasi. Saat aplikasi dibuka kembali, arahkan pengguna ke halaman yang sesuai (Dasbor jika sudah login, Login jika belum).
+### Operasi Baca (Reads) - PENDORONG BIAYA UTAMA
 
-### 2. Navigasi Utama
-*   Gunakan `BottomNavigationBar` atau `Drawer` untuk navigasi utama.
-*   **Branch Switcher:** Sediakan cara yang mudah bagi pengguna (terutama `owner` atau `admin`) untuk berpindah antar cabang yang mereka miliki aksesnya. Data yang ditampilkan di seluruh aplikasi harus diperbarui sesuai dengan cabang yang aktif.
+Operasi baca adalah "pajak" yang Anda bayar untuk data *real-time*. Semakin banyak pengguna yang online dan melihat data yang sering berubah, semakin tinggi biaya baca Anda.
 
-### 3. Dasbor (Halaman Utama)
-*   Tampilkan ringkasan statistik performa cabang yang aktif secara *real-time*.
-*   **Kartu Statistik:** Pendapatan hari ini, jumlah pelanggan, dll.
-*   **Grafik Penjualan:** Grafik sederhana yang menunjukkan tren penjualan mingguan.
-*   **Status Meja:** Tampilan grid yang menunjukkan status meja (Kosong, Terisi, dll.) secara visual.
+| Halaman / Fitur | Pemicu Baca | Perkiraan Beban (dengan 500 staf aktif) |
+| :--- | :--- | :--- |
+| **Dasbor** | Membuka halaman, `onSnapshot` untuk pesanan & meja. | **Tinggi.** Setiap staf yang membuka dasbor akan membaca data pesanan dan meja untuk cabang mereka secara *real-time*. |
+| **Tampilan Dapur** | Membuka halaman, `onSnapshot` untuk pesanan baru. | **Sangat Tinggi.** Ini adalah *listener* yang paling aktif. Setiap pesanan baru akan memicu pembaruan ke semua layar dapur yang terbuka. |
+| **Halaman Kasir** | Memuat item menu, kategori, dan meja. | **Sedang.** Terjadi saat halaman dimuat. Tidak seintens *listener real-time*, tetapi tetap signifikan jika banyak kasir yang aktif. |
+| **Halaman Pesanan** | Membuka halaman, `onSnapshot` untuk semua pesanan. | **Tinggi.** Mirip dengan dasbor, tetapi berpotensi membaca lebih banyak data historis. |
+| **Inventaris** | Membuka halaman, `onSnapshot` untuk bahan baku. | **Sedang hingga Tinggi.** Tergantung pada seberapa sering staf memeriksa stok. |
+| **Manajemen Tim** | Memuat daftar pengguna untuk tenant. | **Rendah hingga Sedang.** Hanya terjadi saat halaman dibuka. |
 
-### 4. Point of Sale (POS) / Kasir
-*   Antarmuka yang dioptimalkan untuk perangkat mobile/tablet.
-*   **Grid Menu:** Tampilkan item menu dalam grid dengan gambar. Tambahkan fungsi pencarian dan filter berdasarkan kategori.
-*   **Keranjang Pesanan:** Daftar item yang dipesan, dengan kemampuan untuk menambah/mengurangi jumlah atau menghapus item.
-*   **Proses Pembayaran:** Pilih nama pelanggan, meja (atau bawa pulang), dan metode pembayaran (Cash, Card, QRIS). Setelah pembayaran, pesanan harus dikirim ke Firestore.
+**Kesimpulan Biaya Baca:** Dengan 500 staf yang secara konstan melihat dasbor, pesanan, dan inventaris, Anda akan memiliki **beban baca latar belakang yang signifikan dan berkelanjutan** bahkan sebelum pelanggan pertama datang.
 
-### 5. Kitchen Display System (KDS)
-*   Halaman yang menampilkan kartu pesanan aktif secara *real-time*.
-*   Pesanan baru harus muncul secara otomatis (dengan efek visual/suara jika memungkinkan).
-*   Sediakan tombol untuk mengubah status pesanan dari "Menunggu" -> "Dimasak" -> "Selesai".
+### Operasi Tulis (Writes) - Terikat pada Aktivitas Bisnis
 
-### 6. Manajemen (CRUD - Create, Read, Update, Delete)
-Buat halaman terpisah untuk mengelola entitas berikut, sesuai dengan hak akses peran pengguna (`owner` atau `admin`):
+Operasi tulis terjadi sebagai respons terhadap tindakan pengguna. Biaya ini akan berbanding lurus dengan seberapa sibuk semua *coffee shop* tersebut.
 
-*   **Menu:**
-    *   Lihat semua item menu.
-    *   Form untuk menambah/mengedit item menu (termasuk unggah gambar ke Firebase Storage).
-    *   Kelola kategori menu.
-*   **Inventaris:**
-    *   Lihat daftar semua bahan baku, stok saat ini, dan status (misalnya, "Stok Rendah").
-    *   Form untuk "Restock" yang akan memperbarui jumlah stok dan membuat catatan pengeluaran.
-    *   Form untuk menambah bahan baku baru.
-*   **Resep:**
-    *   Kelola resep yang menautkan item menu ke bahan-bahan di inventaris.
-*   **Tim (HRD):**
-    *   Lihat daftar anggota tim.
-    *   Undang pengguna baru melalui email dengan menetapkan peran dan akses cabang.
-    *   Edit peran dan akses cabang pengguna yang sudah ada.
-*   **Pengaturan Cabang & Meja:**
-    *   Form untuk menambah/mengedit cabang.
-    *   Form untuk menambah/mengedit meja untuk cabang yang aktif.
+| Aksi Pengguna | Dokumen yang Dibuat/Diubah | Dampak Biaya |
+| :--- | :--- | :--- |
+| **Pendaftaran Owner Baru** | 1 Dokumen `Tenant`, 1 Dokumen `User`, 1 Dokumen `Branch`. | **Rendah.** Hanya terjadi sekali per pendaftaran tenant. |
+| **Membuat Pesanan** | 1 Dokumen `Order`, ~3 Dokumen `OrderItem` (rata-rata), ~3 Dokumen `StockMovement`. | **Sangat Tinggi.** **Ini adalah sumber utama biaya tulis Anda.** Satu pesanan dapat dengan mudah menghasilkan 5-10 operasi tulis. |
+| **Memperbarui Status Pesanan** | 1 `update` pada Dokumen `Order`. | **Sedang.** Terjadi untuk setiap pesanan (Mulai masak -> Selesai). |
+| **Menambah Item Menu** | 1 Dokumen `MenuItem`. | **Rendah.** Terjadi sesekali. |
+| **Restock Bahan Baku** | 1 `update` pada Dokumen `Ingredient`, 1 Dokumen `Expense`, 1 Dokumen `StockMovement`. | **Sedang.** Tergantung pada frekuensi pembelian stok. |
 
-### 7. Pengaturan Profil
-*   Halaman bagi pengguna untuk mengubah nama tampilan dan kata sandi mereka.
+**Kesimpulan Biaya Tulis:** Jika 10 tenant Anda secara kolektif memproses **1000 pesanan per hari**, Anda dapat mengestimasikan sekitar **5.000 - 10.000 operasi tulis per hari** hanya dari aktivitas pesanan.
 
-## Instruksi Implementasi Teknis
+---
 
-*   **Struktur Proyek Flutter:** Gunakan struktur direktori yang logis, misalnya memisahkan `data` (repository, provider), `presentation` (halaman/widget), dan `models`.
-*   **Interaksi Firestore:** Semua query (baca/tulis) harus menggunakan package `cloud_firestore` dan sesuai dengan skema di `backend.json` dan aturan di `firestore.rules`. Gunakan `StreamBuilder` atau `FutureBuilder` untuk menampilkan data secara reaktif.
-*   **Error Handling:** Tangani error koneksi, error izin dari Firebase, dan validasi form dengan memberikan feedback yang jelas kepada pengguna melalui `Snackbar` atau dialog.
-*   **UI/UX:** Fokus pada pengalaman pengguna mobile. Gunakan widget seperti `Card`, `ListView`, `GridView`, `FloatingActionButton`, dan `Dialog` untuk menciptakan antarmuka yang modern dan mudah digunakan. Pastikan aplikasi responsif untuk berbagai ukuran layar (ponsel dan tablet).
-*   **Unggah Gambar:** Saat mengunggah gambar (misalnya untuk item menu atau foto profil), pastikan untuk mengompres gambar di sisi klien sebelum mengunggah ke Firebase Storage untuk menghemat data dan ruang penyimpanan. Path penyimpanan harus mengikuti aturan di `storage.rules`.
+## 3. Strategi Pengendalian Biaya di Masa Depan
 
-Dengan mengikuti panduan ini, Anda akan dapat membuat aplikasi mobile yang kuat dan berfungsi penuh sebagai pendamping dari aplikasi web yang sudah ada.
+Struktur saat ini sudah cukup baik untuk memulai, tetapi saat Anda berkembang, pertimbangkan hal berikut:
+
+1.  **Kurangi Listener Real-time yang Tidak Perlu:** Tinjau kembali halaman mana yang *benar-benar* memerlukan data *live*. Mungkin beberapa halaman (seperti laporan historis) bisa beralih menggunakan `getDocs()` (baca sekali) daripada `onSnapshot()` (baca terus-menerus).
+2.  **Gunakan Query yang Lebih Spesifik:** Pastikan semua query Anda se-spesifik mungkin. Membaca 10 dokumen yang relevan jauh lebih murah daripada membaca 1000 dokumen lalu memfilternya di sisi klien.
+3.  **Debouncing & Throttling:** Untuk fitur yang memicu banyak pembaruan (misalnya, input pencarian), gunakan teknik *debouncing* untuk mengurangi jumlah query yang tidak perlu.
+4.  **Caching Data:** Untuk data yang jarang berubah (seperti daftar kategori atau profil pengguna), pertimbangkan untuk menyimpannya di *cache* sisi klien untuk mengurangi pembacaan berulang.
+5.  **Firebase Budget Alerts:** **Langkah pertama dan terpenting:** Siapkan *budget alert* di Google Cloud Console untuk proyek Firebase Anda. Anda akan diberi tahu melalui email jika biaya Anda mendekati ambang batas yang Anda tetapkan, sehingga tidak akan ada tagihan yang mengejutkan.
+
+Semoga analisis ini memberikan gambaran yang lebih jelas tentang bagaimana biaya Anda dapat terbentuk di masa depan
