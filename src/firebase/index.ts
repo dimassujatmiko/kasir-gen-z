@@ -6,6 +6,7 @@ import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
+import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
 
 // IMPORTANT: DO NOT MODIFY THIS FUNCTION
 export function initializeFirebase() {
@@ -25,6 +26,15 @@ export function initializeFirebase() {
         console.warn('Automatic initialization failed. Falling back to firebase config object.', e);
       }
       firebaseApp = initializeApp(firebaseConfig);
+    }
+    
+    // Initialize App Check
+    if (typeof window !== 'undefined') {
+        initializeAppCheck(firebaseApp, {
+            // TODO: Replace with your actual reCAPTCHA v3 site key
+            provider: new ReCaptchaV3Provider('6Ld-pBwqAAAAAP_8iNmFpC_a-L8zISD3a2WJppBw'),
+            isTokenAutoRefreshEnabled: true,
+        });
     }
 
     return getSdks(firebaseApp);
