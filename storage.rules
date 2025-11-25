@@ -4,10 +4,12 @@ rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
 
-    // Helper function to check if the user is authenticated and has a tenant_id
-    function isTenantMember(tenantId) {
+    // Helper function to check if the user is authenticated and has the correct role within the tenant.
+    function canWrite(tenantId) {
       let userDoc = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
-      return request.auth != null && userDoc.tenant_id == tenantId;
+      return request.auth != null && 
+             userDoc.tenant_id == tenantId &&
+             (userDoc.role == 'owner' || userDoc.role == 'admin');
     }
 
     // Helper function to enforce App Check
@@ -23,12 +25,9 @@ service firebase.storage {
 
       // Allow WRITE (create, update, delete) access ONLY if:
       // 1. The request comes from a verified instance of your app (App Check).
-      // 2. The authenticated user is a member of the tenant they are trying to write to.
-      // 3. The new file size does not exceed the 10GB total storage limit for the tenant.
-      // Note: This rule is a simplified check. A robust implementation for enforcing
-      // a total storage quota would typically require a Cloud Function to track total usage.
-      // This rule primarily prevents upload of single files larger than the limit.
-      allow write: if isVerifiedApp() && isTenantMember(tenantId) && request.resource.size < 10 * 1024 * 1024 * 1024;
+      // 2. The authenticated user is an 'owner' or 'admin' of the tenant they are trying to write to.
+      // 3. The new file size is less than 10MB. This is a per-file limit, not total storage.
+      allow write: if isVerifiedApp() && canWrite(tenantId) && request.resource.size < 10 * 1024 * 1024;
     }
   }
 }
