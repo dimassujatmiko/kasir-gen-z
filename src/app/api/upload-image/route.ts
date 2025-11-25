@@ -1,11 +1,11 @@
-
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
-import { getStorage } from "firebase-admin/storage";
 import { NextRequest, NextResponse } from "next/server";
 import { initializeApp, getApps, App, applicationDefault } from "firebase-admin/app";
 import { UserData } from "@/lib/types";
+import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 
+// Inisialisasi Firebase Admin SDK
 let app: App;
 if (!getApps().length) {
   app = initializeApp({
@@ -17,7 +17,16 @@ if (!getApps().length) {
 
 const adminAuth = getAuth(app);
 const adminDb = getFirestore(app);
-const adminStorage = getStorage(app);
+
+// Konfigurasi S3 Client
+const s3Client = new S3Client({
+    endpoint: process.env.S3_ENDPOINT!,
+    region: process.env.S3_REGION!,
+    credentials: {
+        accessKeyId: process.env.S3_ACCESS_KEY_ID!,
+        secretAccessKey: process.env.S3_SECRET_ACCESS_KEY!,
+    },
+});
 
 export async function POST(req: NextRequest) {
     try {
@@ -46,7 +55,6 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ message: "Data gambar atau path subfolder tidak disediakan." }, { status: 400 });
         }
 
-        // Ekstrak tipe konten dan data base64
         const matches = dataUrl.match(/^data:(.+);base64,(.+)$/);
         if (!matches || matches.length !== 3) {
              return NextResponse.json({ message: "Format data URL gambar tidak valid." }, { status: 400 });
@@ -58,32 +66,28 @@ export async function POST(req: NextRequest) {
         const fileName = `${uid}-${Date.now()}-${Math.round(Math.random() * 1E9)}`;
         const storagePath = `tenants/${tenantId}/${pathSubfolder}/${fileName}`;
 
-        const bucket = adminStorage.bucket();
-        const file = bucket.file(storagePath);
-        
-        await file.save(buffer, {
-            metadata: {
-                contentType: contentType,
-            },
-        });
+        const uploadParams = {
+            Bucket: process.env.S3_BUCKET_NAME!,
+            Key: storagePath,
+            Body: buffer,
+            ContentType: contentType,
+            ACL: 'public-read', // Agar file bisa diakses publik
+        };
 
-        // Buat URL yang dapat diakses publik
-        const [url] = await file.getSignedUrl({
-            action: 'read',
-            expires: '03-09-2491' // Tanggal jauh di masa depan
-        });
+        await s3Client.send(new PutObjectCommand(uploadParams));
 
-        // Simpan metadata ke Firestore
+        const publicUrl = `${process.env.S3_ENDPOINT}/${process.env.S3_BUCKET_NAME}/${storagePath}`;
+
         await adminDb.collection("media").add({
             tenantId: tenantId,
             userId: uid,
-            url: url,
+            url: publicUrl,
             storagePath: storagePath,
             fileName: fileName,
             uploadedAt: new Date(),
         });
         
-        return NextResponse.json({ success: true, url });
+        return NextResponse.json({ success: true, url: publicUrl });
 
     } catch (error: any) {
         console.error("Error uploading image via API:", error);

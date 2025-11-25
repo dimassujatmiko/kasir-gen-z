@@ -1,8 +1,43 @@
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if request.auth != null;
+
+    // Fungsi bantuan untuk memeriksa apakah peran pengguna cocok dengan salah satu peran yang diizinkan.
+    function isOneOf(roles) {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in roles;
+    }
+
+    // Koleksi Pengguna (Users)
+    // - Pengguna bisa membaca/memperbarui data mereka sendiri.
+    // - Owner & Admin bisa membaca/memperbarui data pengguna mana pun (misalnya untuk mengubah peran).
+    match /users/{userId} {
+      allow read, update: if request.auth.uid == userId || isOneOf(['Owner', 'Admin']);
+      allow create: if request.auth != null; // Siapa saja yang terautentikasi bisa membuat profilnya sendiri.
+    }
+
+    // Koleksi Produk (Inventaris)
+    // - Semua staf bisa melihat produk.
+    // - Hanya Owner & Admin yang bisa membuat, memperbarui, atau menghapus produk.
+    match /products/{productId} {
+      allow read: if isOneOf(['Owner', 'Admin', 'Kasir']);
+      allow create, update, delete: if isOneOf(['Owner', 'Admin']);
+    }
+
+    // Koleksi Pesanan (Orders)
+    // - Owner, Admin, & Kasir bisa melihat dan membuat pesanan.
+    // - Pelanggan hanya bisa melihat pesanan mereka sendiri.
+    match /orders/{orderId} {
+      allow read: if isOneOf(['Owner', 'Admin', 'Kasir']) || get(/databases/$(database)/documents/orders/$(orderId)).data.customerId == request.auth.uid;
+      allow create, update: if isOneOf(['Owner', 'Admin', 'Kasir']);
+    }
+
+    // Koleksi Cabang (Branches)
+    // - Semua staf bisa melihat data cabang.
+    // - Hanya Owner yang bisa membuat atau mengubah data cabang.
+    match /branches/{branchId} {
+      allow read: if isOneOf(['Owner', 'Admin', 'Kasir']);
+      allow create, update: if isOneOf(['Owner']);
     }
   }
 }
