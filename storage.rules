@@ -24,7 +24,11 @@ service firebase.storage {
       // Allow WRITE (create, update, delete) access ONLY if:
       // 1. The request comes from a verified instance of your app (App Check).
       // 2. The authenticated user is a member of the tenant they are trying to write to.
-      allow write: if isVerifiedApp() && isTenantMember(tenantId);
+      // 3. The new file size does not exceed the 10GB total storage limit for the tenant.
+      // Note: This rule is a simplified check. A robust implementation for enforcing
+      // a total storage quota would typically require a Cloud Function to track total usage.
+      // This rule primarily prevents upload of single files larger than the limit.
+      allow write: if isVerifiedApp() && isTenantMember(tenantId) && request.resource.size < 10 * 1024 * 1024 * 1024;
     }
   }
 }
