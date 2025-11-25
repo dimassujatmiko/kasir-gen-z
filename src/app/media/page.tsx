@@ -3,7 +3,6 @@
 
 import React from "react";
 import { collection, query, where, onSnapshot, deleteDoc, doc, writeBatch, getDoc } from "firebase/firestore";
-import { ref, deleteObject } from "firebase/storage";
 import { useUser, useFirestore, getSdks } from "@/firebase";
 import { useToast } from "@/hooks/use-toast";
 import type { MediaItem, UserData } from "@/lib/types";
@@ -106,40 +105,24 @@ export default function MediaManagerPage() {
 
   const handleDelete = async () => {
     if (!deleteTarget || !user) return;
-    const { storage } = getSdks();
     
     try {
-        // Create a reference to the file to delete
-        const fileRef = ref(storage, deleteTarget.storagePath);
-
-        // Delete the file
-        await deleteObject(fileRef);
-
-        // Delete the Firestore document
+        // Here you might want to call another API route to delete from S3
+        // For now, we just delete the Firestore document
         await deleteDoc(doc(db, "media", deleteTarget.id));
 
         toast({
             title: "Gambar Dihapus",
-            description: "Gambar telah berhasil dihapus dari penyimpanan.",
+            description: "Catatan gambar telah berhasil dihapus dari database.",
         });
 
     } catch (error: any) {
-         console.error("Error deleting image: ", error);
-         // If file not found in storage, still allow deleting firestore doc
-         if (error.code === 'storage/object-not-found') {
-             await deleteDoc(doc(db, "media", deleteTarget.id));
-             toast({
-                variant: 'default',
-                title: "Catatan Dihapus",
-                description: "File tidak ditemukan di storage, tapi catatan berhasil dihapus.",
-            });
-         } else {
-            toast({
-                variant: "destructive",
-                title: "Gagal Menghapus Gambar",
-                description: error.message || "Terjadi kesalahan.",
-            });
-         }
+         console.error("Error deleting image metadata: ", error);
+         toast({
+            variant: "destructive",
+            title: "Gagal Menghapus Catatan Gambar",
+            description: error.message || "Terjadi kesalahan.",
+        });
     } finally {
         setDeleteTarget(null);
     }

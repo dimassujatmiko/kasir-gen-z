@@ -2,13 +2,12 @@ rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
-    
-    // Aturan untuk gambar profil pengguna
-    // Hanya pengguna yang terautentikasi yang dapat menulis ke path mereka sendiri.
-    // Contoh path: /users/UID_PENGGUNA/profile.jpg
-    match /users/{userId}/{allPaths=**} {
-      allow read: if request.auth != null; // Siapa saja yang login bisa melihat gambar profil.
-      allow write: if request.auth.uid == userId; // Hanya pengguna itu sendiri yang bisa mengunggah/mengubah.
+    // Aturan default, menolak semua akses baca dan tulis.
+    // Semua unggahan file sekarang dikelola melalui API backend
+    // yang aman (proxy S3) dan tidak lagi berinteraksi langsung
+    // dengan Firebase Storage.
+    match /{allPaths=**} {
+      allow read, write: if false;
     }
   }
 }
