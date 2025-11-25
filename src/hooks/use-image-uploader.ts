@@ -71,27 +71,18 @@ export function useImageUploader() {
           canvas.height = height;
           ctx.drawImage(img, 0, 0, width, height);
 
+          // Simplified compression logic
           canvas.toBlob(
             (blob) => {
               if (blob) {
-                 if (blob.size / 1024 / 1024 > MAX_FILE_SIZE_MB) {
-                   canvas.toBlob(
-                       (blob2) => {
-                           if(blob2) resolve(blob2)
-                           else reject(new Error('Kompresi gagal'))
-                       },
-                       'image/jpeg',
-                       0.7
-                   )
-                } else {
-                    resolve(blob);
-                }
+                console.log(`Ukuran gambar setelah kompresi: ${(blob.size / 1024 / 1024).toFixed(2)} MB`);
+                resolve(blob);
               } else {
                 reject(new Error('Kompresi gambar gagal.'));
               }
             },
             'image/jpeg',
-            0.9
+            0.85 // Use a reasonable default quality
           );
         };
         img.onerror = (error) => reject(error);
