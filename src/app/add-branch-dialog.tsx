@@ -33,12 +33,13 @@ import { useToast } from "@/hooks/use-toast";
 import { Textarea } from "@/components/ui/textarea";
 import { useImageUploader } from "@/hooks/use-image-uploader";
 import { Progress } from "@/components/ui/progress";
+import { ImageCropDialog } from "@/components/image-crop-dialog";
 
 const addBranchSchema = z.object({
   name: z.string().min(1, { message: "Nama cabang wajib diisi." }),
   location: z.string().min(1, { message: "Lokasi wajib diisi." }),
   phone: z.string().optional(),
-  heroImage: z.instanceof(File).optional(),
+  heroImage: z.union([z.instanceof(File), z.instanceof(Blob)]).optional(),
   receiptFooter: z.string().optional(),
 });
 
@@ -57,6 +58,8 @@ export function AddBranchDialog({ open, onOpenChange, onSuccess }: AddBranchDial
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const { uploadImage, isUploading, uploadProgress } = useImageUploader();
   const [imagePreview, setImagePreview] = React.useState<string | null>(null);
+  const [cropDialogOpen, setCropDialogOpen] = React.useState(false);
+  const [originalImageSrc, setOriginalImageSrc] = React.useState<string | null>(null);
   
   const form = useForm<AddBranchFormValues>({
     resolver: zodResolver(addBranchSchema),
@@ -67,17 +70,22 @@ export function AddBranchDialog({ open, onOpenChange, onSuccess }: AddBranchDial
       receiptFooter: "",
     },
   });
-
+  
   const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
-      form.setValue('heroImage', file);
       const reader = new FileReader();
       reader.onloadend = () => {
-        setImagePreview(reader.result as string);
+        setOriginalImageSrc(reader.result as string);
+        setCropDialogOpen(true);
       };
       reader.readAsDataURL(file);
     }
+  };
+
+  const handleCropSave = (croppedBlob: Blob) => {
+    form.setValue('heroImage', croppedBlob);
+    setImagePreview(URL.createObjectURL(croppedBlob));
   };
 
   const onSubmit = async (data: AddBranchFormValues) => {
@@ -105,7 +113,7 @@ export function AddBranchDialog({ open, onOpenChange, onSuccess }: AddBranchDial
 
             let heroImageUrl = `https://picsum.photos/seed/${data.name.replace(/\s/g, '')}/1200/400`;
             if(data.heroImage) {
-                heroImageUrl = await uploadImage(data.heroImage, `tenants/${tenantId}/branch_hero`);
+                heroImageUrl = await uploadImage(data.heroImage, `branch_hero`);
             }
 
             transaction.set(newBranchRef, {
@@ -147,6 +155,14 @@ export function AddBranchDialog({ open, onOpenChange, onSuccess }: AddBranchDial
   };
 
   return (
+    <>
+    <ImageCropDialog
+        imageSrc={originalImageSrc}
+        open={cropDialogOpen}
+        onOpenChange={setCropDialogOpen}
+        onSave={handleCropSave}
+        aspectRatio={16 / 9}
+      />
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
         <Button>
@@ -207,10 +223,10 @@ export function AddBranchDialog({ open, onOpenChange, onSuccess }: AddBranchDial
               <FormControl>
                 <div className="flex items-center gap-4">
                     {imagePreview ? (
-                        <Image src={imagePreview} alt="Pratinjau gambar" width={80} height={80} className="rounded-md object-cover h-20 w-20" />
+                        <Image src={imagePreview} alt="Pratinjau gambar" width={80} height={45} className="rounded-md object-cover h-12 w-20" />
                     ) : (
-                        <div className="h-20 w-20 rounded-md bg-muted flex items-center justify-center">
-                            <ImageIcon className="h-8 w-8 text-muted-foreground" />
+                        <div className="h-12 w-20 rounded-md bg-muted flex items-center justify-center">
+                            <ImageIcon className="h-6 w-6 text-muted-foreground" />
                         </div>
                     )}
                     <Input type="file" accept="image/*" onChange={handleImageChange} className="flex-1" />
@@ -242,5 +258,6 @@ export function AddBranchDialog({ open, onOpenChange, onSuccess }: AddBranchDial
         </Form>
       </DialogContent>
     </Dialog>
+    </>
   );
 }

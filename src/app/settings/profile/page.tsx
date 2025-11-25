@@ -104,7 +104,7 @@ export default function ProfilePage() {
     const fileName = file ? file.name : 'cropped-image.png';
     const newFile = new File([croppedBlob], fileName, { type: croppedBlob.type });
 
-    profileForm.setValue('image', newFile);
+    profileForm.setValue('image', newFile, { shouldDirty: true });
     setImagePreview(URL.createObjectURL(newFile));
   };
 
@@ -161,6 +161,9 @@ export default function ProfilePage() {
         if(refreshUser) {
             await refreshUser();
         }
+        
+        profileForm.reset(profileForm.getValues());
+
 
     } catch (error: any) {
         toast({
@@ -325,7 +328,7 @@ export default function ProfilePage() {
                           </FormItem>
                       </CardContent>
                        <CardFooter className="flex justify-end">
-                          <Button type="submit" disabled={isSubmitting || isUploading}>
+                          <Button type="submit" disabled={!profileForm.formState.isDirty || isSubmitting || isUploading}>
                               {isSubmitting ? "Menyimpan..." : "Simpan Perubahan"}
                           </Button>
                       </CardFooter>

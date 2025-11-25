@@ -3,93 +3,22 @@
 
 import { useState, useCallback } from 'react';
 import { useToast } from './use-toast';
-import { useUser, useFirestore } from '@/firebase';
-import { getStorage, ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
-import { doc, getDoc, collection, addDoc, serverTimestamp } from 'firebase/firestore';
-import type { UserData } from '@/lib/types';
-
-const MAX_FILE_SIZE_MB = 1;
+import { useUser } from '@/firebase';
 
 export function useImageUploader() {
   const { user } = useUser();
-  const db = useFirestore();
   const { toast } = useToast();
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
 
-  const getTenantId = useCallback(async (): Promise<string> => {
-    if (!user || !db) {
-      throw new Error('Pengguna tidak terautentikasi atau database tidak tersedia.');
-    }
-    const userDocRef = doc(db, "users", user.uid);
-    const userDocSnap = await getDoc(userDocRef);
-    if (!userDocSnap.exists()) {
-      throw new Error("Dokumen pengguna tidak ditemukan.");
-    }
-    const tenantId = (userDocSnap.data() as UserData).tenant_id;
-    if (!tenantId) {
-      throw new Error("Tenant ID tidak ditemukan pada profil pengguna.");
-    }
-    return tenantId;
-  }, [user, db]);
-
-  const compressImage = (file: File | Blob): Promise<Blob> => {
+  const fileToDataUrl = (file: File | Blob): Promise<string> => {
     return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = (event) => {
-        if (!event.target?.result) {
-          return reject(new Error('Gagal membaca file gambar.'));
-        }
-        const img = new Image();
-        img.src = event.target.result as string;
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          const ctx = canvas.getContext('2d');
-          
-          if (!ctx) {
-            reject(new Error('Gagal mendapatkan konteks kanvas'));
-            return;
-          }
-
-          let { width, height } = img;
-          const MAX_WIDTH = 1280;
-          const MAX_HEIGHT = 1280;
-
-          if (width > height) {
-            if (width > MAX_WIDTH) {
-              height *= MAX_WIDTH / width;
-              width = MAX_WIDTH;
-            }
-          } else {
-            if (height > MAX_HEIGHT) {
-              width *= MAX_HEIGHT / height;
-              height = MAX_HEIGHT;
-            }
-          }
-          canvas.width = width;
-          canvas.height = height;
-          ctx.drawImage(img, 0, 0, width, height);
-
-          // Simplified compression logic
-          canvas.toBlob(
-            (blob) => {
-              if (blob) {
-                console.log(`Ukuran gambar setelah kompresi: ${(blob.size / 1024 / 1024).toFixed(2)} MB`);
-                resolve(blob);
-              } else {
-                reject(new Error('Kompresi gambar gagal.'));
-              }
-            },
-            'image/jpeg',
-            0.85 // Use a reasonable default quality
-          );
-        };
-        img.onerror = (error) => reject(error);
-      };
-      reader.onerror = (error) => reject(error);
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result as string);
+        reader.onerror = error => reject(error);
+        reader.readAsDataURL(file);
     });
-  };
+  }
 
   const uploadImage = async (file: File | Blob, pathSubfolder: string): Promise<string> => {
     if (!user) {
@@ -103,82 +32,50 @@ export function useImageUploader() {
     }
     
     setIsUploading(true);
-    setUploadProgress(0);
+    setUploadProgress(0); // Mulai progress bar
 
     try {
-      const tenantId = await getTenantId();
-      const storage = getStorage();
-      const compressedBlob = await compressImage(file);
-      
-      const fileName = `${user.uid}-${Date.now()}-${Math.round(Math.random() * 1E9)}.jpeg`;
-      // Ensure the path matches the storage rules exactly
-      const storagePath = `tenants/${tenantId}/${pathSubfolder}/${fileName}`;
-      const storageRef = ref(storage, storagePath);
+        setUploadProgress(25); // Set progress ke tahap awal
+        const dataUrl = await fileToDataUrl(file);
+        setUploadProgress(50); // Set progress setelah konversi ke base64
 
-      const uploadTask = uploadBytesResumable(storageRef, compressedBlob);
+        const idToken = await user.getIdToken(true);
+        const response = await fetch('/api/upload-image', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${idToken}`,
+            },
+            body: JSON.stringify({ image: dataUrl, pathSubfolder }),
+        });
 
-      return new Promise((resolve, reject) => {
-        uploadTask.on('state_changed',
-          (snapshot) => {
-            const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-            setUploadProgress(progress);
-          },
-          (error) => {
-            console.error("Error during firebase storage upload: ", error);
-            const errorDescription = error.code === 'storage/unauthorized'
-              ? "Anda tidak memiliki izin untuk mengunggah ke lokasi ini. Periksa aturan keamanan Storage."
-              : error.message;
-            
-            toast({
-              variant: 'destructive',
-              title: 'Gagal Mengunggah Gambar',
-              description: errorDescription,
-            });
-            setIsUploading(false);
-            reject(error);
-          },
-          async () => {
-            try {
-              const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
-              
-              // Save metadata to Firestore
-              await addDoc(collection(db, "media"), {
-                tenantId: tenantId,
-                userId: user.uid,
-                url: downloadURL,
-                storagePath: storagePath,
-                fileName: fileName,
-                uploadedAt: serverTimestamp(),
-              });
+        setUploadProgress(75); // Set progress setelah mengirim ke API
 
-              setUploadProgress(100);
-              setIsUploading(false);
-              resolve(downloadURL);
-            } catch (error) {
-               console.error("Error getting download URL or saving metadata: ", error);
-               toast({
-                  variant: 'destructive',
-                  title: 'Gagal Menyimpan Data Gambar',
-                  description: 'Gambar berhasil diunggah, tetapi gagal menyimpan metadata.',
-               });
-               setIsUploading(false);
-               reject(error);
-            }
-          }
-        );
-      });
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.message || 'Gagal mengunggah gambar.');
+        }
+        
+        toast({
+            title: 'Unggah Berhasil',
+            description: 'Gambar Anda telah berhasil disimpan.',
+        });
+        setUploadProgress(100); // Selesai
+        return result.url;
+
     } catch (error: any) {
-      console.error('Error in uploadImage function:', error);
-      toast({
-        variant: 'destructive',
-        title: 'Gagal Memproses Gambar',
-        description: error.message || 'Terjadi kesalahan yang tidak diketahui.',
-      });
-      setIsUploading(false);
-      throw error;
+        console.error('Error in uploadImage hook:', error);
+        toast({
+            variant: 'destructive',
+            title: 'Gagal Mengunggah Gambar',
+            description: error.message,
+        });
+        throw error;
+    } finally {
+        setIsUploading(false);
     }
   };
-
 
   return { uploadImage, isUploading, uploadProgress };
 }

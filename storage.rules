@@ -1,33 +1,8 @@
-
 rules_version = '2';
-
 service firebase.storage {
   match /b/{bucket}/o {
-
-    // Helper function to check if the user is authenticated and has the correct role within the tenant.
-    function canWrite(tenantId) {
-      let userDoc = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
-      return request.auth != null && 
-             userDoc.tenant_id == tenantId &&
-             (userDoc.role == 'owner' || userDoc.role == 'admin');
-    }
-
-    // Helper function to enforce App Check
-    function isVerifiedApp() {
-      // Allow requests from the Firebase Console (where app is null)
-      // OR requests from a verified client app.
-      return request.app == null || request.app.token.app_id != null;
-    }
-
-    match /tenants/{tenantId}/{allPaths=**} {
-      // Allow READ access to anyone, as images are public.
-      allow read;
-
-      // Allow WRITE (create, update, delete) access ONLY if:
-      // 1. The request comes from a verified instance of your app (App Check).
-      // 2. The authenticated user is an 'owner' or 'admin' of the tenant they are trying to write to.
-      // 3. The new file size is less than 10MB. This is a per-file limit, not total storage.
-      allow write: if isVerifiedApp() && canWrite(tenantId) && request.resource.size < 10 * 1024 * 1024;
+    match /{allPaths=**} {
+      allow read, write: if request.auth != null;
     }
   }
 }
