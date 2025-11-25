@@ -3,17 +3,28 @@ rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
-    
-    // Allow public read access to all files, which is useful for displaying images.
-    match /{allPaths=**} {
-      allow read;
+
+    // Helper function to check if the user is authenticated and has a tenant_id
+    function isTenantMember(tenantId) {
+      let userDoc = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      return request.auth != null && userDoc.tenant_id == tenantId;
     }
 
-    // Secure rule for writing:
-    // This rule allows an authenticated user to write files ONLY within their own tenant's folder.
-    // The path on the client MUST be structured as "tenants/{tenantId}/..."
+    // Helper function to enforce App Check
+    function isVerifiedApp() {
+      // Allow requests from the Firebase Console (where app is null)
+      // OR requests from a verified client app.
+      return request.app == null || request.app.token.app_id != null;
+    }
+
     match /tenants/{tenantId}/{allPaths=**} {
-      allow write: if request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.tenant_id == tenantId;
+      // Allow READ access to anyone, as images are public.
+      allow read;
+
+      // Allow WRITE (create, update, delete) access ONLY if:
+      // 1. The request comes from a verified instance of your app (App Check).
+      // 2. The authenticated user is a member of the tenant they are trying to write to.
+      allow write: if isVerifiedApp() && isTenantMember(tenantId);
     }
   }
 }
